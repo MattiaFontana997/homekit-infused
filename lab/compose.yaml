@@ -1,0 +1,11 @@
+name: hki-lab
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:2026.12.0
+    ports:
+      - "127.0.0.1:8124:8123"
+    volumes:
+      - ./runtime:/config
+    environment:
+      TZ: Europe/Rome
+    restart: unless-stopped

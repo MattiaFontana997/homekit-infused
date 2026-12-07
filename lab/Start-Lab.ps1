@@ -1,0 +1,20 @@
+$ErrorActionPreference = 'Stop'
+Push-Location $PSScriptRoot
+try {
+    docker info --format '{{.OSType}}'
+    if ($LASTEXITCODE -ne 0) { throw 'Start Docker Desktop first.' }
+    $os = docker info --format '{{.OSType}}'
+    if ($os -ne 'linux') { throw 'Switch Docker Desktop to Linux containers.' }
+    New-Item -ItemType Directory -Force -Path './runtime' | Out-Null
+    foreach ($file in @('configuration.yaml', 'dashboard.yaml')) {
+        $target = Join-Path './runtime' $file
+        if (-not (Test-Path $target)) {
+            Copy-Item (Join-Path './seed' $file) $target
+        }
+    }
+    docker compose up -d
+    if ($LASTEXITCODE -ne 0) { throw 'Docker Compose failed.' }
+    Write-Host 'Open http://localhost:8124 after Home Assistant starts.'
+} finally {
+    Pop-Location
+}

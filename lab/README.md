@@ -1,0 +1,42 @@
+# HKI compatibility lab
+
+Independent development scaffold for testing Home Assistant 2026.12.0 with native dashboard cards. The original HKI files are intentionally not loaded or modified. This is a smoke-test baseline, not a migrated HKI release.
+
+## Windows / Docker Desktop
+
+Use Docker Desktop with Linux containers and Git. From PowerShell in the repository root:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\lab\Start-Lab.ps1
+```
+
+Open http://localhost:8124, complete the local onboarding, and choose HKI Lab in the sidebar. Skip adding real devices. Toggle the three simulated lights and verify that the counter updates from 0 to 3 and back. Test the Home/Menu buttons.
+
+The lab is only exposed on the local PC. Docker Desktop is used here for UI testing, not as a supported production Home Assistant installation. Device discovery, USB, and host networking are out of scope.
+
+## Diagnostics
+
+From the repository root:
+
+```powershell
+docker compose -f lab/compose.yaml ps
+docker compose -f lab/compose.yaml logs --tail 150 homeassistant
+docker compose -f lab/compose.yaml exec homeassistant python -m homeassistant --script check_config --config /config
+```
+
+Stop the lab without deleting its data:
+
+```powershell
+docker compose -f lab/compose.yaml down
+```
+
+The runtime directory is ignored by Git. The launcher copies the seed YAML files only when missing, so credentials and onboarding are not replaced. To test changes to tracked seed files, manually copy the specific updated YAML to lab/runtime after backing up local changes, then restart the container.
+
+## Migration plan
+
+1. Confirm native dashboard, modern templates and navigation work on the pinned version.
+2. Inventory legacy template sensors, removed integrations, Lovelace Gen preprocessing and custom-card dependencies.
+3. Test original HKI migration locally, retaining original entity IDs and user configuration where possible.
+4. Restore header, navigation, cards and popups incrementally with regression tests.
+
+The inherited project license is CC BY-NC-ND 4.0. Do not publish modified inherited material without permission; keep such experiments local. The lab files are independently written, and do not include original templates, assets or styling.

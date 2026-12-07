@@ -1,0 +1,36 @@
+# Standalone test configuration. No real device credentials or legacy packages.
+default_config:
+
+homeassistant:
+  name: HKI Lab
+  time_zone: Europe/Rome
+
+input_boolean:
+  lab_living_room:
+    name: Soggiorno demo
+    icon: mdi:lightbulb
+  lab_kitchen:
+    name: Cucina demo
+    icon: mdi:lightbulb
+  lab_bedroom:
+    name: Camera demo
+    icon: mdi:lightbulb
+
+template:
+  - sensor:
+      - name: Lab lights on
+        unique_id: hki_lab_lights_on
+        state: >-
+          {{ expand('input_boolean.lab_living_room',
+                    'input_boolean.lab_kitchen',
+                    'input_boolean.lab_bedroom')
+             | selectattr('state', 'eq', 'on') | list | count }}
+
+lovelace:
+  dashboards:
+    hki-lab:
+      mode: yaml
+      title: HKI Lab
+      filename: dashboard.yaml
+      icon: mdi:home-outline
+      show_in_sidebar: true

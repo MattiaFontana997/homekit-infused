@@ -1,0 +1,53 @@
+title: HKI Lab
+views:
+  - title: Home
+    path: home
+    icon: mdi:home
+    cards:
+      - type: markdown
+        content: |
+          # {% if now().hour < 12 %}Buongiorno{% elif now().hour < 18 %}Buon pomeriggio{% else %}Buonasera{% endif %}
+          **{{ states('sensor.lab_lights_on') }}** luci demo accese
+      - type: grid
+        title: Preferiti
+        columns: 3
+        square: true
+        cards:
+          - type: button
+            entity: input_boolean.lab_living_room
+            name: Soggiorno
+            tap_action:
+              action: toggle
+          - type: button
+            entity: input_boolean.lab_kitchen
+            name: Cucina
+            tap_action:
+              action: toggle
+          - type: button
+            entity: input_boolean.lab_bedroom
+            name: Camera
+            tap_action:
+              action: toggle
+      - type: button
+        name: Menu
+        icon: mdi:apps
+        tap_action:
+          action: navigate
+          navigation_path: /hki-lab/menu
+  - title: Menu
+    path: menu
+    icon: mdi:apps
+    cards:
+      - type: entities
+        title: Dispositivi simulati
+        entities:
+          - input_boolean.lab_living_room
+          - input_boolean.lab_kitchen
+          - input_boolean.lab_bedroom
+          - sensor.lab_lights_on
+      - type: button
+        name: Home
+        icon: mdi:home
+        tap_action:
+          action: navigate
+          navigation_path: /hki-lab/home
