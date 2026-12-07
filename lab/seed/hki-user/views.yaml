@@ -129,16 +129,19 @@
         - entity: input_boolean.lab_living_room
           name: Soggiorno
           icon: mdi:sofa-outline
+          tone: light
           on_label: Accesa
           off_label: Spenta
         - entity: input_boolean.lab_kitchen
           name: Cucina
           icon: mdi:countertop-outline
+          tone: light
           on_label: Accesa
           off_label: Spenta
         - entity: input_boolean.lab_bedroom
           name: Camera
           icon: mdi:bed-double-outline
+          tone: light
           on_label: Accesa
           off_label: Spenta
       navigation: &nav
@@ -196,26 +199,31 @@
         - entity: input_boolean.lab_living_room
           name: Soggiorno
           icon: mdi:sofa-outline
+          tone: light
           on_label: Accesa
           off_label: Spenta
         - entity: input_boolean.lab_kitchen
           name: Cucina
           icon: mdi:countertop-outline
+          tone: light
           on_label: Accesa
           off_label: Spenta
         - entity: input_boolean.lab_bedroom
           name: Camera
           icon: mdi:bed-double-outline
+          tone: light
           on_label: Accesa
           off_label: Spenta
         - entity: input_boolean.lab_door
           name: Porta demo
           icon: mdi:door
+          tone: opening
           on_label: Aperta
           off_label: Chiusa
         - entity: input_boolean.lab_cover
           name: Tapparella demo
           icon: mdi:blinds
+          tone: opening
           on_label: Aperta
           off_label: Chiusa
         - entity: input_boolean.lab_motion
@@ -224,11 +232,13 @@
         - entity: input_boolean.lab_security
           name: Allarme demo
           icon: mdi:shield-lock
+          tone: security
           on_label: Inserito
           off_label: Disinserito
         - entity: input_boolean.lab_climate
           name: Climatizzazione demo
           icon: mdi:thermometer
+          tone: comfort
         - entity: input_boolean.lab_window
           name: Finestra demo
           icon: mdi:window-closed

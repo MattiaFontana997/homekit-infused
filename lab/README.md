@@ -52,3 +52,7 @@ Scheduler is opened from the profile initial in either view. Its modal uses the 
 ## Modular sections
 
 The `sections` array in `lab/seed/hki-user/views.yaml` defines ordered groups. Supported types: `quick`, `info` (read-only entity or weather summary), and `entities` (configured tile IDs or explicit tile mappings). Optional keys: `icon`, `width` (full, half, third, two-thirds), `columns` for entity tiles, and `hidden: true`. The desktop grid has 12 columns and stacks on narrow screens. The redundant overview is removed. Weather uses the existing weather.forecast_home entity if available; no example forecast is fabricated. Unknown input_text states are treated as writable empty slots; missing/unavailable helpers keep default quick actions runnable but disable editing until the helper becomes available. Do not set initial values on persistent helpers. Section editing is currently YAML-based.
+
+## Visual system
+
+Version 11 consolidates the accumulated CSS into a single theme-driven design system, with consistent panel spacing, state-dependent accents, weather icons, localized numeric values and responsive container-based sections. Entity sections no longer reserve unused columns when fewer entities are configured. The optional tile tone is light, comfort, security or opening. The original theme remains the source of colors. All control actions retain their previous demo-only behavior.
