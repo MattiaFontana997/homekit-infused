@@ -40,3 +40,7 @@ The runtime directory is ignored by Git. The launcher copies the seed YAML files
 4. Restore header, navigation, cards and popups incrementally with regression tests.
 
 The inherited project license is CC BY-NC-ND 4.0. Do not publish modified inherited material without permission; keep such experiments local. The lab files are independently written, and do not include copied original templates, assets or styling.
+
+## Editable quick actions and scheduler (lab)
+
+The Home view offers four editable action slots and five weekly schedule slots. All saved settings are stored in Home Assistant input_text helpers (255 characters each) without an initial value, so they restore after a normal restart. Empty quick slots 1 and 2 use the YAML defaults until changed or explicitly deleted. The scheduler automation evaluates each minute in Home Assistant's local time zone and executes allowed simulated input_boolean targets only. It does not depend on the browser being open. Missed times while Home Assistant is stopped are not replayed; a repeated local time at the daylight saving transition can run twice. Test with a time a few minutes ahead and close the browser. Multi-target configurations are subject to the 255-character helper limit. This is a fixed-slot prototype for demo targets, not a general production scheduling integration.

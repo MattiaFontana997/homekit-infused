@@ -58,10 +58,70 @@ template:
                     'input_boolean.lab_bedroom')
              | selectattr('state', 'eq', 'on') | list | count }}
 
+input_text:
+  hki_quick_1:
+    name: hki_quick_1
+    max: 255
+  hki_quick_2:
+    name: hki_quick_2
+    max: 255
+  hki_quick_3:
+    name: hki_quick_3
+    max: 255
+  hki_quick_4:
+    name: hki_quick_4
+    max: 255
+  hki_schedule_1:
+    name: hki_schedule_1
+    max: 255
+  hki_schedule_2:
+    name: hki_schedule_2
+    max: 255
+  hki_schedule_3:
+    name: hki_schedule_3
+    max: 255
+  hki_schedule_4:
+    name: hki_schedule_4
+    max: 255
+  hki_schedule_5:
+    name: hki_schedule_5
+    max: 255
+
+automation:
+  - id: hki_lab_scheduler
+    alias: HKI Lab Scheduler
+    mode: single
+    triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+        seconds: 0
+    actions:
+      - variables:
+          due: >-
+            {% set ns = namespace(items=[]) %}
+            {% set allowed = ["input_boolean.lab_living_room","input_boolean.lab_kitchen","input_boolean.lab_bedroom","input_boolean.lab_door","input_boolean.lab_cover","input_boolean.lab_motion","input_boolean.lab_security","input_boolean.lab_climate","input_boolean.lab_window","input_boolean.lab_plug"] %}
+            {% for id in ["input_text.hki_schedule_1","input_text.hki_schedule_2","input_text.hki_schedule_3","input_text.hki_schedule_4","input_text.hki_schedule_5"] %}
+              {% set s = states(id) | from_json({}) %}
+              {% if s is mapping and s.get('enabled') == true and s.get('time') == now().strftime('%H:%M') and s.get('days') is sequence and s.get('days') is not string and now().weekday() in s.get('days') and s.get('service') in ['turn_on','turn_off'] and s.get('entities') is sequence and s.get('entities') is not string %}
+                {% set entities = s.get('entities') | select('in', allowed) | list %}
+                {% if entities %}
+                  {% set ns.items = ns.items + [{'service': s.get('service'), 'entities': entities}] %}
+                {% endif %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.items }}
+      - repeat:
+          for_each: "{{ due }}"
+          sequence:
+            - action: "input_boolean.{{ repeat.item.service }}"
+              continue_on_error: true
+              target:
+                entity_id: "{{ repeat.item.entities }}"
+
 lovelace:
   resource_mode: yaml
   resources:
-    - url: /local/hki-lab-card.js?v=6
+    - url: /local/hki-lab-card.js?v=7
       type: module
   dashboards:
     hki-lab:

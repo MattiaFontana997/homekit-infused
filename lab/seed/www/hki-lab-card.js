@@ -123,6 +123,53 @@ class HkiLabCard extends HTMLElement {
       @media(max-width:850px){.dashboard-grid{grid-template-columns:1fr}.side-panel{min-height:0}.quick-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
       @media(max-width:750px){.shell{padding:14px 12px 30px}.hero{padding:17px;min-height:180px}.hero-icon{width:46px;height:46px;border-radius:15px}.hero-icon ha-icon{--mdc-icon-size:26px}.hero-bottom{gap:6px}.metric{padding:9px 7px}.metric-label{font-size:11px}.metric-label ha-icon{display:none}.side-panel{padding:15px}.tile .toggle{min-height:130px}.status-dot{top:12px;right:34px}}
       @media(max-width:360px){.quick-list{grid-template-columns:1fr}.metric-value{font-size:18px}}
+      .header{min-height:62px;padding:8px 18px;gap:14px;box-shadow:none}
+      .header h1{font-size:clamp(20px,1.7vw,24px)}
+      .header .date{font-size:11px;margin:3px 0 0}
+      .header-actions{gap:7px}
+      .header-actions .round{width:34px;height:34px;flex-basis:34px}
+      .header-actions .round ha-icon{--mdc-icon-size:18px}
+      .header-actions .bubble{min-width:16px;height:16px;font-size:9px}
+      .side-panel{padding:16px;min-height:0}
+      .widget-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+      .widget-head h2{margin:0}
+      .small-action{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid var(--hki-line);border-radius:11px;padding:8px 10px;color:var(--hki-accent);font-size:12px;font-weight:650;white-space:nowrap}
+      .small-action ha-icon{--mdc-icon-size:17px}
+      .quick-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+      .quick-row{display:flex;align-items:center;min-width:0;border:1px solid var(--hki-line);border-radius:13px;background:color-mix(in srgb,var(--primary-text-color) 3%,var(--hki-surface))}
+      .quick-row .quick{border:0;background:none;min-width:0;flex:1;min-height:48px;padding:8px;gap:7px;font-size:13px;overflow-wrap:anywhere}
+      .quick-row .quick ha-icon{flex-shrink:0;--mdc-icon-size:19px}
+      .quick-row .edit{padding:8px 5px;color:var(--secondary-text-color);flex-shrink:0}
+      .edit ha-icon{--mdc-icon-size:17px}
+      .scheduler{margin-top:22px;padding:18px;border:1px solid var(--hki-line);border-radius:var(--hki-radius);background:var(--hki-surface)}
+      .scheduler h2{font-size:20px}
+      .schedule-list{display:grid;gap:8px;margin-top:12px}
+      .schedule-row{display:grid;grid-template-columns:55px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:11px;border:1px solid var(--hki-line);border-radius:13px}
+      .schedule-time{font-size:17px;font-weight:750;font-variant-numeric:tabular-nums}
+      .schedule-name{font-weight:650;font-size:14px;overflow-wrap:anywhere}
+      .schedule-desc{font-size:12px;color:var(--secondary-text-color);margin-top:4px;overflow-wrap:anywhere}
+      .schedule-toggle{border-radius:20px;padding:6px 9px;border:1px solid var(--hki-line);font-size:11px;color:var(--secondary-text-color)}
+      .schedule-toggle[aria-pressed=true]{color:var(--hki-accent);background:color-mix(in srgb,var(--hki-accent) 15%,var(--hki-surface));border-color:transparent}
+      .empty-note{padding:8px 0;font-size:13px;color:var(--secondary-text-color)}
+      .editor{color:var(--primary-text-color);background:var(--hki-surface);border:1px solid var(--hki-line);border-radius:22px;padding:20px;width:min(460px,calc(100vw - 28px));max-height:85dvh;overflow:auto;box-shadow:0 20px 70px rgb(0 0 0 / 24%)}
+      .editor::backdrop{background:rgb(0 0 0 / 40%);backdrop-filter:blur(3px)}
+      .editor form{display:grid;gap:13px}
+      .editor h2{margin:0;font-size:20px}
+      .editor label{display:grid;gap:5px;font-size:13px;font-weight:600}
+      .editor input:not([type=checkbox]),.editor select{width:100%;font:inherit;color:var(--primary-text-color);background:var(--primary-background-color,var(--hki-surface));border:1px solid var(--hki-line);border-radius:10px;padding:9px}
+      .editor fieldset{border:1px solid var(--hki-line);border-radius:12px;margin:0;padding:10px;min-width:0}
+      .editor legend{font-size:13px;font-weight:650}
+      .editor .check-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:180px;overflow:auto}
+      .editor .check-list label,.editor .inline-check{display:flex;align-items:center;gap:6px;overflow-wrap:anywhere}
+      .editor input[type=checkbox]{accent-color:var(--hki-accent)}
+      .editor .days{display:flex;flex-wrap:wrap;gap:6px}
+      .editor .days label{display:flex;align-items:center;gap:3px;font-size:12px}
+      .editor-footer{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap}
+      .editor .save{background:var(--hki-accent);color:var(--text-primary-color,#fff);border-radius:11px;padding:10px 14px;font-weight:650}
+      .editor .delete{color:var(--hki-alert);margin-right:auto}
+      .editor-error{font-size:12px;color:var(--hki-alert)}
+      @media(max-width:750px){.header{padding:9px 12px;min-height:0;gap:9px}.header-actions{gap:6px}.header-actions .round{width:32px;height:32px;flex-basis:32px}.quick-list{grid-template-columns:repeat(2,minmax(0,1fr))}.scheduler{padding:13px}.schedule-row{grid-template-columns:48px minmax(0,1fr) auto auto;gap:6px;padding:9px}.schedule-time{font-size:15px}}
+      @media(max-width:360px){.quick-list{grid-template-columns:1fr}}
       @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
     `;
     const shell=this.el('main','shell');
@@ -186,26 +233,11 @@ class HkiLabCard extends HTMLElement {
       }
       hero.append(top,metrics);
       const side=this.el('section','side-panel');
-      side.append(this.el('h2','','Azioni rapide'),this.el('div','hero-sub','Controlla le luci con un tocco.'));
-      const quick=this.el('div','quick-list');
-      for(const action of (this.config.quick_actions || [])){
-        if(!['turn_on','turn_off'].includes(action.service) || !Array.isArray(action.entities)) continue;
-        const btn=this.el('button','quick');
-        btn.type='button';
-        btn.append(this.icon(action.icon || 'mdi:lightbulb'),this.el('span','',action.name));
-        btn.addEventListener('click',async ()=>{
-          if(!this._hass || btn.disabled) return;
-          btn.disabled=true;
-          try{
-            this.error.textContent='';
-            await this._hass.callService('homeassistant',action.service,{entity_id:action.entities});
-          }catch(e){this.error.textContent='Comando non riuscito: '+(e.message || e);}
-          finally{btn.disabled=false;}
-        });
-        quick.append(btn);
-        this._quickButtons.push(btn);
-      }
-      side.append(quick);overview.append(hero,side);shell.append(overview);
+      const quickHead=this.el('div','widget-head');
+      this._addQuick=this.smallAction('Aggiungi','mdi:plus',()=>this.addSlot('quick'));
+      quickHead.append(this.el('h2','','Azioni rapide'),this._addQuick);
+      this._quickList=this.el('div','quick-list');
+      side.append(quickHead,this._quickList);overview.append(hero,side);shell.append(overview);
     }
     const sectionHead=this.el('div','section-head');
     sectionHead.append(this.el('h2','',this.config.section || 'Preferiti'),this.el('span','',this.config.entities.length+' elementi'));
@@ -243,6 +275,19 @@ class HkiLabCard extends HTMLElement {
     shell.append(grid);
     this.error=this.el('div','error');
     this.error.setAttribute('role','status');
+    if(isHome){
+      const schedule=this.el('section','scheduler');
+      const scheduleHead=this.el('div','widget-head');
+      this._addSchedule=this.smallAction('Nuovo','mdi:plus',()=>this.addSlot('schedule'));
+      scheduleHead.append(this.el('h2','','Scheduler'),this._addSchedule);
+      schedule.append(scheduleHead,this.el('div','hero-sub','Programma i dispositivi per orario e giorni.'));
+      this._scheduleList=this.el('div','schedule-list');
+      schedule.append(this._scheduleList);shell.append(schedule);
+    }else{
+      this._quickList=null;
+      this._scheduleList=null;
+    }
+    this._widgetSnapshot=null;
     shell.append(this.error);
     const nav=this.el('nav','nav');
     for (const entry of (this.config.navigation || [])) {
@@ -256,6 +301,182 @@ class HkiLabCard extends HTMLElement {
     shell.append(nav,this.el('div','lab-note','HKI Development · Ambiente di simulazione'));
     this.shadowRoot.append(style,header,shell);
     shell.addEventListener('pointerdown',()=>this.closeHeaderPanel());
+  }
+  smallAction(label,glyph,callback){
+    const btn=this.el('button','small-action');
+    btn.type='button';
+    btn.append(this.icon(glyph),this.el('span','',label));
+    btn.addEventListener('click',callback);
+    return btn;
+  }
+  slotIds(kind){
+    return this.config[kind+'_slots'] || [];
+  }
+  readSlot(kind,id,index){
+    const raw=this._hass?.states[id]?.state;
+    if(raw===undefined || ['unknown','unavailable'].includes(raw)) return null;
+    if(!raw){
+      if(kind==='quick'){
+        const d=(this.config.quick_actions || [])[index];
+        return d?{name:d.name,service:d.service,entities:d.entities,icon:d.icon}:null;
+      }
+      return null;
+    }
+    try{
+      const data=JSON.parse(raw);
+      return data && typeof data.name==='string' && Array.isArray(data.entities) && ['turn_on','turn_off'].includes(data.service)?data:null;
+    }catch{return null;}
+  }
+  allowedTargets(){
+    return (this.config.editable_targets || []).filter(id=>id.startsWith('input_boolean.lab_') && this._hass?.states[id]);
+  }
+  async saveSlot(id,data){
+    if(!this._hass?.states[id] || ['unknown','unavailable'].includes(this._hass.states[id].state)) throw new Error('Helper non disponibile.');
+    const value=JSON.stringify(data || {});
+    if(Array.from(value).length>255) throw new Error('Configurazione troppo lunga: riduci nome o dispositivi.');
+    await this._hass.callService('input_text','set_value',{entity_id:id,value});
+  }
+  addSlot(kind){
+    const ids=this.slotIds(kind);
+    const index=ids.findIndex((id,i)=>this._hass?.states[id] && !['unknown','unavailable'].includes(this._hass.states[id].state) && !this.readSlot(kind,id,i));
+    if(index>=0) this.openEditor(kind,ids[index],index);
+  }
+  refreshWidgets(){
+    if(!this._quickList || !this._scheduleList) return;
+    const h=this._hass;
+    const snapshot=JSON.stringify([...this.slotIds('quick'),...this.slotIds('schedule')].map(id=>h.states[id]?.state));
+    if(snapshot===this._widgetSnapshot) return;
+    this._widgetSnapshot=snapshot;
+    for(const kind of ['quick','schedule']){
+      const list=kind==='quick'?this._quickList:this._scheduleList;
+      const add=kind==='quick'?this._addQuick:this._addSchedule;
+      list.replaceChildren();
+      let used=0,free=0;
+      this.slotIds(kind).forEach((id,index)=>{
+        const state=h.states[id]?.state;
+        if(state===undefined || ['unknown','unavailable'].includes(state)) return;
+        const data=this.readSlot(kind,id,index);
+        if(!data){free++;return;}
+        used++;
+        const row=this.el('div',kind==='quick'?'quick-row':'schedule-row');
+        if(kind==='quick'){
+          const run=this.el('button','quick');
+          run.type='button';
+          run.append(this.icon(data.icon || (data.service==='turn_on'?'mdi:power':'mdi:power-off')),this.el('span','',data.name));
+          run.addEventListener('click',async ()=>{
+            if(run.disabled) return;
+            run.disabled=true;
+            try{
+              const targets=data.entities.filter(x=>this.allowedTargets().includes(x));
+              if(!targets.length) throw new Error('Nessun dispositivo disponibile.');
+              this.error.textContent='';
+              await this._hass.callService('input_boolean',data.service,{entity_id:targets});
+            }catch(e){this.error.textContent='Comando non riuscito: '+(e.message || e);}
+            finally{run.disabled=false;}
+          });
+          row.append(run);
+        }else{
+          row.append(this.el('span','schedule-time',data.time || '—'));
+          const labels=this.el('div');
+          const days=['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
+          const dayText=Array.isArray(data.days)?data.days.length===7?'Ogni giorno':data.days.map(d=>days[d]).filter(Boolean).join(' · '):'';
+          labels.append(this.el('div','schedule-name',data.name),this.el('div','schedule-desc',dayText+' · '+(data.service==='turn_on'?'Accendi':'Spegni')+' · '+data.entities.length+' dispositivi'));
+          row.append(labels);
+          const toggle=this.el('button','schedule-toggle',data.enabled?'Attivo':'Pausa');
+          toggle.type='button';
+          toggle.setAttribute('aria-pressed',String(!!data.enabled));
+          toggle.addEventListener('click',async ()=>{
+            toggle.disabled=true;
+            try{await this.saveSlot(id,{...data,enabled:!data.enabled});}
+            catch(e){this.error.textContent=e.message || String(e);}
+            finally{toggle.disabled=false;}
+          });
+          row.append(toggle);
+        }
+        const edit=this.el('button','edit');
+        edit.type='button';
+        edit.title='Modifica '+data.name;
+        edit.setAttribute('aria-label',edit.title);
+        edit.append(this.icon('mdi:pencil-outline'));
+        edit.addEventListener('click',()=>this.openEditor(kind,id,index));
+        row.append(edit);list.append(row);
+      });
+      if(!used) list.append(this.el('div','empty-note',free?(kind==='quick'?'Nessuna azione rapida':'Nessuna programmazione. Aggiungine una.'):'Helper non disponibili.'));
+      add.disabled=!free;
+    }
+  }
+  openEditor(kind,id,index){
+    const schedule=kind==='schedule';
+    const old=this.readSlot(kind,id,index);
+    const data=old || {name:'',service:'turn_on',entities:[],time:'07:00',days:[0,1,2,3,4,5,6],enabled:true};
+    const dlg=this.el('dialog','editor');
+    const form=this.el('form');
+    const heading=this.el('div','widget-head');
+    heading.append(this.el('h2','',old?'Modifica '+(schedule?'programma':'azione'):schedule?'Nuovo programma':'Nuova azione'),this.smallAction('Chiudi','mdi:close',()=>dlg.close()));
+    form.append(heading);
+    const field=(label,node)=>{const wrap=this.el('label');wrap.append(this.el('span','',label),node);form.append(wrap);};
+    const name=this.el('input');
+    name.type='text';name.required=true;name.maxLength=35;name.value=data.name;name.placeholder='Es. Luci sera';field('Nome',name);
+    const service=this.el('select');
+    for(const [value,label] of [['turn_on','Accendi / attiva'],['turn_off','Spegni / disattiva']]){
+      const option=this.el('option','',label);option.value=value;service.append(option);
+    }
+    service.value=data.service;field('Comando',service);
+    const targets=this.el('fieldset');
+    targets.append(this.el('legend','','Dispositivi demo'));
+    const checks=this.el('div','check-list');
+    const targetInputs=[];
+    for(const entity of this.allowedTargets()){
+      const input=this.el('input');input.type='checkbox';input.value=entity;input.checked=data.entities.includes(entity);
+      const label=this.el('label');label.append(input,this.el('span','',this._hass.states[entity].attributes.friendly_name || entity));checks.append(label);targetInputs.push(input);
+    }
+    targets.append(checks);form.append(targets);
+    const time=this.el('input');time.type='time';time.required=true;time.value=data.time || '07:00';
+    const dayInputs=[];
+    const enabled=this.el('input');enabled.type='checkbox';enabled.checked=data.enabled!==false;
+    if(schedule){
+      field('Orario',time);
+      const group=this.el('fieldset');group.append(this.el('legend','','Ripeti'));
+      const days=this.el('div','days');
+      ['Lun','Mar','Mer','Gio','Ven','Sab','Dom'].forEach((d,i)=>{
+        const input=this.el('input');input.type='checkbox';input.checked=(data.days || []).includes(i);input.value=String(i);
+        const label=this.el('label');label.append(input,this.el('span','',d));days.append(label);dayInputs.push(input);
+      });
+      group.append(days);form.append(group);
+      const label=this.el('label','inline-check');label.append(enabled,this.el('span','','Programmazione attiva'));form.append(label);
+    }else{
+      var icon=this.el('select');
+      for(const [value,label] of [['mdi:lightbulb-on-outline','Luce accesa'],['mdi:lightbulb-off-outline','Luce spenta'],['mdi:power','Alimentazione'],['mdi:moon-waning-crescent','Notte'],['mdi:home','Casa'],['mdi:blinds','Tapparelle'],['mdi:shield-lock','Sicurezza']]){
+        const opt=this.el('option','',label);opt.value=value;icon.append(opt);
+      }
+      icon.value=data.icon || 'mdi:power';field('Icona',icon);
+    }
+    const error=this.el('div','editor-error');error.setAttribute('role','alert');form.append(error);
+    const footer=this.el('div','editor-footer');
+    const save=this.el('button','save','Salva');save.type='submit';
+    if(old){
+      const del=this.el('button','small-action delete','Elimina');del.type='button';
+      del.addEventListener('click',async ()=>{
+        if(!confirm('Eliminare questa configurazione?')) return;
+        del.disabled=true;save.disabled=true;
+        try{await this.saveSlot(id,{});dlg.close();}catch(e){error.textContent=e.message || String(e);del.disabled=false;save.disabled=false;}
+      });footer.append(del);
+    }
+    footer.append(save);form.append(footer);
+    form.addEventListener('submit',async e=>{
+      e.preventDefault();
+      const entities=targetInputs.filter(x=>x.checked).map(x=>x.value);
+      const days=dayInputs.filter(x=>x.checked).map(x=>Number(x.value));
+      if(!name.value.trim() || !entities.length || (schedule && (!days.length || !time.value))){error.textContent='Completa il nome, i dispositivi e i giorni richiesti.';return;}
+      const next={name:name.value.trim(),service:service.value,entities};
+      if(schedule) Object.assign(next,{time:time.value,days,enabled:enabled.checked});
+      else next.icon=icon.value || 'mdi:power';
+      save.disabled=true;
+      try{await this.saveSlot(id,next);dlg.close();}catch(e){error.textContent=e.message || String(e);save.disabled=false;}
+    });
+    dlg.append(form);
+    dlg.addEventListener('close',()=>dlg.remove(),{once:true});
+    this.shadowRoot.append(dlg);dlg.showModal();
   }
   showHeaderPanel(entry,btn){
     const same=this._openHeader?.btn===btn;
@@ -333,6 +554,7 @@ class HkiLabCard extends HTMLElement {
         value.textContent=available?(metric.labels?.[state] || state)+(metric.unit || ''):'—';
       }
     }
+    this.refreshWidgets();
     for(const t of this.tiles) {
       const entity=h.states[t.entity.entity];
       const active=entity?.state==='on';

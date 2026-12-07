@@ -20,6 +20,28 @@
           labels:
             "on": Inserito
             "off": Disattivo
+      quick_slots:
+        - input_text.hki_quick_1
+        - input_text.hki_quick_2
+        - input_text.hki_quick_3
+        - input_text.hki_quick_4
+      schedule_slots:
+        - input_text.hki_schedule_1
+        - input_text.hki_schedule_2
+        - input_text.hki_schedule_3
+        - input_text.hki_schedule_4
+        - input_text.hki_schedule_5
+      editable_targets:
+        - input_boolean.lab_living_room
+        - input_boolean.lab_kitchen
+        - input_boolean.lab_bedroom
+        - input_boolean.lab_door
+        - input_boolean.lab_cover
+        - input_boolean.lab_motion
+        - input_boolean.lab_security
+        - input_boolean.lab_climate
+        - input_boolean.lab_window
+        - input_boolean.lab_plug
       quick_actions:
         - name: Accendi luci
           icon: mdi:lightbulb-on-outline
