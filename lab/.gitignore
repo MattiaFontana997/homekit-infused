@@ -1,2 +1,4 @@
 runtime/
 .env
+
+/dist/

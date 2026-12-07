@@ -4,6 +4,8 @@ import json
 import re
 import uuid
 import logging
+from pathlib import Path
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.core import Context
 from homeassistant.helpers.event import async_track_time_change, async_track_sunrise, async_track_sunset
 from homeassistant.util import dt as dt_util
@@ -135,6 +137,9 @@ def validate_sections(sections):
 
 
 async def async_setup(hass, config):
+    frontend = Path(__file__).parent / "static" / "hki-lab-card.js"
+    if await hass.async_add_executor_job(frontend.is_file):
+        await hass.http.async_register_static_paths([StaticPathConfig("/hki_lab/static/hki-lab-card.js", str(frontend), False)])
     store = Store(hass, 1, "hki_lab.layouts")
     data = await store.async_load()
     hass.data[DOMAIN] = {"store": store, "views": data if isinstance(data, dict) else {}, "lock": asyncio.Lock()}
@@ -145,10 +150,10 @@ async def async_setup(hass, config):
         websocket_api.async_register_command(hass, command)
     async def tick(now):
         await run_schedules(hass, "time", dt_util.as_local(now))
-    async def sunrise(now):
-        await run_schedules(hass, "sunrise", dt_util.as_local(now))
-    async def sunset(now):
-        await run_schedules(hass, "sunset", dt_util.as_local(now))
+    async def sunrise():
+        await run_schedules(hass, "sunrise", dt_util.now())
+    async def sunset():
+        await run_schedules(hass, "sunset", dt_util.now())
     async_track_time_change(hass, tick, second=0)
     async_track_sunrise(hass, sunrise)
     async_track_sunset(hass, sunset)
@@ -376,6 +381,15 @@ async def run_schedules(hass, trigger, now):
         if trigger == "time" and now.strftime("%H:%M") != schedule["time"]:
             continue
         try:
+            async with state["lock"]:
+                current = next((s for s in state["views"].get("_schedules", []) if s["id"] == schedule["id"]), None)
+                if current != schedule:
+                    continue
+                key = (now.date().isoformat(), trigger, now.strftime("%H:%M") if trigger == "time" else "")
+                seen = state.setdefault("executed", {})
+                if seen.get(schedule["id"]) == key:
+                    continue
+                seen[schedule["id"]] = key
             user = await hass.auth.async_get_user(schedule["owner"])
             if user is None or not user.is_active or not user.is_admin:
                 continue
@@ -487,8 +501,8 @@ async def backup_restore(hass, connection, msg):
         restored["_schedules"] = [clean_schedule({**s, "enabled": False}, connection.user.id, uuid.uuid4().hex) for s in schedules]
         async with state["lock"]:
             for key in {"home", "menu", "demo"} | ids:
-                if key in raw:
-                    restored[key] = {"revision": state["views"].get(key, {}).get("revision", 0) + 1, "sections": validate_sections(raw[key]["sections"])}
+                sections = raw[key]["sections"] if key in raw else None
+                restored[key] = {"revision": state["views"].get(key, {}).get("revision", 0) + 1, "sections": None if sections is None else validate_sections(sections)}
             await store_update(state, restored)
         connection.send_result(msg["id"], {"restored": True})
     except Exception as err:

@@ -404,6 +404,8 @@ class HkiLabCard extends HTMLElement {
     if(this._hass?.states['sensor.hki_lab_power'])defaults.push({type:'energy',title:'Energia demo',icon:'mdi:chart-line',width:'half',items:[{entity:'sensor.hki_lab_power'}]});
     if(this._hass?.states['group.hki_lab_room'])defaults.push({type:'room',title:'Stanze',icon:'mdi:floor-plan',width:'half',items:[{entity:'group.hki_lab_room'}]});
     defaults.push({type:'appliance',title:'Elettrodomestici demo',icon:'mdi:washing-machine',width:'half',items:[{entity:'input_boolean.lab_plug',name:'Presa elettrodomestico demo'}]});
+    const bubble=this.demoCandidates('light').find(e=>this.lightCaps(e.attributes || {}).brightness);
+    if(bubble)defaults.push({type:'light',title:'Esempio Bubble Card',renderer:'bubble',icon:'mdi:lightbulb',width:'half',items:[{entity:bubble.entity_id}]});
     defaults.push({type:'native',title:'Card Lovelace',icon:'mdi:cards-outline',width:'half',items:[{entity:'input_number.lab_temperature',native_type:'gauge',name:'Temperatura demo'}]});
     return [...advanced,...defaults];
   }
@@ -1264,7 +1266,7 @@ class HkiLabCard extends HTMLElement {
       const data=await this._hass.callWS({type:'hki_lab/backup/get'});
       const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=this.el('a');a.href=url;a.download='hki-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
     }catch(e){error.textContent=e.message || String(e);}});
-    const restore=this.smallAction('Importa e sostituisci','mdi:upload',async()=>{if(!file.files?.length)return;if(!confirm('Sostituire pagine, layout e indicatori? I programmi importati saranno disattivati.'))return;restore.disabled=true;try{
+    const restore=this.smallAction('Importa e sostituisci','mdi:upload',async()=>{if(!file.files?.length)return;if(!confirm('Sostituire pagine, layout e indicatori? Importa solo backup fidati. I programmi importati saranno disattivati.'))return;restore.disabled=true;try{
       if(file.files[0].size>1000000)throw Error('Backup troppo grande');
       const backup=JSON.parse(await file.files[0].text());await this._hass.callWS({type:'hki_lab/backup/restore',backup});dlg.close();location.reload();
     }catch(e){error.textContent=e.message || String(e);restore.disabled=false;}});
