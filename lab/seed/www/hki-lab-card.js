@@ -204,6 +204,36 @@ class HkiLabCard extends HTMLElement {
       .presence-state{font-size:12px;color:var(--hki-muted);margin-top:4px}
       .presence-card[data-home="true"] .presence-state{color:var(--hki-success)}
       @media(max-width:420px){.catalog{gap:7px}.layout-controls button{padding:5px}}
+      .advanced-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:12px}
+      .advanced-card{min-width:0;display:grid;align-content:start;gap:14px;padding:16px;background:var(--hki-surface);border:1px solid var(--hki-line);border-radius:var(--hki-radius);box-shadow:var(--hki-shadow)}
+      .advanced-head{display:flex;align-items:center;gap:10px;min-width:0}
+      .advanced-symbol{width:42px;height:42px;border-radius:13px;background:var(--hki-soft);display:grid;place-items:center;flex-shrink:0;color:var(--hki-muted)}
+      .advanced-symbol ha-icon{--mdc-icon-size:24px}
+      .advanced-card[data-active="true"] .advanced-symbol{background:color-mix(in srgb,var(--hki-accent) 15%,var(--hki-surface));color:var(--hki-accent)}
+      .advanced-labels{flex:1;min-width:0;overflow-wrap:anywhere;display:grid;gap:3px}
+      .advanced-name{font-size:15px;font-weight:650}
+      .advanced-state,.advanced-hint{color:var(--hki-muted);font-size:12px}
+      .advanced-more{padding:9px;color:var(--hki-muted);border-radius:10px}
+      .advanced-body{display:grid;gap:12px}
+      .advanced-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+      .advanced-value{font-size:30px;font-weight:680;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+      .advanced-control{display:grid;gap:7px;min-width:0}
+      .advanced-control-label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--hki-muted)}
+      .advanced-control input[type=range]{width:100%;margin:0;accent-color:var(--hki-accent)}
+      .advanced-control select,.advanced-control input[type=number]{min-width:0;width:100%;font:inherit;color:var(--primary-text-color);background:var(--hki-soft);border:1px solid var(--hki-line);border-radius:10px;padding:9px}
+      .advanced-control input[type=color]{height:38px;width:100%;border:1px solid var(--hki-line);background:var(--hki-soft);border-radius:10px;padding:3px;cursor:pointer}
+      .advanced-buttons{display:flex;gap:7px;flex-wrap:wrap}
+      .advanced-buttons button,.advanced-command{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:9px;border-radius:11px;background:var(--hki-soft);font-size:12px;font-weight:650}
+      .advanced-command[aria-pressed=true]{color:var(--hki-accent);background:color-mix(in srgb,var(--hki-accent) 13%,var(--hki-surface))}
+      .advanced-buttons ha-icon{--mdc-icon-size:19px}
+      .advanced-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      .advanced-error{font-size:12px;color:var(--hki-alert);overflow-wrap:anywhere}
+      .camera-frame{position:relative;display:grid;place-items:center;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--hki-soft)}
+      .camera-frame img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+      .camera-placeholder{display:grid;justify-items:center;gap:8px;font-size:12px;color:var(--hki-muted);text-align:center;padding:12px}
+      .camera-placeholder ha-icon{--mdc-icon-size:30px}
+      .camera-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+      .camera-footer span{font-size:11px;color:var(--hki-muted)}
       @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
     `;
     const shell=this.el('main','shell');
@@ -269,7 +299,7 @@ class HkiLabCard extends HTMLElement {
   }
   renderSections(){
     if(!this._sectionsRoot)return;
-    this.tiles=[];this._infoTiles=[];this._specialTiles=[];this._quickList=null;this._addQuick=null;
+    this.tiles=[];this._infoTiles=[];this._specialTiles=[];this._advancedTiles=[];this._quickList=null;this._addQuick=null;
     const sections=this.el('div','sections-layout');
     const definitions=this._savedSections ?? this.defaultSections();
     const byId=new Map(this.config.entities.map(e=>[e.entity,e]));
@@ -306,6 +336,12 @@ class HkiLabCard extends HTMLElement {
           grid.append(tile);this._infoTiles.push({entry,tile,value,sub,glyph,label});
         }
         panel.append(grid);
+      }else if(['climate','cover','light','camera'].includes(section.type)){
+        const grid=this.el('div','advanced-grid');
+        for(const entry of (section.items || [])){
+          if(this.accepts(section.type,entry.entity))this.buildAdvanced(grid,section.type,entry);
+        }
+        panel.append(grid);
       }else if(['slider','presence'].includes(section.type)){
         const grid=this.el('div','info-grid');
         for(const entry of (section.items || [])){
@@ -328,9 +364,217 @@ class HkiLabCard extends HTMLElement {
   accepts(kind,id){
     if(typeof id!=='string')return false;
     if(kind==='entities')return /^(input_boolean\.lab_|light\.|switch\.)/.test(id);
+    if(['climate','cover','light','camera'].includes(kind))return id.startsWith(kind+'.');
     if(kind==='slider')return id.startsWith('input_number.');
     if(kind==='presence')return id.startsWith('person.');
     return kind==='info' && /^(sensor|binary_sensor|weather|input_number|person|input_boolean)\./.test(id);
+  }
+  connectedCallback(){
+    if(!this._cameraTimer)this._cameraTimer=setInterval(()=>{
+      if(!document.hidden && this.isConnected)this.refreshCameras();
+    },10000);
+  }
+  disconnectedCallback(){
+    clearInterval(this._cameraTimer);this._cameraTimer=null;
+  }
+  advancedAvailable(e){return !!e && !['unknown','unavailable'].includes(e.state);}
+  advancedNumber(value){return value!==null && value!==undefined && value!=='' && Number.isFinite(Number(value))?Number(value):null;}
+  advancedFeature(a,flag){return (Number(a.supported_features || 0)&flag)!==0;}
+  lightCaps(a){
+    const modes=Array.isArray(a.supported_color_modes)?a.supported_color_modes:[];
+    return {brightness:modes.some(x=>['brightness','color_temp','hs','xy','rgb','rgbw','rgbww','white'].includes(x)),
+      rgb:modes.some(x=>['hs','xy','rgb','rgbw','rgbww'].includes(x)),kelvin:modes.includes('color_temp')};
+  }
+  advancedLabel(value){
+    return ({off:'Spento',on:'Acceso',heat:'Riscaldamento',cool:'Raffrescamento',heat_cool:'Caldo / freddo',auto:'Automatico',dry:'Deumidificazione',fan_only:'Ventilazione',heating:'Riscaldamento',cooling:'Raffrescamento',drying:'Deumidificazione',fan:'Ventilazione',idle:'In attesa',open:'Aperta',closed:'Chiusa',opening:'In apertura',closing:'In chiusura',streaming:'Streaming',recording:'Registrazione'})[value] || value;
+  }
+  advancedCommand(t,label,glyph,fn){
+    const btn=this.el('button','advanced-command');btn.type='button';
+    if(glyph)btn.append(this.icon(glyph));
+    const text=this.el('span','',label);btn.append(text);btn.addEventListener('click',fn);
+    return {btn,text};
+  }
+  async advancedSend(t,service,data={}){
+    const current=this._hass?.states[t.entry.entity];
+    if(t.busy || !this.advancedAvailable(current))return;
+    t.busy=true;t.error.textContent='';this.refreshAdvanced();
+    try{await this._hass.callService(t.kind,service,{...data,entity_id:t.entry.entity});}
+    catch(e){t.error.textContent='Comando non riuscito: '+(e.message || String(e));}
+    finally{t.busy=false;this.refreshAdvanced();}
+  }
+  advancedRange(t,label,service,field,unit,convert=v=>v){
+    const wrap=this.el('div','advanced-control'),head=this.el('div','advanced-control-label'),value=this.el('span','', '—');
+    head.append(this.el('span','',label),value);
+    const input=this.el('input');input.type='range';input.disabled=true;input.setAttribute('aria-label',label);
+    const control={wrap,input,value,unit,dragging:false};
+    input.addEventListener('pointerdown',()=>{control.dragging=true;});
+    for(const ev of ['pointerup','pointercancel','blur'])input.addEventListener(ev,()=>{control.dragging=false;});
+    input.addEventListener('input',()=>{value.textContent=input.value+unit;});
+    input.addEventListener('change',()=>{control.dragging=false;this.advancedSend(t,service,{[field]:convert(Number(input.value))});});
+    wrap.append(head,input);t.body.append(wrap);return control;
+  }
+  updateAdvancedRange(c,enabled,visible,min,max,step,value){
+    c.wrap.hidden=!visible;
+    c.input.disabled=!enabled||!visible;
+    if(!visible)return;
+    const valid=Number.isFinite(min)&&Number.isFinite(max)&&max>min&&Number.isFinite(step)&&step>0;
+    c.input.disabled=!enabled||!valid;
+    if(!valid)return;
+    c.input.min=String(min);c.input.max=String(max);c.input.step=String(step);
+    if(c.dragging)return;
+    c.input.value=String(value===null?min:Math.max(min,Math.min(max,value)));
+    c.value.textContent=value===null?'—':new Intl.NumberFormat('it-IT',{maximumFractionDigits:2}).format(value)+c.unit;
+  }
+  advancedSelect(t,label,service,field){
+    const wrap=this.el('label','advanced-control'),input=this.el('select');input.disabled=true;
+    wrap.append(this.el('span','advanced-control-label',label),input);
+    input.addEventListener('change',()=>{if(input.value)this.advancedSend(t,service,{[field]:input.value});});
+    t.body.append(wrap);return {wrap,input,key:null};
+  }
+  updateAdvancedSelect(c,enabled,options,value){
+    options=Array.isArray(options)?options.filter(x=>typeof x==='string'):[];
+    c.wrap.hidden=!options.length;c.input.disabled=!enabled||!options.length;
+    const key=JSON.stringify(options);
+    if(key!==c.key){
+      c.key=key;c.input.replaceChildren();
+      const empty=this.el('option','','Seleziona');empty.value='';empty.disabled=true;c.input.append(empty);
+      for(const option of options){const item=this.el('option','',this.advancedLabel(option));item.value=option;c.input.append(item);}
+    }
+    c.input.value=options.includes(value)?value:'';
+  }
+  buildAdvanced(grid,kind,entry){
+    const card=this.el('section','advanced-card'),head=this.el('div','advanced-head');
+    const symbol=this.el('div','advanced-symbol'),glyph=this.icon(entry.icon || ({climate:'mdi:air-conditioner',cover:'mdi:blinds',light:'mdi:lightbulb-outline',camera:'mdi:cctv'})[kind]);symbol.append(glyph);
+    const labels=this.el('div','advanced-labels'),name=this.el('div','advanced-name',this.cardName(entry)),status=this.el('div','advanced-state','—');labels.append(name,status);
+    const more=this.el('button','advanced-more');more.type='button';more.setAttribute('aria-label','Dettagli '+this.cardName(entry));more.append(this.icon('mdi:dots-horizontal'));
+    const showDetails=()=>this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:entry.entity},bubbles:true,composed:true}));
+    more.addEventListener('click',showDetails);head.append(symbol,labels,more);
+    const body=this.el('div','advanced-body'),error=this.el('div','advanced-error');error.setAttribute('role','status');
+    card.append(head,body,error);grid.append(card);
+    const t={kind,entry,card,body,name,status,error,more,busy:false,glyph};
+    this._advancedTiles.push(t);
+    if(kind==='climate'){
+      const row=this.el('div','advanced-row');t.current=this.el('div','advanced-value','—');t.currentLabel=this.el('span','advanced-hint','Temperatura ambiente');row.append(t.current,t.currentLabel);body.append(row);
+      t.mode=this.advancedSelect(t,'Modalità','set_hvac_mode','hvac_mode');
+      t.temp=this.advancedRange(t,'Temperatura desiderata','set_temperature','temperature','°');
+      t.pair=this.el('div','advanced-pair');
+      t.low=this.el('input');t.high=this.el('input');t.low.type=t.high.type='number';
+      for(const [input,label] of [[t.low,'Minima'],[t.high,'Massima']]){
+        const wrap=this.el('label','advanced-control');wrap.append(this.el('span','advanced-control-label',label),input);t.pair.append(wrap);
+      }
+      t.rangeApply=this.advancedCommand(t,'Applica intervallo','mdi:check',()=>{
+        const low=this.advancedNumber(t.low.value),high=this.advancedNumber(t.high.value);
+        if(low===null||high===null||low>high||!t.low.checkValidity()||!t.high.checkValidity()){t.error.textContent='Intervallo di temperatura non valido.';return;}
+        this.advancedSend(t,'set_temperature',{target_temp_low:low,target_temp_high:high});
+      }).btn;
+      body.append(t.pair,t.rangeApply);
+      t.fan=this.advancedSelect(t,'Ventola','set_fan_mode','fan_mode');
+      t.swing=this.advancedSelect(t,'Oscillazione','set_swing_mode','swing_mode');
+      t.preset=this.advancedSelect(t,'Preset','set_preset_mode','preset_mode');
+    }else if(kind==='cover'){
+      const row=this.el('div','advanced-row');t.current=this.el('div','advanced-value','—');row.append(t.current,this.el('span','advanced-hint','Apertura'));body.append(row);
+      const buttons=this.el('div','advanced-buttons');
+      t.coverButtons=[['Apri','mdi:arrow-up','open_cover',1],['Stop','mdi:stop','stop_cover',8],['Chiudi','mdi:arrow-down','close_cover',2]].map(([label,icon,service,flag])=>{
+        const cmd=this.advancedCommand(t,label,icon,()=>this.advancedSend(t,service));buttons.append(cmd.btn);return {...cmd,flag};
+      });body.append(buttons);
+      t.position=this.advancedRange(t,'Posizione','set_cover_position','position','%');
+      t.tilt=this.advancedRange(t,'Inclinazione','set_cover_tilt_position','tilt_position','%');
+    }else if(kind==='light'){
+      t.power=this.advancedCommand(t,'Accendi','mdi:power',()=>{
+        const e=this._hass.states[entry.entity];
+        this.advancedSend(t,e?.state==='on'?'turn_off':'turn_on');
+      });body.append(t.power.btn);
+      t.brightness=this.advancedRange(t,'Luminosità','turn_on','brightness_pct','%');
+      t.colorWrap=this.el('label','advanced-control');t.color=this.el('input');t.color.type='color';t.color.setAttribute('aria-label','Colore RGB');
+      t.colorWrap.append(this.el('span','advanced-control-label','Colore RGB'),t.color);
+      t.color.addEventListener('change',()=>{
+        const rgb=t.color.value.match(/[0-9a-f]{2}/gi)?.map(x=>parseInt(x,16));
+        if(rgb?.length===3)this.advancedSend(t,'turn_on',{rgb_color:rgb});
+      });body.append(t.colorWrap);
+      t.kelvin=this.advancedRange(t,'Temperatura colore','turn_on','color_temp_kelvin',' K');
+      t.effect=this.advancedSelect(t,'Effetto','turn_on','effect');
+    }else{
+      const frame=this.el('div','camera-frame'),placeholder=this.el('div','camera-placeholder');
+      placeholder.append(this.icon('mdi:cctv'),this.el('span','','Anteprima non disponibile'));
+      const img=this.el('img');img.alt='Anteprima '+this.cardName(entry);img.hidden=true;img.referrerPolicy='no-referrer';
+      img.addEventListener('load',()=>{img.hidden=false;placeholder.hidden=true;});
+      img.addEventListener('error',()=>{img.hidden=true;placeholder.hidden=false;});
+      frame.append(placeholder,img);body.append(frame);
+      const footer=this.el('div','camera-footer'),stamp=this.el('span','','Snapshot · ogni 10 s');
+      const refresh=this.smallAction('Aggiorna','mdi:refresh',()=>this.updateCamera(t,true));
+      const live=this.smallAction('Apri video','mdi:play-circle-outline',showDetails);
+      footer.append(stamp,refresh,live);body.append(footer);
+      Object.assign(t,{img,placeholder,stamp,refresh,live,lastImage:0,imagePath:''});
+    }
+  }
+  updateCamera(t,force=false){
+    const e=this._hass?.states[t.entry.entity],a=e?.attributes || {};
+    const path=typeof a.entity_picture==='string'?a.entity_picture:'';
+    const available=this.advancedAvailable(e) && e.state!=='off';
+    let url=null;
+    try{
+      const candidate=new URL(path,location.origin);
+      if(path.startsWith('/api/camera_proxy/') && candidate.origin===location.origin && candidate.pathname==='/api/camera_proxy/'+t.entry.entity)url=candidate;
+    }catch{}
+    t.live.disabled=!available;t.refresh.disabled=!available||!url;
+    if(!available||!url){t.img.removeAttribute('src');t.img.hidden=true;t.placeholder.hidden=false;t.imagePath='';return;}
+    const now=Date.now();
+    if(force||path!==t.imagePath||now-t.lastImage>=10000){
+      t.imagePath=path;t.lastImage=now;url.searchParams.set('_hki',String(now));t.img.src=url.pathname+url.search;
+    }
+  }
+  refreshCameras(){for(const t of this._advancedTiles || [])if(t.kind==='camera')this.updateCamera(t);}
+  refreshAdvanced(){
+    const fmt=new Intl.NumberFormat('it-IT',{maximumFractionDigits:2});
+    const number=v=>this.advancedNumber(v);
+    for(const t of this._advancedTiles || []){
+      const e=this._hass.states[t.entry.entity],a=e?.attributes || {},available=this.advancedAvailable(e),enabled=available&&!t.busy;
+      t.name.textContent=this.cardName(t.entry);t.more.disabled=!e;
+      t.status.textContent=available?this.advancedLabel(e.state):'Non disponibile';
+      t.card.dataset.active=String(available&&!['off','closed','idle'].includes(e.state));
+      if(t.kind==='climate'){
+        const current=number(a.current_temperature),temp=number(a.temperature),min=number(a.min_temp),max=number(a.max_temp),step=number(a.target_temp_step)||0.5;
+        const unit=a.temperature_unit || (this._hass.config?.unit_system?.temperature || '°C');
+        t.current.textContent=current===null?'—':fmt.format(current)+' '+unit;
+        if(available && a.hvac_action)t.status.textContent=this.advancedLabel(e.state)+' · '+this.advancedLabel(a.hvac_action);
+        this.updateAdvancedSelect(t.mode,enabled,a.hvac_modes,e?.state);
+        const rangeMode=e?.state==='heat_cool'||(this.advancedFeature(a,2)&&!this.advancedFeature(a,1));
+        const single=this.advancedFeature(a,1)&&!rangeMode;
+        t.temp.unit=' '+unit;
+        this.updateAdvancedRange(t.temp,enabled,single,min,max,step,temp);
+        const ranged=this.advancedFeature(a,2)&&rangeMode;
+        t.pair.hidden=t.rangeApply.hidden=!ranged;
+        const valid=min!==null&&max!==null&&max>min;
+        const pairKey=JSON.stringify([a.target_temp_low,a.target_temp_high,min,max,step]);
+        for(const [input,val] of [[t.low,number(a.target_temp_low)],[t.high,number(a.target_temp_high)]]){
+          input.disabled=!enabled||!ranged||!valid;
+          input.min=String(min??'');input.max=String(max??'');input.step=String(step);
+          if(t.pairKey!==pairKey && this.shadowRoot.activeElement!==input)input.value=val===null?'':String(val);
+        }
+        t.pairKey=pairKey;t.rangeApply.disabled=!enabled||!ranged||!valid;
+        this.updateAdvancedSelect(t.fan,enabled,this.advancedFeature(a,8)?a.fan_modes:[],a.fan_mode);
+        this.updateAdvancedSelect(t.swing,enabled,this.advancedFeature(a,32)?a.swing_modes:[],a.swing_mode);
+        this.updateAdvancedSelect(t.preset,enabled,this.advancedFeature(a,16)?a.preset_modes:[],a.preset_mode);
+      }else if(t.kind==='cover'){
+        const pos=number(a.current_position);
+        t.current.textContent=pos===null?'—':fmt.format(pos)+'%';
+        for(const cmd of t.coverButtons){const supported=this.advancedFeature(a,cmd.flag);cmd.btn.hidden=!supported;cmd.btn.disabled=!enabled||!supported;}
+        this.updateAdvancedRange(t.position,enabled,this.advancedFeature(a,4),0,100,1,pos);
+        this.updateAdvancedRange(t.tilt,enabled,this.advancedFeature(a,128),0,100,1,number(a.current_tilt_position));
+      }else if(t.kind==='light'){
+        const cap=this.lightCaps(a),on=e?.state==='on';
+        t.power.btn.disabled=!enabled;t.power.btn.setAttribute('aria-pressed',String(on));t.power.text.textContent=on?'Spegni':'Accendi';
+        const brightness=number(a.brightness);
+        this.updateAdvancedRange(t.brightness,enabled,cap.brightness,0,100,1,brightness===null?(on?null:0):Math.round(brightness*100/255));
+        t.colorWrap.hidden=!cap.rgb;t.color.disabled=!enabled||!cap.rgb;
+        if(Array.isArray(a.rgb_color)&&a.rgb_color.length===3&&a.rgb_color.every(x=>Number.isFinite(x)) && this.shadowRoot.activeElement!==t.color){
+          t.color.value='#'+a.rgb_color.map(x=>Math.max(0,Math.min(255,Math.round(x))).toString(16).padStart(2,'0')).join('');
+        }
+        const min=number(a.min_color_temp_kelvin),max=number(a.max_color_temp_kelvin);
+        this.updateAdvancedRange(t.kelvin,enabled,cap.kelvin&&min!==null&&max!==null,min,max,1,number(a.color_temp_kelvin));
+        this.updateAdvancedSelect(t.effect,enabled,a.effect_list,a.effect);
+      }else if(t.kind==='camera')this.updateCamera(t);
+    }
   }
   buildSpecial(grid,kind,entry){
     if(kind==='slider'){
@@ -463,6 +707,10 @@ class HkiLabCard extends HTMLElement {
       {type:'info',name:'Sensori e meteo',icon:'mdi:weather-partly-cloudy',description:'Valori e condizioni attuali'},
       {type:'slider',name:'Slider',icon:'mdi:tune-variant',description:'Valori regolabili'},
       {type:'presence',name:'Presenza',icon:'mdi:account-group-outline',description:'Persone e stato in casa'},
+      {type:'climate',name:'Climatizzatore',icon:'mdi:air-conditioner',description:'Temperatura, modalità, ventola e preset'},
+      {type:'cover',name:'Tapparelle',icon:'mdi:blinds',description:'Apertura, chiusura, stop e posizione'},
+      {type:'light',name:'Luci avanzate',icon:'mdi:lightbulb-on-outline',description:'Luminosità, RGB e temperatura colore'},
+      {type:'camera',name:'Telecamere',icon:'mdi:cctv',description:'Anteprima periodica e apertura del video'},
       {type:'quick',name:'Azioni rapide',icon:'mdi:flash-outline',description:'Comandi personalizzabili'}
     ];
   }
@@ -913,6 +1161,7 @@ class HkiLabCard extends HTMLElement {
     }
     this.refreshInfo();
     this.refreshSpecial();
+    this.refreshAdvanced();
     this.refreshWidgets();
     for(const t of this.tiles) {
       const entity=h.states[t.entity.entity];

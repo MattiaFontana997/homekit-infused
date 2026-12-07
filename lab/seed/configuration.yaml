@@ -3,6 +3,9 @@ default_config:
 
 hki_lab:
 
+# Official dummy entities for local UI testing only.
+demo:
+
 homeassistant:
   name: HKI Lab
   time_zone: Europe/Rome
@@ -123,7 +126,7 @@ automation:
 lovelace:
   resource_mode: yaml
   resources:
-    - url: /local/hki-lab-card.js?v=13
+    - url: /local/hki-lab-card.js?v=14
       type: module
   dashboards:
     hki-lab:

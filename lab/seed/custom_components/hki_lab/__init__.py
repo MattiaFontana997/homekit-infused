@@ -9,7 +9,7 @@ from homeassistant.helpers.storage import Store
 DOMAIN = "hki_lab"
 CONFIG_SCHEMA = vol.Schema({vol.Optional(DOMAIN): vol.Any(None, {})}, extra=vol.ALLOW_EXTRA)
 ENTITY = re.compile(r"^[a-z0-9_]+\.[a-z0-9_]+$")
-TYPES = {"entities", "info", "quick", "slider", "presence"}
+TYPES = {"entities", "info", "quick", "slider", "presence", "climate", "cover", "light", "camera"}
 WIDTHS = {"full", "half", "third", "two-thirds"}
 
 
@@ -29,6 +29,8 @@ def clean_card(value, kind):
     domain = entity.split(".")[0]
     if kind == "entities" and not (domain in {"light", "switch"} or entity.startswith("input_boolean.lab_")):
         raise ValueError("Unsupported control entity")
+    if kind in {"climate", "cover", "light", "camera"} and domain != kind:
+        raise ValueError("Card requires matching entity domain")
     if kind == "slider" and domain != "input_number":
         raise ValueError("Slider requires input_number")
     if kind == "presence" and domain != "person":
