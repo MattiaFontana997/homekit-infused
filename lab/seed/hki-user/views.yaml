@@ -152,6 +152,9 @@
         - name: Menu
           icon: mdi:apps
           path: /hki-lab/menu
+        - name: Demo
+          icon: mdi:flask-outline
+          path: /hki-lab/demo
 - title: Menu
   path: menu
   icon: mdi:apps
@@ -199,7 +202,7 @@
       schedule_slots: *schedule_slots
       editable_targets: *editable_targets
       header_badges: *header_badges
-      entities:
+      entities: &all_demo_controls
         - entity: input_boolean.lab_living_room
           name: Soggiorno
           icon: mdi:sofa-outline
@@ -251,4 +254,63 @@
         - entity: input_boolean.lab_plug
           name: Presa demo
           icon: mdi:power-socket-eu
+      navigation: *nav
+
+- title: Demo
+  path: demo
+  icon: mdi:flask-outline
+  type: panel
+  cards:
+    - type: custom:hki-lab-card
+      title: Esempi e test
+      layout_key: demo
+      sections:
+        - title: Azioni rapide
+          type: quick
+          icon: mdi:flash-outline
+          width: half
+        - title: Sensori e meteo
+          type: info
+          icon: mdi:weather-partly-cloudy
+          width: half
+          items:
+            - entity: input_number.lab_temperature
+              name: Temperatura interna demo
+              icon: mdi:thermometer
+            - entity: sensor.lab_lights_on
+              name: Luci virtuali accese
+              icon: mdi:lightbulb-group-outline
+        - title: Slider numerico
+          type: slider
+          icon: mdi:tune-variant
+          width: half
+          items:
+            - entity: input_number.lab_temperature
+              name: Regola temperatura demo
+              icon: mdi:thermometer
+        - title: Controlli semplici
+          type: entities
+          icon: mdi:toggle-switch-outline
+          width: half
+          columns: 2
+          entities:
+            - input_boolean.lab_living_room
+            - input_boolean.lab_kitchen
+            - input_boolean.lab_bedroom
+            - input_boolean.lab_plug
+        - title: Simulazione sicurezza
+          type: entities
+          icon: mdi:shield-home-outline
+          columns: 4
+          entities:
+            - input_boolean.lab_security
+            - input_boolean.lab_door
+            - input_boolean.lab_window
+            - input_boolean.lab_motion
+      quick_slots: *quick_slots
+      quick_actions: *quick_actions
+      schedule_slots: *schedule_slots
+      editable_targets: *editable_targets
+      header_badges: *header_badges
+      entities: *all_demo_controls
       navigation: *nav

@@ -66,3 +66,20 @@ Version 13 shares the quick-action configuration between Home and Menu when a qu
 ## Advanced device cards (v14)
 
 The catalog includes climate, cover, light and camera sections. Add a section, add a card, select an entity of the matching domain and save. Existing saved layouts are not changed. The Docker lab enables the official Home Assistant demo integration (dummy entities in multiple domains). Climate controls use exposed modes, feature flags, temperature limits, fan/swing/preset attributes, and range targets. Cover controls use feature flags and HA's 0 closed / 100 open convention; light controls use supported_color_modes and exposed Kelvin bounds. Changes are sent on slider commit rather than on every drag event. Camera cards use local HA camera_proxy still images (10-second refresh while attached and visible browser tab; manual refresh), and open the native more-info dialog for live video where supported. No external camera URLs or external services are used by the card. Demo cameras may only provide still images. Test real camera streaming separately. These cards are not automatically inserted into existing layouts. The official demo integration is for the isolated lab only; do not enable it in a real installation.
+
+## HKI Playground (v15)
+
+Open the Demo tab or M → Esempi e test at /hki-lab/demo. This third view has its own saved layout; Home and Menu are preserved. The backend discovers entity IDs from the official demo integration's registered entities and active entity platforms. The default Demo view automatically selects up to two climate units, two covers, three lights, and two cameras, prioritizing supported features (RGB, dimming, temperature, cover position, etc.). Missing categories are explicitly reported rather than mapped to arbitrary physical devices. Read-only presence uses an available local person entity when the demo integration has none; weather and extra sensor examples use demo entities when available. Quick actions and schedules share existing lab helpers with Home/Menu and are not overwritten or auto-scheduled.
+
+Test checklist:
+- Climate: change HVAC mode, target temperature, fan/preset if supported.
+- Cover: open, close, stop, and set 40% if available.
+- Light: switch on/off, dim, choose RGB, Kelvin and effects where supported.
+- Camera: verify still preview, manual refresh and native more-info dialog. Demo does not prove live video.
+- Numeric slider: change lab temperature and verify sensor card follows.
+- Security: toggle the virtual door/window/motion, inspect the active-only header popover, toggle alarm to verify lock state.
+- Quick actions: create or edit an action and execute it.
+- Scheduler: manually create a schedule a few minutes ahead targeting a lab boolean, close browser and check after execution; remove it afterward.
+- Editor: add/reorder/hide a section, save, reload, restart. Reset via editor's Ripristina and save to return to generated examples.
+
+The Demo page's defaults are generated when loaded; a user-saved Demo layout takes precedence. Refresh examples reloads the stored layout and discovered entities, not device states or personal data. After enabling demo, wait until Home Assistant has completed startup and reload the page if a category is absent. Never use this lab configuration on a production installation.

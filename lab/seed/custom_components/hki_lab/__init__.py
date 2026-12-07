@@ -5,6 +5,8 @@ import re
 import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.helpers.storage import Store
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.entity_platform import async_get_platforms
 
 DOMAIN = "hki_lab"
 CONFIG_SCHEMA = vol.Schema({vol.Optional(DOMAIN): vol.Any(None, {})}, extra=vol.ALLOW_EXTRA)
@@ -98,21 +100,33 @@ async def async_setup(hass, config):
     return True
 
 
+def demo_entity_ids(hass):
+    """Discover actual entities provided by the demo integration."""
+    registry = er.async_get(hass)
+    ids = {entry.entity_id for entry in registry.entities.values() if entry.platform == "demo"}
+    for platform in async_get_platforms(hass, "demo"):
+        ids.update(platform.entities)
+    return sorted(entity_id for entity_id in ids if hass.states.get(entity_id) is not None)
+
+
 @websocket_api.websocket_command({
     vol.Required("type"): "hki_lab/layout/get",
-    vol.Required("view"): vol.In(["home", "menu"]),
+    vol.Required("view"): vol.In(["home", "menu", "demo"]),
 })
 @websocket_api.async_response
 async def get_layout(hass, connection, msg):
     state = hass.data[DOMAIN]
     async with state["lock"]:
-        connection.send_result(msg["id"], state["views"].get(msg["view"], {"revision": 0, "sections": None}))
+        result = dict(state["views"].get(msg["view"], {"revision": 0, "sections": None}))
+        if msg["view"] == "demo":
+            result["demo_entities"] = demo_entity_ids(hass)
+        connection.send_result(msg["id"], result)
 
 
 @websocket_api.require_admin
 @websocket_api.websocket_command({
     vol.Required("type"): "hki_lab/layout/save",
-    vol.Required("view"): vol.In(["home", "menu"]),
+    vol.Required("view"): vol.In(["home", "menu", "demo"]),
     vol.Required("revision"): vol.All(int, vol.Range(min=0)),
     vol.Required("sections"): list,
 })
