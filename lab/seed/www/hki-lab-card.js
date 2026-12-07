@@ -14,6 +14,8 @@ class HkiLabCard extends HTMLElement {
     this._layoutRevision=0;
     this._savedSections=null;
     this._demoIds=[];
+    this._pages=[];
+    this._pageKey=this.resolvePageKey();
     this.build();
     this.refresh();
     this.loadLayout();
@@ -265,6 +267,24 @@ class HkiLabCard extends HTMLElement {
       .room-image{width:100%;height:100px;object-fit:cover;border-radius:11px}
       .extra-note{font-size:12px;color:var(--hki-muted)}
       .catalog-search{margin-top:12px;width:100%;padding:10px;border:1px solid var(--hki-line);border-radius:10px;background:var(--hki-soft);color:var(--primary-text-color);font:inherit}
+      .nav[data-placement="hidden"]{display:none}
+      :host(:fullscreen) .nav[data-placement="hidden"]{display:flex}
+      .nav[data-placement="top"]{position:static;margin:0 auto 20px}
+      :host([data-density="compact"]) .tile .toggle{min-height:96px;padding:10px}
+      :host([data-density="compact"]) .advanced-card{padding:12px;gap:10px}
+      :host([data-density="compact"]) .sections-layout{gap:17px 12px}
+      :host([data-density="compact"]) .info-tile{min-height:96px;padding:10px}
+      :host([data-style="minimal"]){--hki-radius:10px;--hki-shadow:none}
+      :host([data-style="soft"]){--hki-radius:26px}
+      .page-manager-list{display:grid;gap:8px;margin:12px 0}
+      .page-manager-row{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--hki-line);border-radius:11px}
+      .page-manager-row strong{flex:1;overflow-wrap:anywhere}
+      .page-links{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 20px}
+      .page-links a{display:flex;align-items:center;gap:6px;border:1px solid var(--hki-line);border-radius:11px;padding:8px 11px;text-decoration:none;color:var(--primary-text-color);font-size:12px;background:var(--hki-surface)}
+      .page-links a[aria-current=page]{color:var(--hki-accent);background:var(--hki-soft)}
+      .page-links ha-icon{--mdc-icon-size:18px}
+      .native-card-host{min-width:0}
+      .setup-summary{display:grid;gap:7px;max-height:300px;overflow:auto}
       @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
     `;
     const shell=this.el('main','shell');
@@ -306,8 +326,10 @@ class HkiLabCard extends HTMLElement {
     header.addEventListener('keydown',e=>{if(e.key==='Escape' && this._openHeader){e.preventDefault();this.closeHeaderPanel(true);}});
     this._scheduleList=null;
     this._schedulerDialog=null;
+    this._shell=shell;
+    this._pageLinks=this.el('div','page-links');this._pageLinks.hidden=true;
     this._sectionsRoot=this.el('div');
-    shell.append(this._sectionsRoot);
+    shell.append(this._pageLinks,this._sectionsRoot);
     this.renderSections();
     this.error=this.el('div','error');
     this.error.setAttribute('role','status');
@@ -322,11 +344,14 @@ class HkiLabCard extends HTMLElement {
       link.append(this.icon(entry.icon || 'mdi:apps'),this.el('span','',entry.name || entry.path));
       nav.append(link);
     }
+    this._nav=nav;
     shell.append(nav,this.el('div','lab-note','HKI Development · Ambiente di simulazione'));
     this.shadowRoot.append(style,header,shell);
+    this.applyPreferences();this.renderPageLinks();
     shell.addEventListener('pointerdown',()=>this.closeHeaderPanel());
   }
   defaultSections(){
+    if(this.layoutKey().startsWith('page_'))return [];
     const defaults=JSON.parse(JSON.stringify(Array.isArray(this.config.sections)?this.config.sections:[{title:this.config.section || 'Preferiti',type:'entities',entities:this.config.entities}]));
     return this.layoutKey()==='demo'?this.demoDefaults(defaults):defaults;
   }
@@ -361,11 +386,12 @@ class HkiLabCard extends HTMLElement {
     if(this._hass?.states['sensor.hki_lab_power'])defaults.push({type:'energy',title:'Energia demo',icon:'mdi:chart-line',width:'half',items:[{entity:'sensor.hki_lab_power'}]});
     if(this._hass?.states['group.hki_lab_room'])defaults.push({type:'room',title:'Stanze',icon:'mdi:floor-plan',width:'half',items:[{entity:'group.hki_lab_room'}]});
     defaults.push({type:'appliance',title:'Elettrodomestici demo',icon:'mdi:washing-machine',width:'half',items:[{entity:'input_boolean.lab_plug',name:'Presa elettrodomestico demo'}]});
+    defaults.push({type:'native',title:'Card Lovelace',icon:'mdi:cards-outline',width:'half',items:[{entity:'input_number.lab_temperature',native_type:'gauge',name:'Temperatura demo'}]});
     return [...advanced,...defaults];
   }
   renderSections(){
     if(!this._sectionsRoot)return;
-    this.tiles=[];this._infoTiles=[];this._specialTiles=[];this._advancedTiles=[];this._extraTiles=[];this._quickList=null;this._addQuick=null;
+    this.tiles=[];this._infoTiles=[];this._specialTiles=[];this._advancedTiles=[];this._extraTiles=[];this._nativeTiles=[];this._quickList=null;this._addQuick=null;
     const sections=this.el('div','sections-layout');
     const definitions=this._savedSections ?? this.defaultSections();
     const isDemo=this.layoutKey()==='demo';
@@ -402,6 +428,10 @@ class HkiLabCard extends HTMLElement {
           tile.addEventListener('click',()=>this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:entry.entity},bubbles:true,composed:true})));
           grid.append(tile);this._infoTiles.push({entry,tile,value,sub,glyph,label});
         }
+        panel.append(grid);
+      }else if(section.type==='native'){
+        const grid=this.el('div','advanced-grid');
+        for(const entry of (section.items || []))if(this.accepts('native',entry.entity))this.buildNative(grid,entry);
         panel.append(grid);
       }else if(['media_player','vacuum','alarm_control_panel','energy','calendar','room','appliance'].includes(section.type)){
         const grid=this.el('div','advanced-grid');
@@ -450,6 +480,7 @@ class HkiLabCard extends HTMLElement {
     if(typeof id!=='string')return false;
     if(kind==='entities')return /^(input_boolean\.lab_|light\.|switch\.)/.test(id);
     if(['climate','cover','light','camera','media_player','vacuum','alarm_control_panel','calendar'].includes(kind))return id.startsWith(kind+'.');
+    if(kind==='native')return /^[a-z0-9_]+\.[a-z0-9_]+$/.test(id);
     if(kind==='energy')return id.startsWith('sensor.');
     if(kind==='room')return id.startsWith('group.');
     if(kind==='appliance')return /^(sensor|binary_sensor|switch|select|number|input_boolean)\./.test(id);
@@ -889,7 +920,123 @@ class HkiLabCard extends HTMLElement {
       }
     }
   }
-  layoutKey(){return this.config.layout_key || (this.config.title==='greeting'?'home':'menu');}
+  resolvePageKey(){
+    const base=this.config.layout_key || (this.config.title==='greeting'?'home':'menu');
+    const page=new URLSearchParams(location.search).get('hki_page');
+    return base==='menu' && /^page_[a-f0-9]{12}$/.test(page || '')?page:base;
+  }
+  layoutKey(){return this._pageKey || this.config.layout_key || (this.config.title==='greeting'?'home':'menu');}
+  pageName(){
+    const key=this.layoutKey();
+    return this._pages?.find(p=>p.id===key)?.name || ({home:'Home',menu:'Menu',demo:'Demo'})[key] || 'Pagina';
+  }
+  pagePath(id){return '/hki-lab/menu?hki_page='+encodeURIComponent(id);}
+  renderPageLinks(){
+    if(!this._pageLinks)return;
+    const pages=this._pages || [];this._pageLinks.replaceChildren();this._pageLinks.hidden=!pages.length;
+    for(const page of pages){
+      const a=this.el('a');a.href=this.pagePath(page.id);
+      if(page.id===this.layoutKey())a.setAttribute('aria-current','page');
+      a.append(this.icon(page.icon || 'mdi:view-dashboard-outline'),this.el('span','',page.name));this._pageLinks.append(a);
+    }
+  }
+  preferences(){
+    const key='hki-ui-v1:'+ (this._hass?.user?.id || 'anonymous');
+    try{const p=JSON.parse(localStorage.getItem(key)||'{}');return {density:['compact','comfortable'].includes(p.density)?p.density:'comfortable',style:['theme','minimal','soft'].includes(p.style)?p.style:'theme',nav:['bottom','top','hidden'].includes(p.nav)?p.nav:'hidden'};}
+    catch{return {density:'comfortable',style:'theme',nav:'hidden'};}
+  }
+  applyPreferences(){
+    const p=this.preferences();
+    this.dataset.density=p.density;this.dataset.style=p.style;
+    if(this._nav){this._nav.dataset.placement=p.nav;if(p.nav==='top')this._shell.prepend(this._nav);else this._shell.append(this._nav);}
+  }
+  openPreferences(){
+    this.closeHeaderPanel();
+    const p=this.preferences(),dlg=this.dialog('layout-subeditor','Aspetto e navigazione'),form=this.el('form');
+    const density=this.selectOptions([['comfortable','Comoda'],['compact','Compatta']],p.density);this.field(form,'Densità',density);
+    const style=this.selectOptions([['theme','Tema Home Assistant'],['minimal','Minimal'],['soft','Soft']],p.style);this.field(form,'Stile card',style);
+    const nav=this.selectOptions([['hidden','Solo navigazione Home Assistant'],['top','Navigazione HKI in alto'],['bottom','Navigazione HKI in basso']],p.nav);this.field(form,'Navigazione',nav);
+    const save=this.el('button','save','Salva preferenze');save.type='submit';const error=this.el('div','editor-error');
+    form.append(this.el('p','hero-sub','Preferenze personali salvate in questo browser. I colori seguono il tema attivo.'),error,save);
+    form.addEventListener('submit',e=>{e.preventDefault();try{localStorage.setItem('hki-ui-v1:'+ (this._hass?.user?.id || 'anonymous'),JSON.stringify({density:density.value,style:style.value,nav:nav.value}));this.applyPreferences();dlg.close();}catch(err){error.textContent=err.message || String(err);}});
+    dlg.append(form);dlg.showModal();
+  }
+  async openPageManager(){
+    if(!this._hass?.user?.is_admin)return;
+    this.closeHeaderPanel();await this.loadLayout(true);
+    const dlg=this.dialog('layout-subeditor','Gestisci pagine'),list=this.el('div','page-manager-list'),error=this.el('div','editor-error');
+    const request=async(data)=>{
+      try{error.textContent='';const result=await this._hass.callWS({type:'hki_lab/pages/manage',...data});this._pages=result.pages;this.renderPageLinks();return true;}
+      catch(e){error.textContent=e.message || String(e);return false;}
+    };
+    const editPage=page=>{
+      const sub=this.dialog('layout-subeditor',page?'Modifica pagina':'Nuova pagina'),form=this.el('form'),name=this.el('input'),icon=this.el('input');
+      name.required=true;name.maxLength=60;name.value=page?.name || '';icon.maxLength=80;icon.value=page?.icon || 'mdi:view-dashboard-outline';
+      this.field(form,'Nome',name);this.field(form,'Icona MDI',icon);
+      const save=this.el('button','save','Salva');save.type='submit';const subError=this.el('div','editor-error');form.append(subError,save);
+      form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;if(await request({operation:page?'update':'create',...(page?{page_id:page.id}:{}),name:name.value.trim(),icon:icon.value.trim()})){sub.close();render();}else{subError.textContent=error.textContent;save.disabled=false;}});
+      sub.append(form);sub.showModal();
+    };
+    const render=()=>{
+      list.replaceChildren();
+      for(const page of this._pages){
+        const row=this.el('div','page-manager-row');row.append(this.icon(page.icon || 'mdi:view-dashboard-outline'),this.el('strong','',page.name));
+        const open=this.smallAction('Apri','mdi:arrow-right',()=>{location.href=this.pagePath(page.id);});
+        const actions=this.el('div','layout-controls');
+        actions.append(this.mini('Modifica','mdi:pencil-outline',()=>editPage(page)),this.mini('Elimina','mdi:delete-outline',async()=>{
+          if(!confirm('Eliminare la pagina '+page.name+' e il relativo layout?'))return;
+          if(await request({operation:'delete',page_id:page.id})){if(this.layoutKey()===page.id){location.href='/hki-lab/menu';return;}render();}
+        }));
+        row.append(open,actions);list.append(row);
+      }
+      if(!this._pages.length)list.append(this.el('p','empty-note','Nessuna pagina personalizzata.'));
+    };
+    dlg.append(this.el('p','hero-sub','Crea pagine per stanza o categoria. I layout vengono salvati separatamente.'),this.smallAction('Nuova pagina','mdi:plus',()=>editPage(null)),list,error);
+    render();dlg.showModal();
+  }
+  nativeType(type){
+    return ['tile','entity','gauge','sensor','thermostat','light','media-control','weather-forecast'].includes(type)||(/^custom:[a-z0-9][a-z0-9-]{0,62}$/.test(type||'')&&type!=='custom:hki-lab-card');
+  }
+  async buildNative(grid,entry){
+    const holder=this.el('div','native-card-host');holder.append(this.el('div','empty-note','Caricamento card Lovelace…'));grid.append(holder);
+    const t={entry,holder,card:null};this._nativeTiles.push(t);
+    try{
+      const type=entry.native_type || 'tile';
+      if(!this.nativeType(type))throw Error('Tipo card non valido');
+      if(typeof window.loadCardHelpers!=='function')throw Error('Helper Lovelace non disponibile');
+      const helpers=await window.loadCardHelpers();
+      if(typeof helpers?.createCardElement!=='function')throw Error('Creazione card non supportata');
+      const config={type,entity:entry.entity};if(entry.name)config.name=entry.name;
+      const card=await helpers.createCardElement(config);
+      if(!this._nativeTiles.includes(t))return;
+      t.card=card;card.hass=this._hass;holder.replaceChildren(card);
+    }catch(e){if(this._nativeTiles.includes(t))holder.replaceChildren(this.el('div','demo-missing',e.message || String(e)));}
+  }
+  refreshNative(){for(const t of this._nativeTiles || [])if(t.card)t.card.hass=this._hass;}
+  suggestSections(){
+    const result=[];
+    const types=['climate','cover','light','camera','media_player','vacuum','alarm_control_panel','calendar','presence'];
+    const all=Object.keys(this._hass.states).filter(id=>this.advancedAvailable(this._hass.states[id]));
+    for(const type of types){
+      const ids=all.filter(id=>this.accepts(type,id)).slice(0,6);
+      if(!ids.length)continue;
+      const def=this.catalog().find(x=>x.type===type);
+      result.push({type,title:def.name,icon:def.icon,width:'half',items:ids.map(entity=>({entity}))});
+    }
+    const ids=all.filter(id=>id.startsWith('switch.')).slice(0,8);
+    if(ids.length)result.push({type:'entities',title:'Dispositivi',icon:'mdi:power-plug',columns:4,width:'full',entities:ids});
+    return result;
+  }
+  openSetup(draft,changed){
+    const dlg=this.dialog('layout-subeditor','Configurazione guidata');
+    const suggestions=this.suggestSections(),list=this.el('div','setup-summary'),selected=new Set();
+    suggestions.forEach((section,i)=>{
+      const label=this.el('label','inline-check'),check=this.el('input');check.type='checkbox';check.checked=true;selected.add(i);
+      check.addEventListener('change',()=>check.checked?selected.add(i):selected.delete(i));label.append(check,this.el('span','',section.title+' · '+this.sectionCards(section).length+' entità'));list.append(label);
+    });
+    const add=this.smallAction('Aggiungi selezione','mdi:plus',()=>{for(const i of selected){if(draft.length>=30)break;draft.push(suggestions[i]);}dlg.close();changed();});add.disabled=!suggestions.length;
+    dlg.append(this.el('p','hero-sub','Rileva automaticamente dispositivi disponibili. Non sostituisce le sezioni esistenti; le modifiche saranno applicate solo quando salvi.'),list,add);dlg.showModal();
+  }
   async loadLayout(force=false){
     if(!this._hass || !this.config)return;
     if(this._layoutTask)return this._layoutTask;
@@ -900,6 +1047,8 @@ class HkiLabCard extends HTMLElement {
         const data=await this._hass.callWS({type:'hki_lab/layout/get',view:this.layoutKey()});
         if(epoch!==this._layoutEpoch)return;
         this._layoutRevision=data.revision;
+        this._pages=Array.isArray(data.pages)?data.pages:[];
+        this.renderPageLinks();
         if(this.layoutKey()==='demo'){
           this._demoIds=Array.isArray(data.demo_entities)?data.demo_entities.filter(id=>typeof id==='string'):[];
           this.syncDemoBadges();
@@ -938,6 +1087,7 @@ class HkiLabCard extends HTMLElement {
       {type:'calendar',name:'Calendario',icon:'mdi:calendar-month-outline',description:'Eventi nei prossimi 7 giorni'},
       {type:'room',name:'Stanze',icon:'mdi:floor-plan',description:'Gruppi di dispositivi e foto locale'},
       {type:'appliance',name:'Elettrodomestici',icon:'mdi:washing-machine',description:'Stato, attributi e dettagli nativi'},
+      {type:'native',name:'Card Lovelace',icon:'mdi:cards-outline',description:'Card native o custom già installate'},
       {type:'quick',name:'Azioni rapide',icon:'mdi:flash-outline',description:'Comandi personalizzabili'}
     ];
   }
@@ -984,7 +1134,7 @@ class HkiLabCard extends HTMLElement {
     this.closeHeaderPanel();
     await this.loadLayout(true);
     if(this._layoutDialog?.open)return;
-    const dlg=this.dialog('layout-editor','Personalizza '+({home:'Home',menu:'Menu',demo:'Demo'}[this.layoutKey()] || 'dashboard'));this._layoutDialog=dlg;
+    const dlg=this.dialog('layout-editor','Personalizza '+this.pageName());this._layoutDialog=dlg;
     let draft=JSON.parse(JSON.stringify(this._savedSections ?? this.defaultSections()));
     const revision=this._layoutRevision;
     const toolbar=this.el('div','layout-toolbar'),list=this.el('div','layout-list'),error=this.el('div','editor-error'),preview=this.el('div','layout-preview');
@@ -1018,7 +1168,7 @@ class HkiLabCard extends HTMLElement {
       });
       if(!draft.length)list.append(this.el('p','empty-note','Nessuna sezione. Aggiungine una dal catalogo.'));
     };
-    toolbar.append(this.smallAction('Aggiungi sezione','mdi:plus',()=>this.openCatalog(draft,render)),this.smallAction('Ripristina','mdi:restore',()=>{if(confirm('Ripristinare il layout predefinito?')){draft=this.defaultSections();render();}}));
+    toolbar.append(this.smallAction('Aggiungi sezione','mdi:plus',()=>this.openCatalog(draft,render)),this.smallAction('Configurazione guidata','mdi:auto-fix',()=>this.openSetup(draft,render)),this.smallAction('Ripristina','mdi:restore',()=>{if(confirm('Ripristinare il layout predefinito?')){draft=this.defaultSections();render();}}));
     save.addEventListener('click',async ()=>{
       save.disabled=true;error.textContent='';
       try{
@@ -1061,11 +1211,12 @@ class HkiLabCard extends HTMLElement {
     const entity=this.selectOptions([['','Seleziona entità'],...ids.map(id=>[id,this.cardName(id)+' · '+id])],oldId);entity.required=true;this.field(form,'Entità',entity);
     const name=this.el('input');name.maxLength=80;name.value=base.name || '';name.placeholder='Automatico';this.field(form,'Nome personalizzato',name);
     const icon=this.el('input');icon.maxLength=80;icon.value=base.icon || '';icon.placeholder='mdi:lightbulb';this.field(form,'Icona MDI',icon);
+    const nativeType=this.el('input');nativeType.value=base.native_type || 'tile';nativeType.placeholder='tile, gauge, custom:...';nativeType.maxLength=80;if(section.type==='native')this.field(form,'Tipo Lovelace (già installato)',nativeType);
     const picture=this.el('input');picture.value=base.picture || '';picture.placeholder='/local/stanza.jpg';picture.maxLength=160;if(section.type==='room')this.field(form,'Foto locale facoltativa',picture);
     const tone=this.selectOptions([['','Tema'],['light','Luci'],['comfort','Comfort'],['security','Sicurezza'],['opening','Aperture']],base.tone);if(section.type==='entities')this.field(form,'Colore stato attivo',tone);
     if(!ids.length)form.append(this.el('p','empty-note','Nessuna entità compatibile. Creane una in Home Assistant.'));
     const save=this.el('button','save','Applica');save.type='submit';save.disabled=!ids.length;form.append(save);
-    form.addEventListener('submit',e=>{e.preventDefault();if(!this.accepts(section.type,entity.value))return;const item={...(entity.value===oldId?base:{}),entity:entity.value};if(name.value.trim())item.name=name.value.trim();else delete item.name;if(icon.value.trim())item.icon=icon.value.trim();else delete item.icon;if(section.type==='entities'){if(tone.value)item.tone=tone.value;else delete item.tone;}if(section.type==='room'){const path=picture.value.trim();if(path){if(!/^\/local\/[a-zA-Z0-9_./ -]+$/.test(path)||path.includes('..')){picture.setCustomValidity('Usa un percorso /local/ valido');picture.reportValidity();picture.setCustomValidity('');return;}item.picture=path;}else delete item.picture;}if(index<0)cards.push(item);else cards[index]=item;dlg.close();changed();});
+    form.addEventListener('submit',e=>{e.preventDefault();if(!this.accepts(section.type,entity.value))return;const item={...(entity.value===oldId?base:{}),entity:entity.value};if(name.value.trim())item.name=name.value.trim();else delete item.name;if(icon.value.trim())item.icon=icon.value.trim();else delete item.icon;if(section.type==='entities'){if(tone.value)item.tone=tone.value;else delete item.tone;}if(section.type==='native'){const type=nativeType.value.trim();if(!this.nativeType(type)){nativeType.setCustomValidity('Tipo Lovelace non valido');nativeType.reportValidity();nativeType.setCustomValidity('');return;}item.native_type=type;}if(section.type==='room'){const path=picture.value.trim();if(path){if(!/^\/local\/[a-zA-Z0-9_./ -]+$/.test(path)||path.includes('..')){picture.setCustomValidity('Usa un percorso /local/ valido');picture.reportValidity();picture.setCustomValidity('');return;}item.picture=path;}else delete item.picture;}if(index<0)cards.push(item);else cards[index]=item;dlg.close();changed();});
     dlg.append(form);dlg.showModal();
   }
   smallAction(label,glyph,callback){
@@ -1341,9 +1492,11 @@ class HkiLabCard extends HTMLElement {
         demo.append(this.icon('mdi:flask-outline'),this.el('span','','Esempi e test'),this.icon('mdi:chevron-right'));
         demo.addEventListener('click',()=>{location.href='/hki-lab/demo';});this._headerPanel.append(demo);
       }
+      const prefs=this.el('button','profile-item');prefs.type='button';prefs.append(this.icon('mdi:palette-outline'),this.el('span','','Aspetto e navigazione'),this.icon('mdi:chevron-right'));prefs.addEventListener('click',()=>this.openPreferences());this._headerPanel.append(prefs);
+      const pages=this.el('button','profile-item');pages.type='button';pages.disabled=!this._hass.user?.is_admin;pages.append(this.icon('mdi:tab-plus'),this.el('span','','Gestisci pagine'),this.icon('mdi:chevron-right'));pages.addEventListener('click',()=>this.openPageManager());this._headerPanel.append(pages);
       const kiosk=this.el('button','profile-item');kiosk.type='button';kiosk.disabled=!this.requestFullscreen || !document.fullscreenEnabled;
-      kiosk.append(this.icon('mdi:fullscreen'),this.el('span','',document.fullscreenElement===this?'Esci da schermo intero':'Modalità schermo intero'),this.icon('mdi:chevron-right'));
-      kiosk.addEventListener('click',async()=>{this.closeHeaderPanel();try{if(document.fullscreenElement===this)await document.exitFullscreen();else await this.requestFullscreen();}catch(e){this.error.textContent=e.message || String(e);}});this._headerPanel.append(kiosk);
+      kiosk.append(this.icon('mdi:fullscreen'),this.el('span','',this.matches(':fullscreen')?'Esci da schermo intero':'Modalità schermo intero'),this.icon('mdi:chevron-right'));
+      kiosk.addEventListener('click',async()=>{this.closeHeaderPanel();try{if(this.matches(':fullscreen'))await document.exitFullscreen();else await this.requestFullscreen();}catch(e){this.error.textContent=e.message || String(e);}});this._headerPanel.append(kiosk);
       const edit=this.el('button','profile-item');edit.type='button';edit.disabled=!this._hass.user?.is_admin;
       edit.append(this.icon('mdi:view-dashboard-edit-outline'),this.el('span','','Personalizza dashboard'),this.icon('mdi:chevron-right'));
       edit.addEventListener('click',()=>this.openLayoutEditor());this._headerPanel.append(edit);
@@ -1385,7 +1538,8 @@ class HkiLabCard extends HTMLElement {
     const greeting=hour<6?'Buonanotte':hour<12?'Buongiorno':hour<18?'Buon pomeriggio':'Buonasera';
     this._profileBtn.title=h.user?.name || 'Profilo';
     this._profileInitial.textContent=(h.user?.name || '?').trim().slice(0,1).toUpperCase() || '?';
-    this._headingEl.textContent=this.config.title === 'greeting' ? greeting : this.config.title || 'Home';
+    if(this._prefsUser!==h.user?.id){this._prefsUser=h.user?.id;this.applyPreferences();}
+    this._headingEl.textContent=this.layoutKey().startsWith('page_')?this.pageName():this.config.title === 'greeting' ? greeting : this.config.title || 'Home';
     for(const item of this._headerBadges){
       const state=item.entry.entity ? h.states[item.entry.entity]?.state : undefined;
       const available=state!==undefined && !['unknown','unavailable'].includes(state);
@@ -1418,6 +1572,7 @@ class HkiLabCard extends HTMLElement {
     this.refreshSpecial();
     this.refreshAdvanced();
     this.refreshExtra();
+    this.refreshNative();
     this.refreshWidgets();
     for(const t of this.tiles) {
       const entity=h.states[t.entity.entity];
