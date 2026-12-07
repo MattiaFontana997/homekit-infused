@@ -146,7 +146,7 @@ async def async_setup(hass, config):
     websocket_api.async_register_command(hass, get_layout)
     websocket_api.async_register_command(hass, save_layout)
     websocket_api.async_register_command(hass, manage_pages)
-    for command in (header_save, backup_get, backup_restore, schedules_get, schedules_manage):
+    for command in (header_save, backup_get, backup_restore, schedules_get, schedules_manage, quick_manage, pages_from_areas):
         websocket_api.async_register_command(hass, command)
     async def tick(now):
         await run_schedules(hass, "time", dt_util.as_local(now))
@@ -184,6 +184,7 @@ async def get_layout(hass, connection, msg):
         result = dict(state["views"].get(msg["view"], {"revision": 0, "sections": None}))
         result["pages"] = pages
         result["header"] = state["views"].get("_header", {})
+        result["quick_actions"] = state["views"].get("_quick_actions", [])
         if connection.user.is_admin:
             result["areas"] = list_areas(hass)
         if msg["view"] == "demo":
@@ -260,7 +261,7 @@ async def manage_pages(hass, connection, msg):
                     page_id = "page_" + uuid.uuid4().hex[:12]
                     pages.append({"id": page_id, "name": name, "icon": icon})
                 else:
-                    pages[index] = {"id": page_id, "name": name, "icon": icon}
+                    pages[index] = {**pages[index], "id": page_id, "name": name, "icon": icon}
             except (ValueError, TypeError) as err:
                 connection.send_error(msg["id"], "invalid_page", str(err))
                 return
@@ -493,8 +494,15 @@ async def backup_restore(hass, connection, msg):
             if not re.fullmatch(r"page_[a-f0-9]{12}", ident) or ident in ids:
                 raise ValueError("Invalid page ID")
             ids.add(ident)
-            cleaned_pages.append({"id": ident, "name": clean_text(page["name"], 60), "icon": clean_text(page.get("icon", ""))})
+            cleaned = {"id": ident, "name": clean_text(page["name"], 60), "icon": clean_text(page.get("icon", ""))}
+            if page.get("area_id"):
+                cleaned["area_id"] = clean_text(page["area_id"], 160)
+            cleaned_pages.append(cleaned)
         restored = {"_pages": cleaned_pages, "_header": clean_header(raw.get("_header", {}))}
+        actions = raw.get("_quick_actions", [])
+        if not isinstance(actions, list) or len(actions) > 80:
+            raise ValueError("Invalid quick actions")
+        restored["_quick_actions"] = [clean_quick_action(action, uuid.uuid4().hex) for action in actions]
         schedules = raw.get("_schedules", [])
         if not isinstance(schedules, list) or len(schedules) > 500:
             raise ValueError("Invalid programs")
@@ -507,3 +515,138 @@ async def backup_restore(hass, connection, msg):
         connection.send_result(msg["id"], {"restored": True})
     except Exception as err:
         connection.send_error(msg["id"], "invalid_backup", str(err))
+
+
+QUICK_ACTIONS = {**ACTIONS, "script": {"turn_on"}}
+
+
+def clean_quick_action(value, action_id):
+    if not isinstance(value, dict):
+        raise ValueError("Invalid quick action")
+    name = clean_text(value.get("name", "")).strip()
+    icon = clean_text(value.get("icon", "mdi:flash-outline"))
+    steps = value.get("steps")
+    if not name or not re.fullmatch(r"mdi:[a-z0-9-]+", icon):
+        raise ValueError("Invalid name or icon")
+    if not isinstance(steps, list) or not 1 <= len(steps) <= 12:
+        raise ValueError("Select 1 to 12 commands")
+    result = []
+    for step in steps:
+        if not isinstance(step, dict):
+            raise ValueError("Invalid command")
+        entity = step.get("entity", "")
+        action = step.get("action")
+        if not isinstance(entity, str) or len(entity) > 160 or not ENTITY.fullmatch(entity) or not isinstance(action, str) or action not in QUICK_ACTIONS.get(entity.split(".")[0], set()):
+            raise ValueError("Unsupported command")
+        item = {"entity": entity, "action": action}
+        if action in ("brightness", "position", "temperature"):
+            number = step.get("value")
+            if type(number) not in (int, float) or not (-100 <= number <= 150 if action == "temperature" else 0 <= number <= 100):
+                raise ValueError("Invalid numeric value")
+            if action != "temperature" and int(number) != number:
+                raise ValueError("Percentage must be an integer")
+            item["value"] = number
+        result.append(item)
+    return {"id": action_id, "name": name, "icon": icon, "confirm": value.get("confirm", True) is not False, "steps": result}
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({
+    vol.Required("type"): "hki_lab/quick/manage",
+    vol.Required("operation"): vol.In(["save", "delete"]),
+    vol.Optional("action_id"): str,
+    vol.Optional("action"): dict,
+})
+@websocket_api.async_response
+async def quick_manage(hass, connection, msg):
+    state = hass.data[DOMAIN]
+    try:
+        async with state["lock"]:
+            actions = list(state["views"].get("_quick_actions", []))
+            ident = msg.get("action_id")
+            index = next((i for i, a in enumerate(actions) if a["id"] == ident), None)
+            if ident and index is None:
+                raise ValueError("Action not found")
+            if msg["operation"] == "delete":
+                if index is None:
+                    raise ValueError("Action not found")
+                actions.pop(index)
+            else:
+                value = clean_quick_action(msg.get("action"), ident or uuid.uuid4().hex)
+                if index is None:
+                    if len(actions) >= 80:
+                        raise ValueError("Maximum 80 quick actions")
+                    actions.append(value)
+                else:
+                    actions[index] = value
+            await store_update(state, {**state["views"], "_quick_actions": actions})
+        connection.send_result(msg["id"], {"actions": actions})
+    except Exception as err:
+        connection.send_error(msg["id"], "invalid_action", str(err))
+
+
+def area_sections(area):
+    groups = [
+        ("light", "Illuminazione", "mdi:lightbulb", {"light"}),
+        ("climate", "Climatizzazione", "mdi:air-conditioner", {"climate"}),
+        ("cover", "Tapparelle", "mdi:blinds", {"cover"}),
+        ("camera", "Telecamere", "mdi:cctv", {"camera"}),
+        ("media_player", "Multimedia", "mdi:music", {"media_player"}),
+        ("vacuum", "Pulizia", "mdi:robot-vacuum", {"vacuum"}),
+        ("alarm_control_panel", "Allarme", "mdi:shield-home-outline", {"alarm_control_panel"}),
+        ("entities", "Prese e dispositivi", "mdi:power-plug", {"switch"}),
+        ("info", "Sensori", "mdi:information-outline", {"sensor", "binary_sensor"}),
+    ]
+    sections = []
+    remaining = 160
+    for kind, title, icon, domains in groups:
+        ids = sorted({i for i in area["entities"] if i.split(".")[0] in domains})[:min(40, remaining)]
+        if not ids:
+            continue
+        remaining -= len(ids)
+        section = {"type": kind, "title": title, "icon": icon, "width": "half"}
+        if kind == "entities":
+            section.update(entities=ids, columns=3)
+        else:
+            section["items"] = [{"entity": ident} for ident in ids]
+        sections.append(section)
+    return validate_sections(sections)
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({
+    vol.Required("type"): "hki_lab/pages/from_areas",
+    vol.Required("areas"): [str],
+})
+@websocket_api.async_response
+async def pages_from_areas(hass, connection, msg):
+    state = hass.data[DOMAIN]
+    try:
+        ids = list(dict.fromkeys(msg["areas"]))
+        if not 1 <= len(ids) <= 20:
+            raise ValueError("Select 1 to 20 areas")
+        areas = {area["id"]: area for area in list_areas(hass)}
+        async with state["lock"]:
+            updated = dict(state["views"])
+            pages = list(updated.get("_pages", []))
+            existing = {p.get("area_id") for p in pages}
+            for ident in ids:
+                if ident in existing:
+                    continue
+                area = areas.get(ident)
+                if area is None:
+                    raise ValueError("Area not found")
+                sections = area_sections(area)
+                if not sections:
+                    continue
+                if len(pages) >= 20:
+                    raise ValueError("Maximum 20 custom pages")
+                page_id = "page_" + uuid.uuid4().hex[:12]
+                pages.append({"id": page_id, "name": area["name"][:60], "icon": "mdi:floor-plan", "area_id": ident})
+                updated[page_id] = {"revision": 1, "sections": sections}
+                existing.add(ident)
+            updated["_pages"] = pages
+            await store_update(state, updated)
+        connection.send_result(msg["id"], {"pages": pages})
+    except Exception as err:
+        connection.send_error(msg["id"], "invalid_areas", str(err))

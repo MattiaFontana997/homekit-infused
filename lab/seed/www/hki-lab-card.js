@@ -13,6 +13,7 @@ class HkiLabCard extends HTMLElement {
     this._layoutLoaded=false;
     this._layoutRevision=0;
     this._savedSections=null;
+    this._quickActions=[];
     this._demoIds=[];
     this._pages=[];
     this._pageKey=this.resolvePageKey();
@@ -427,7 +428,7 @@ class HkiLabCard extends HTMLElement {
       head.append(heading);panel.append(head);
       if(section.type==='quick'){
         if(this._quickList) continue;
-        this._addQuick=this.smallAction('Aggiungi','mdi:plus',()=>this.addSlot('quick'));
+        this._addQuick=this.smallAction('Aggiungi','mdi:plus',()=>this.editQuickAction(null));
         head.append(this._addQuick);
         const surface=this.el('div','quick-surface');
         this._quickList=this.el('div','quick-list');
@@ -1020,8 +1021,33 @@ class HkiLabCard extends HTMLElement {
       }
       if(!this._pages.length)list.append(this.el('p','empty-note','Nessuna pagina personalizzata.'));
     };
-    dlg.append(this.el('p','hero-sub','Crea pagine per stanza o categoria. I layout vengono salvati separatamente.'),this.smallAction('Nuova pagina','mdi:plus',()=>editPage(null)),list,error);
+    const auto=this.smallAction('Genera dalle stanze','mdi:floor-plan',()=>this.openAreaGenerator(()=>render()));
+    dlg.append(this.el('p','hero-sub','Crea pagine per stanza o categoria. I layout vengono salvati separatamente.'),this.smallAction('Nuova pagina','mdi:plus',()=>editPage(null)),auto,list,error);
     render();dlg.showModal();
+  }
+  openAreaGenerator(changed){
+    const dlg=this.dialog('layout-subeditor','Genera pagine delle stanze'),list=this.el('div','setup-summary'),selected=new Set(),error=this.el('div','editor-error');
+    const existing=new Set((this._pages || []).map(p=>p.area_id).filter(Boolean));
+    for(const area of this._areas || []){
+      const label=this.el('label','inline-check'),check=this.el('input');check.type='checkbox';check.disabled=existing.has(area.id)||!area.entities.length;
+      check.checked=!check.disabled;if(check.checked)selected.add(area.id);
+      check.addEventListener('change',()=>check.checked?selected.add(area.id):selected.delete(area.id));
+      label.append(check,this.el('span','',area.name+' · '+area.entities.length+' entità'+(existing.has(area.id)?' · già creata':'')));list.append(label);
+    }
+    const save=this.smallAction('Crea pagine','mdi:plus',async()=>{if(!selected.size)return;save.disabled=true;try{
+      const result=await this._hass.callWS({type:'hki_lab/pages/from_areas',areas:[...selected]});this._pages=result.pages;this.renderPageLinks();dlg.close();changed();
+    }catch(e){error.textContent=e.message || String(e);save.disabled=false;}});
+    save.disabled=!list.children.length;dlg.append(this.el('p','hero-sub','Crea pagine separate con le entità delle aree esistenti. Non modifica pagine già generate.'),list,save,error);dlg.showModal();
+  }
+  async openDependencies(){
+    this.closeHeaderPanel();
+    const dlg=this.dialog('layout-subeditor','Card e dipendenze'),list=this.el('div','layout-list');
+    const specs=[['Mushroom','mushroom-climate-card','/local/hki-vendor/mushroom-5.4.0.js','5.4.0'],['Bubble Card','bubble-card','/local/hki-vendor/bubble-card.js','3.4.3'],['ApexCharts','apexcharts-card','/local/hki-vendor/apexcharts-card.js','2.2.4']];
+    const scan=async()=>{list.replaceChildren();for(const [name,tag,path,version] of specs){
+      const row=this.el('div','layout-section'),status=this.el('p','layout-description','Verifica…');row.append(this.el('strong','',name),status);list.append(row);
+      try{const loaded=!!customElements.get(tag);const exists=(await fetch(path,{method:'HEAD',credentials:'same-origin',cache:'no-store'})).ok;status.textContent=loaded?'Registrata nel browser'+(exists?' · file locale presente':' · risorsa esterna'):(exists?'File locale presente · caricamento non ancora verificato':'Non rilevata · fallback nativo');status.textContent+=' · versione prevista lab '+version;}catch{status.textContent='Verifica file non riuscita';}
+    }};
+    dlg.append(this.el('p','hero-sub','Verifica locale delle risorse e dei componenti registrati. Le versioni indicate sono quelle previste dall’installer, non una lettura del bundle.'),list,this.smallAction('Verifica di nuovo','mdi:refresh',scan));dlg.showModal();await scan();
   }
   managedKind(kind){return ['climate','cover','light','media_player','vacuum','alarm_control_panel','camera','presence','slider','energy'].includes(kind);}
   managedRenderers(kind){
@@ -1210,6 +1236,7 @@ class HkiLabCard extends HTMLElement {
         if(epoch!==this._layoutEpoch)return;
         this._layoutRevision=data.revision;
         this._areas=Array.isArray(data.areas)?data.areas:[];
+        this._quickActions=Array.isArray(data.quick_actions)?data.quick_actions:[];
         this._headerSettings=data.header || {};
         this.applyHeaderSettings();
         this._pages=Array.isArray(data.pages)?data.pages:[];
@@ -1270,7 +1297,7 @@ class HkiLabCard extends HTMLElement {
       if(file.files[0].size>1000000)throw Error('Backup troppo grande');
       const backup=JSON.parse(await file.files[0].text());await this._hass.callWS({type:'hki_lab/backup/restore',backup});dlg.close();location.reload();
     }catch(e){error.textContent=e.message || String(e);restore.disabled=false;}});
-    dlg.append(this.el('p','hero-sub','Esporta layout salvati, pagine, indicatori e programmi avanzati. Non include credenziali, preferenze locali o helper legacy.'),download,file,restore,error);dlg.showModal();
+    dlg.append(this.el('p','hero-sub','Esporta layout salvati, pagine, indicatori, azioni rapide e programmi avanzati. Non include credenziali, preferenze locali o helper legacy.'),download,file,restore,error);dlg.showModal();
   }
   syncDemoBadges(){
     const mapping={'Climatizzazione':'climate','Tapparelle':'cover','Luci':'light'};
@@ -1444,6 +1471,67 @@ class HkiLabCard extends HTMLElement {
     btn.addEventListener('click',callback);
     return btn;
   }
+  quickServices(id){
+    const domain=id.split('.')[0];
+    return ({light:[['turn_on','Accendi'],['turn_off','Spegni'],['brightness','Luminosità %']],switch:[['turn_on','Accendi'],['turn_off','Spegni']],input_boolean:[['turn_on','Accendi'],['turn_off','Spegni']],climate:[['temperature','Temperatura']],cover:[['position','Posizione %']],scene:[['turn_on','Attiva scena']],script:[['turn_on','Avvia script']],automation:[['trigger','Avvia automazione']]})[domain] || [];
+  }
+  quickActionRow(action){
+    const row=this.el('div','quick-row'),run=this.el('button','quick');run.type='button';
+    run.append(this.icon(action.icon || 'mdi:flash-outline'),this.el('span','',action.name));run.title=action.steps.length+' comandi';
+    run.addEventListener('click',async()=>{
+      if(run.disabled)return;
+      if(action.confirm && !confirm('Eseguire '+action.name+'?'))return;
+      run.disabled=true;row.classList.add('is-running');this.error.textContent='';
+      let completed=0;
+      try{
+        for(const step of action.steps){
+          const entity=this._hass.states[step.entity];
+          if(!entity||['unknown','unavailable'].includes(entity.state))throw Error('Entità non disponibile: '+step.entity);
+          const domain=step.entity.split('.')[0],data={entity_id:step.entity};let service=step.action;
+          if(service==='brightness'){service='turn_on';data.brightness_pct=step.value;}
+          if(service==='position'){service='set_cover_position';data.position=step.value;}
+          if(service==='temperature'){service='set_temperature';if(step.value<(entity.attributes.min_temp??-100)||step.value>(entity.attributes.max_temp??150))throw Error('Temperatura fuori dai limiti');data.temperature=step.value;}
+          if(domain==='automation')data.skip_condition=false;
+          await this._hass.callService(domain,service,data);completed++;
+        }
+      }catch(e){this.error.textContent=completed+'/'+action.steps.length+' comandi eseguiti. '+(e.message || String(e));}
+      finally{run.disabled=false;row.classList.remove('is-running');}
+    });
+    row.append(run);
+    if(this._hass.user?.is_admin)row.append(this.smallAction('Modifica','mdi:pencil-outline',()=>this.editQuickAction(action)));
+    return row;
+  }
+  editQuickAction(old){
+    if(!this._hass.user?.is_admin)return;
+    const dlg=this.dialog('layout-editor',old?'Modifica azione':'Nuova azione rapida'),form=this.el('form'),steps=this.el('div','layout-list'),error=this.el('div','editor-error');
+    const name=this.el('input');name.required=true;name.maxLength=80;name.value=old?.name || '';this.field(form,'Nome',name);
+    const icon=this.el('input');icon.value=old?.icon || 'mdi:flash-outline';icon.maxLength=80;this.field(form,'Icona MDI',icon);
+    const confirmation=this.el('input');confirmation.type='checkbox';confirmation.checked=old?.confirm ?? true;this.field(form,'Chiedi conferma prima di eseguire',confirmation);
+    const rows=[];
+    const ids=Object.keys(this._hass.states).filter(id=>this.quickServices(id).length).sort((a,b)=>this.cardName(a).localeCompare(this.cardName(b),'it'));
+    const add=(step={})=>{
+      if(rows.length>=12)return;
+      const row=this.el('div','layout-section'),entity=this.selectOptions([['','Seleziona dispositivo'],...[...new Set([...ids,...(step.entity?[step.entity]:[])])].map(id=>[id,this.cardName(id)])],step.entity || '');
+      entity.required=true;this.field(row,'Dispositivo / scena / script',entity);
+      const action=this.el('select');this.field(row,'Azione',action);
+      const value=this.el('input');value.type='number';value.step='any';value.value=step.value??'';const valueLabel=this.el('label');valueLabel.append(this.el('span','','Valore'),value);row.append(valueLabel);
+      const updateValue=()=>{const numeric=['brightness','temperature','position'].includes(action.value);valueLabel.hidden=!numeric;value.required=numeric;};
+      const actions=()=>{action.replaceChildren();for(const [id,label] of this.quickServices(entity.value)){const opt=this.el('option','',label);opt.value=id;action.append(opt);}updateValue();};
+      entity.addEventListener('change',actions);action.addEventListener('change',updateValue);actions();if(step.action)action.value=step.action;updateValue();
+      const entry={row,entity,action,value};rows.push(entry);row.append(this.smallAction('Rimuovi comando','mdi:delete-outline',()=>{rows.splice(rows.indexOf(entry),1);row.remove();}));steps.append(row);
+    };
+    (old?.steps || [{}]).forEach(add);
+    const save=this.el('button','save','Salva azione');save.type='submit';
+    const footer=this.el('div','editor-footer');
+    const mutate=async(data)=>{const response=await this._hass.callWS({type:'hki_lab/quick/manage',...data});this._quickActions=response.actions;this._widgetSnapshot=null;this.refreshWidgets();};
+    if(old)footer.append(this.smallAction('Elimina','mdi:delete-outline',async()=>{if(confirm('Eliminare questa azione?'))try{await mutate({operation:'delete',action_id:old.id});dlg.close();}catch(e){error.textContent=e.message || String(e);}}));
+    footer.append(save);form.append(steps,this.smallAction('Aggiungi comando','mdi:plus',()=>add()),error,footer);
+    form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;error.textContent='';try{
+      const data={name:name.value,icon:icon.value,confirm:confirmation.checked,steps:rows.map(r=>({entity:r.entity.value,action:r.action.value,...(['brightness','temperature','position'].includes(r.action.value)?{value:r.value.value===''?null:Number(r.value.value)}:{})}))};
+      await mutate({operation:'save',...(old?{action_id:old.id}:{}),action:data});dlg.close();
+    }catch(e){error.textContent=e.message || String(e);save.disabled=false;}});
+    dlg.append(this.el('p','hero-sub','Esegui più comandi in sequenza. Un errore interrompe i comandi successivi; quelli già eseguiti non vengono annullati.'),form);dlg.showModal();
+  }
   slotIds(kind){
     return this.config[kind+'_slots'] || [];
   }
@@ -1482,7 +1570,7 @@ class HkiLabCard extends HTMLElement {
   refreshWidgets(){
     if(!this._quickList && !this._scheduleList) return;
     const h=this._hass;
-    const snapshot=JSON.stringify([...this.slotIds('quick'),...this.slotIds('schedule')].map(id=>h.states[id]?.state));
+    const snapshot=JSON.stringify([h.user?.is_admin,this._quickActions,...[...this.slotIds('quick'),...this.slotIds('schedule')].map(id=>h.states[id]?.state)]);
     if(snapshot===this._widgetSnapshot) return;
     this._widgetSnapshot=snapshot;
     for(const kind of ['quick','schedule']){
@@ -1542,9 +1630,15 @@ class HkiLabCard extends HTMLElement {
         edit.addEventListener('click',()=>this.openEditor(kind,id,index));
         row.append(edit);list.append(row);
       });
-      if(!used) list.append(this.el('div','empty-note',free?(kind==='quick'?'Nessuna azione rapida':'Nessuna programmazione. Aggiungine una.'):'Helper non disponibili.'));
-      add.disabled=!free;
-      if(this.slotIds(kind).some(id=>!this.slotWritable(id)) && used) list.append(this.el('div','empty-note','Alcuni helper non sono disponibili: modifiche temporaneamente limitate.'));
+      if(kind==='quick'){
+        for(const action of this._quickActions || []){list.append(this.quickActionRow(action));used++;}
+        if(!used)list.append(this.el('div','empty-note','Nessuna azione rapida. Aggiungine una.'));
+        add.disabled=!h.user?.is_admin || (this._quickActions || []).length>=80;
+      }else{
+        if(!used)list.append(this.el('div','empty-note',free?'Nessuna programmazione. Aggiungine una.':'Helper non disponibili.'));
+        add.disabled=!free;
+        if(this.slotIds(kind).some(id=>!this.slotWritable(id))&&used)list.append(this.el('div','empty-note','Alcuni helper non sono disponibili.'));
+      }
     }
   }
   openEditor(kind,id,index){
@@ -1750,7 +1844,7 @@ class HkiLabCard extends HTMLElement {
       const kiosk=this.el('button','profile-item');kiosk.type='button';kiosk.disabled=!this.requestFullscreen || !document.fullscreenEnabled;
       kiosk.append(this.icon('mdi:fullscreen'),this.el('span','',this.matches(':fullscreen')?'Esci da schermo intero':'Modalità schermo intero'),this.icon('mdi:chevron-right'));
       kiosk.addEventListener('click',async()=>{this.closeHeaderPanel();try{if(this.matches(':fullscreen'))await document.exitFullscreen();else await this.requestFullscreen();}catch(e){this.error.textContent=e.message || String(e);}});this._headerPanel.append(kiosk);
-      for(const [label,icon,fn] of [['Indicatori superiori','mdi:counter',()=>this.openHeaderSettings()],['Backup e ripristino','mdi:backup-restore',()=>this.openBackup()],['Scheduler avanzato','mdi:calendar-clock',()=>this.openAdvancedScheduler()]]){const btn=this.el('button','profile-item');btn.type='button';btn.disabled=!this._hass.user?.is_admin;btn.append(this.icon(icon),this.el('span','',label),this.icon('mdi:chevron-right'));btn.addEventListener('click',fn);this._headerPanel.append(btn);}
+      for(const [label,icon,fn] of [['Indicatori superiori','mdi:counter',()=>this.openHeaderSettings()],['Backup e ripristino','mdi:backup-restore',()=>this.openBackup()],['Scheduler avanzato','mdi:calendar-clock',()=>this.openAdvancedScheduler()],['Card e dipendenze','mdi:puzzle-outline',()=>this.openDependencies()]]){const btn=this.el('button','profile-item');btn.type='button';btn.disabled=!this._hass.user?.is_admin;btn.append(this.icon(icon),this.el('span','',label),this.icon('mdi:chevron-right'));btn.addEventListener('click',fn);this._headerPanel.append(btn);}
       const edit=this.el('button','profile-item');edit.type='button';edit.disabled=!this._hass.user?.is_admin;
       edit.append(this.icon('mdi:view-dashboard-edit-outline'),this.el('span','','Personalizza dashboard'),this.icon('mdi:chevron-right'));
       edit.addEventListener('click',()=>this.openLayoutEditor());this._headerPanel.append(edit);
