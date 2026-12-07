@@ -88,6 +88,41 @@ class HkiLabCard extends HTMLElement {
       @media(hover:hover){.header-actions .round:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgb(0 0 0 / 12%)}.tile:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgb(0 0 0 / 8%)}.details:hover,.entity-detail:hover{background:color-mix(in srgb,var(--primary-text-color) 6%,transparent)}}
       @media(max-width:750px){.header{padding:16px;flex-direction:column;align-items:flex-start;gap:16px}.header-actions{justify-content:flex-start;gap:8px}.header-panel{right:12px}.header-actions .round{width:36px;height:36px;flex-basis:36px}.shell{padding:4px 14px 28px}.tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.tile .toggle{min-height:122px;padding:12px}.name{font-size:14px}.details{top:7px;right:5px}.toggle ha-icon{width:38px;height:38px;--mdc-icon-size:23px}}
       @media(max-width:360px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+      .shell{max-width:1450px;padding:22px 24px 40px}
+      .dashboard-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(270px,1fr);gap:18px;align-items:start}
+      .hero{position:relative;isolation:isolate;overflow:hidden;border:1px solid var(--hki-line);border-radius:calc(var(--hki-radius) + 8px);padding:24px;min-height:210px;display:flex;flex-direction:column;justify-content:space-between;gap:22px;background:var(--hki-surface);background:linear-gradient(125deg,color-mix(in srgb,var(--hki-accent) 15%,var(--hki-surface)),var(--hki-surface) 68%);box-shadow:0 6px 24px rgb(0 0 0 / 6%)}
+      .hero::after{content:'';position:absolute;z-index:-1;right:-60px;top:-100px;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--hki-accent) 22%,transparent),transparent 70%);pointer-events:none}
+      .hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+      .eyebrow{font-size:11px;font-weight:750;letter-spacing:.13em;text-transform:uppercase;color:var(--secondary-text-color)}
+      .hero h2{margin:8px 0 5px;font-size:clamp(25px,3vw,36px);line-height:1.12}
+      .hero-sub{color:var(--secondary-text-color);font-size:14px}
+      .hero-icon{width:58px;height:58px;border-radius:20px;display:grid;place-items:center;background:color-mix(in srgb,var(--hki-accent) 13%,var(--hki-surface));color:var(--hki-accent)}
+      .hero-icon ha-icon{--mdc-icon-size:32px}
+      .hero-bottom{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+      .metric{display:flex;flex-direction:column;gap:7px;min-width:0;padding:12px;border:1px solid color-mix(in srgb,var(--primary-text-color) 10%,transparent);border-radius:15px;background:color-mix(in srgb,var(--hki-surface) 82%,transparent)}
+      .metric-label{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--secondary-text-color)}
+      .metric-label ha-icon{--mdc-icon-size:15px}
+      .metric-value{font-size:clamp(20px,3vw,28px);font-weight:730;letter-spacing:-.05em;line-height:1.1;font-variant-numeric:tabular-nums}
+      .side-panel{padding:20px;border:1px solid var(--hki-line);border-radius:calc(var(--hki-radius) + 4px);background:var(--hki-surface);box-shadow:0 4px 18px rgb(0 0 0 / 4%);min-height:210px}
+      .side-panel h2{margin:0 0 5px;font-size:20px}
+      .quick-list{display:grid;gap:9px;margin-top:16px}
+      .quick{display:flex;align-items:center;gap:10px;min-height:52px;padding:9px 12px;border:1px solid var(--hki-line);border-radius:14px;font-weight:600;background:color-mix(in srgb,var(--primary-text-color) 3%,var(--hki-surface))}
+      .quick ha-icon{color:var(--hki-accent);--mdc-icon-size:21px}
+      .quick:active{transform:scale(.98)}
+      .quick:hover{border-color:var(--hki-accent)}
+      .section-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:26px 0 12px}
+      .section-head h2{margin:0}
+      .section-head span{font-size:12px;color:var(--secondary-text-color)}
+      .tile{border-radius:calc(var(--hki-radius) + 2px)}
+      .tile .toggle{min-height:162px}
+      .tile.on .toggle ha-icon{box-shadow:0 0 18px color-mix(in srgb,var(--hki-on) 22%,transparent)}
+      .status-dot{position:absolute;top:17px;right:47px;width:8px;height:8px;border-radius:50%;background:var(--divider-color)}
+      .tile.on .status-dot{background:var(--hki-on)}
+      .nav{display:none}
+      .lab-note{margin-top:22px;font-size:12px;color:var(--secondary-text-color);text-align:center}
+      @media(max-width:850px){.dashboard-grid{grid-template-columns:1fr}.side-panel{min-height:0}.quick-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+      @media(max-width:750px){.shell{padding:14px 12px 30px}.hero{padding:17px;min-height:180px}.hero-icon{width:46px;height:46px;border-radius:15px}.hero-icon ha-icon{--mdc-icon-size:26px}.hero-bottom{gap:6px}.metric{padding:9px 7px}.metric-label{font-size:11px}.metric-label ha-icon{display:none}.side-panel{padding:15px}.tile .toggle{min-height:130px}.status-dot{top:12px;right:34px}}
+      @media(max-width:360px){.quick-list{grid-template-columns:1fr}.metric-value{font-size:18px}}
       @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
     `;
     const shell=this.el('main','shell');
@@ -125,7 +160,56 @@ class HkiLabCard extends HTMLElement {
     actions.append(profile);
     header.append(heading,actions,this._headerPanel);
     header.addEventListener('keydown',e=>{if(e.key==='Escape' && this._openHeader){e.preventDefault();this.closeHeaderPanel(true);}});
-    shell.append(this.el('h2','',this.config.section || 'Preferiti'));
+    const isHome=this.config.title==='greeting';
+    this._overview=null;
+    this._quickButtons=[];
+    if(isHome){
+      const overview=this.el('div','dashboard-grid');
+      const hero=this.el('section','hero');
+      const top=this.el('div','hero-top');
+      const copy=this.el('div');
+      this._heroTitle=this.el('h2','','La tua casa, a colpo d’occhio');
+      this._heroSummary=this.el('div','hero-sub');
+      copy.append(this.el('div','eyebrow','Home overview'),this._heroTitle,this._heroSummary);
+      const symbol=this.el('div','hero-icon');
+      symbol.append(this.icon('mdi:home-heart'));
+      top.append(copy,symbol);
+      const metrics=this.el('div','hero-bottom');
+      this._overview=[];
+      for(const metric of (this.config.overview_metrics || [])){
+        const box=this.el('div','metric');
+        const label=this.el('span','metric-label');
+        label.append(this.icon(metric.icon || 'mdi:information-outline'),this.el('span','',metric.name));
+        const value=this.el('span','metric-value','—');
+        box.append(label,value);metrics.append(box);
+        this._overview.push({metric,value});
+      }
+      hero.append(top,metrics);
+      const side=this.el('section','side-panel');
+      side.append(this.el('h2','','Azioni rapide'),this.el('div','hero-sub','Controlla le luci con un tocco.'));
+      const quick=this.el('div','quick-list');
+      for(const action of (this.config.quick_actions || [])){
+        if(!['turn_on','turn_off'].includes(action.service) || !Array.isArray(action.entities)) continue;
+        const btn=this.el('button','quick');
+        btn.type='button';
+        btn.append(this.icon(action.icon || 'mdi:lightbulb'),this.el('span','',action.name));
+        btn.addEventListener('click',async ()=>{
+          if(!this._hass || btn.disabled) return;
+          btn.disabled=true;
+          try{
+            this.error.textContent='';
+            await this._hass.callService('homeassistant',action.service,{entity_id:action.entities});
+          }catch(e){this.error.textContent='Comando non riuscito: '+(e.message || e);}
+          finally{btn.disabled=false;}
+        });
+        quick.append(btn);
+        this._quickButtons.push(btn);
+      }
+      side.append(quick);overview.append(hero,side);shell.append(overview);
+    }
+    const sectionHead=this.el('div','section-head');
+    sectionHead.append(this.el('h2','',this.config.section || 'Preferiti'),this.el('span','',this.config.entities.length+' elementi'));
+    shell.append(sectionHead);
     const grid=this.el('div','tiles');
     for (const entity of this.config.entities) {
       if (!entity.entity) continue;
@@ -150,7 +234,9 @@ class HkiLabCard extends HTMLElement {
       details.setAttribute('aria-label','Dettagli '+(entity.name || entity.entity));
       details.append(this.icon('mdi:dots-horizontal'));
       details.addEventListener('click',()=>this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:entity.entity},bubbles:true,composed:true})));
-      tile.append(toggle,details);
+      const dot=this.el('span','status-dot');
+      dot.setAttribute('aria-hidden','true');
+      tile.append(toggle,dot,details);
       grid.append(tile);
       this.tiles.push({entity,tile,toggle,name,state,glyph});
     }
@@ -167,7 +253,7 @@ class HkiLabCard extends HTMLElement {
       link.append(this.icon(entry.icon || 'mdi:apps'),this.el('span','',entry.name || entry.path));
       nav.append(link);
     }
-    shell.append(nav);
+    shell.append(nav,this.el('div','lab-note','HKI Development · Ambiente di simulazione'));
     this.shadowRoot.append(style,header,shell);
     shell.addEventListener('pointerdown',()=>this.closeHeaderPanel());
   }
@@ -200,7 +286,7 @@ class HkiLabCard extends HTMLElement {
     top.append(label,close);
     const state=entry.entity?this._hass.states[entry.entity]?.state:undefined;
     const n=Number(state);
-    const summary=state===undefined?'Indicatore non ancora configurato':Number.isFinite(n)?(n===0?'Nessun dispositivo attivo':n+' dispositivi attivi'):'Stato: '+state;
+    const summary=state===undefined?'Indicatore non ancora configurato':state==='on'?'Attivo':state==='off'?'Non attivo':Number.isFinite(n)?(n===0?'Nessun dispositivo attivo':n+' dispositivi attivi'):'Stato: '+state;
     this._headerPanel.append(top,this.el('p','',entry.profile?this.date.textContent:summary));
     for(const id of (entry.details || [])){
       const entity=this._hass.states[id];
@@ -225,7 +311,7 @@ class HkiLabCard extends HTMLElement {
     for(const item of this._headerBadges){
       const state=item.entry.entity ? h.states[item.entry.entity]?.state : undefined;
       const available=state!==undefined && !['unknown','unavailable'].includes(state);
-      const n=available ? Number(state) : NaN;
+      const n=available ? (state==='on'?1:state==='off'?0:Number(state)) : NaN;
       const show=Number.isFinite(n) && n>0;
       item.btn.classList.toggle('has-count',show);
       item.badge.hidden=!show;
@@ -237,6 +323,16 @@ class HkiLabCard extends HTMLElement {
       const snapshot=JSON.stringify([h.user?.name,this.date.textContent,entry.entity?h.states[entry.entity]?.state:null,(entry.details || []).map(id=>[h.states[id]?.state,h.states[id]?.attributes?.friendly_name])]);
       if(this._openHeader.snapshot!==snapshot){this._openHeader.snapshot=snapshot;this.renderHeaderPanel();}
     }
+    if(this._overview){
+      const count=Number(h.states['sensor.lab_lights_on']?.state);
+      this._heroSummary.textContent=Number.isFinite(count)?(count===0?'Tutte le luci demo sono spente.':count===1?'Una luce demo è accesa.':count+' luci demo sono accese.'):'Stato della casa non disponibile.';
+      for(const {metric,value} of this._overview){
+        const entity=h.states[metric.entity];
+        const state=entity?.state;
+        const available=state!==undefined && !['unknown','unavailable'].includes(state);
+        value.textContent=available?(metric.labels?.[state] || state)+(metric.unit || ''):'—';
+      }
+    }
     for(const t of this.tiles) {
       const entity=h.states[t.entity.entity];
       const active=entity?.state==='on';
@@ -245,7 +341,7 @@ class HkiLabCard extends HTMLElement {
       t.toggle.disabled=disabled;
       t.toggle.setAttribute('aria-pressed',String(active));
       t.tile.classList.toggle('on',active);
-      t.state.textContent=disabled?'Non disponibile':active?'Accesa':entity.state==='off'?'Spenta':entity.state;
+      t.state.textContent=disabled?'Non disponibile':active?(t.entity.on_label || 'Attivo'):entity.state==='off'?(t.entity.off_label || 'Non attivo'):entity.state;
       t.glyph.setAttribute('icon',t.entity.icon || entity?.attributes?.icon || 'mdi:lightbulb');
     }
   }

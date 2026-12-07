@@ -16,6 +16,38 @@ input_boolean:
     name: Camera demo
     icon: mdi:lightbulb
 
+  lab_door:
+    name: Porta demo aperta
+    icon: mdi:door
+  lab_cover:
+    name: Tapparella demo aperta
+    icon: mdi:blinds
+  lab_motion:
+    name: Movimento demo
+    icon: mdi:motion-sensor
+  lab_security:
+    name: Allarme demo inserito
+    icon: mdi:shield-lock
+  lab_climate:
+    name: Climatizzazione demo
+    icon: mdi:thermometer
+  lab_window:
+    name: Finestra demo aperta
+    icon: mdi:window-open
+  lab_plug:
+    name: Presa demo
+    icon: mdi:power-socket-eu
+
+input_number:
+  lab_temperature:
+    name: Temperatura demo
+    min: 10
+    max: 35
+    step: 0.5
+    initial: 21.5
+    unit_of_measurement: "°C"
+    icon: mdi:thermometer
+
 template:
   - sensor:
       - name: Lab lights on
@@ -29,7 +61,7 @@ template:
 lovelace:
   resource_mode: yaml
   resources:
-    - url: /local/hki-lab-card.js?v=5
+    - url: /local/hki-lab-card.js?v=6
       type: module
   dashboards:
     hki-lab:

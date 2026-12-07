@@ -6,19 +6,63 @@
     - type: custom:hki-lab-card
       title: greeting
       section: Preferiti
+      overview_metrics:
+        - name: Luci accese
+          icon: mdi:lightbulb
+          entity: sensor.lab_lights_on
+        - name: Temperatura demo
+          icon: mdi:thermometer
+          entity: input_number.lab_temperature
+          unit: "°"
+        - name: Allarme demo
+          icon: mdi:shield-check
+          entity: input_boolean.lab_security
+          labels:
+            "on": Inserito
+            "off": Disattivo
+      quick_actions:
+        - name: Accendi luci
+          icon: mdi:lightbulb-on-outline
+          service: turn_on
+          entities: &demo_lights
+            - input_boolean.lab_living_room
+            - input_boolean.lab_kitchen
+            - input_boolean.lab_bedroom
+        - name: Spegni luci
+          icon: mdi:lightbulb-off-outline
+          service: turn_off
+          entities: *demo_lights
       header_badges: &header_badges
         - name: Climatizzazione
           icon: mdi:thermometer
+          entity: input_boolean.lab_climate
+          details:
+            - input_boolean.lab_climate
         - name: Tapparelle
           icon: mdi:blinds
+          entity: input_boolean.lab_cover
+          details:
+            - input_boolean.lab_cover
         - name: Porte
           icon: mdi:door
+          entity: input_boolean.lab_door
+          details:
+            - input_boolean.lab_door
         - name: Finestre
           icon: mdi:window-closed
+          entity: input_boolean.lab_window
+          details:
+            - input_boolean.lab_window
         - name: Movimento
           icon: mdi:motion-sensor
+          entity: input_boolean.lab_motion
+          details:
+            - input_boolean.lab_motion
         - name: Dispositivi
           icon: mdi:power-plug
+          entity: input_boolean.lab_plug
+          details:
+            - input_boolean.lab_plug
         - name: Luci
           icon: mdi:lightbulb
           entity: sensor.lab_lights_on
@@ -28,16 +72,25 @@
             - input_boolean.lab_bedroom
         - name: Sicurezza
           icon: mdi:lock
+          entity: input_boolean.lab_security
+          details:
+            - input_boolean.lab_security
       entities: &lights
         - entity: input_boolean.lab_living_room
           name: Soggiorno
           icon: mdi:sofa-outline
+          on_label: Accesa
+          off_label: Spenta
         - entity: input_boolean.lab_kitchen
           name: Cucina
           icon: mdi:countertop-outline
+          on_label: Accesa
+          off_label: Spenta
         - entity: input_boolean.lab_bedroom
           name: Camera
           icon: mdi:bed-double-outline
+          on_label: Accesa
+          off_label: Spenta
       navigation: &nav
         - name: Home
           icon: mdi:home
@@ -54,5 +107,49 @@
       title: Menu
       section: Stanze
       header_badges: *header_badges
-      entities: *lights
+      entities:
+        - entity: input_boolean.lab_living_room
+          name: Soggiorno
+          icon: mdi:sofa-outline
+          on_label: Accesa
+          off_label: Spenta
+        - entity: input_boolean.lab_kitchen
+          name: Cucina
+          icon: mdi:countertop-outline
+          on_label: Accesa
+          off_label: Spenta
+        - entity: input_boolean.lab_bedroom
+          name: Camera
+          icon: mdi:bed-double-outline
+          on_label: Accesa
+          off_label: Spenta
+        - entity: input_boolean.lab_door
+          name: Porta demo
+          icon: mdi:door
+          on_label: Aperta
+          off_label: Chiusa
+        - entity: input_boolean.lab_cover
+          name: Tapparella demo
+          icon: mdi:blinds
+          on_label: Aperta
+          off_label: Chiusa
+        - entity: input_boolean.lab_motion
+          name: Movimento demo
+          icon: mdi:motion-sensor
+        - entity: input_boolean.lab_security
+          name: Allarme demo
+          icon: mdi:shield-lock
+          on_label: Inserito
+          off_label: Disinserito
+        - entity: input_boolean.lab_climate
+          name: Climatizzazione demo
+          icon: mdi:thermometer
+        - entity: input_boolean.lab_window
+          name: Finestra demo
+          icon: mdi:window-closed
+          on_label: Aperta
+          off_label: Chiusa
+        - entity: input_boolean.lab_plug
+          name: Presa demo
+          icon: mdi:power-socket-eu
       navigation: *nav
