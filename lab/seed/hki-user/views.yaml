@@ -25,13 +25,13 @@
         - input_text.hki_quick_2
         - input_text.hki_quick_3
         - input_text.hki_quick_4
-      schedule_slots:
+      schedule_slots: &schedule_slots
         - input_text.hki_schedule_1
         - input_text.hki_schedule_2
         - input_text.hki_schedule_3
         - input_text.hki_schedule_4
         - input_text.hki_schedule_5
-      editable_targets:
+      editable_targets: &editable_targets
         - input_boolean.lab_living_room
         - input_boolean.lab_kitchen
         - input_boolean.lab_bedroom
@@ -60,26 +60,35 @@
           entity: input_boolean.lab_climate
           details:
             - input_boolean.lab_climate
+            - input_number.lab_temperature
         - name: Tapparelle
           icon: mdi:blinds
           entity: input_boolean.lab_cover
           details:
             - input_boolean.lab_cover
+          detail_labels:
+            input_boolean.lab_cover: {"on": Aperta, "off": Chiusa}
         - name: Porte
           icon: mdi:door
           entity: input_boolean.lab_door
           details:
             - input_boolean.lab_door
+          detail_labels:
+            input_boolean.lab_door: {"on": Aperta, "off": Chiusa}
         - name: Finestre
           icon: mdi:window-closed
           entity: input_boolean.lab_window
           details:
             - input_boolean.lab_window
+          detail_labels:
+            input_boolean.lab_window: {"on": Aperta, "off": Chiusa}
         - name: Movimento
           icon: mdi:motion-sensor
           entity: input_boolean.lab_motion
           details:
             - input_boolean.lab_motion
+          detail_labels:
+            input_boolean.lab_motion: {"on": Rilevato, "off": Nessun movimento}
         - name: Dispositivi
           icon: mdi:power-plug
           entity: input_boolean.lab_plug
@@ -94,9 +103,17 @@
             - input_boolean.lab_bedroom
         - name: Sicurezza
           icon: mdi:lock
+          kind: security
           entity: input_boolean.lab_security
           details:
             - input_boolean.lab_security
+            - input_boolean.lab_door
+            - input_boolean.lab_window
+            - input_boolean.lab_motion
+          detail_labels:
+            input_boolean.lab_door: {"on": Aperta, "off": Chiusa}
+            input_boolean.lab_window: {"on": Aperta, "off": Chiusa}
+            input_boolean.lab_motion: {"on": Rilevato, "off": Nessun movimento}
       entities: &lights
         - entity: input_boolean.lab_living_room
           name: Soggiorno
@@ -128,6 +145,8 @@
     - type: custom:hki-lab-card
       title: Menu
       section: Stanze
+      schedule_slots: *schedule_slots
+      editable_targets: *editable_targets
       header_badges: *header_badges
       entities:
         - entity: input_boolean.lab_living_room
