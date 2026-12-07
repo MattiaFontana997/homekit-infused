@@ -87,6 +87,12 @@ def validate_sections(sections):
                   "width": width, "hidden": bool(section.get("hidden", False))}
         if "icon" in section:
             result["icon"] = clean_text(section["icon"])
+        if "renderer" in section:
+            renderer = section["renderer"]
+            managed = {"climate", "cover", "light", "media_player", "vacuum", "alarm_control_panel", "camera", "presence", "slider"}
+            if kind not in managed or renderer not in ("auto", "native", "hki", "thermostat") or (renderer == "thermostat" and kind != "climate"):
+                raise ValueError("Invalid card renderer")
+            result["renderer"] = renderer
         if kind == "quick":
             if quick:
                 raise ValueError("Only one quick action section per view")
