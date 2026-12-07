@@ -32,7 +32,7 @@
             - input_boolean.lab_living_room
             - input_boolean.lab_kitchen
             - input_boolean.lab_bedroom
-      quick_slots:
+      quick_slots: &quick_slots
         - input_text.hki_quick_1
         - input_text.hki_quick_2
         - input_text.hki_quick_3
@@ -54,7 +54,7 @@
         - input_boolean.lab_climate
         - input_boolean.lab_window
         - input_boolean.lab_plug
-      quick_actions:
+      quick_actions: &quick_actions
         - name: Accendi luci
           icon: mdi:lightbulb-on-outline
           service: turn_on
@@ -194,6 +194,8 @@
             - input_boolean.lab_door
             - input_boolean.lab_window
             - input_boolean.lab_motion
+      quick_slots: *quick_slots
+      quick_actions: *quick_actions
       schedule_slots: *schedule_slots
       editable_targets: *editable_targets
       header_badges: *header_badges

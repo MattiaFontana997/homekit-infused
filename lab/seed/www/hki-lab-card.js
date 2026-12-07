@@ -297,12 +297,13 @@ class HkiLabCard extends HTMLElement {
           tile.dataset.kind=entry.entity.startsWith('weather.')?'weather':'sensor';
           const top=this.el('div','info-top');
           const glyph=this.icon(entry.icon || 'mdi:information-outline');
-          top.append(glyph,this.el('span','',entry.name || entry.entity));
+          const label=this.el('span','',this.cardName(entry));
+          top.append(glyph,label);
           const value=this.el('div','info-value','—');
           const sub=this.el('div','info-sub');
           tile.append(top,value,sub);
           tile.addEventListener('click',()=>this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:entry.entity},bubbles:true,composed:true})));
-          grid.append(tile);this._infoTiles.push({entry,tile,value,sub,glyph});
+          grid.append(tile);this._infoTiles.push({entry,tile,value,sub,glyph,label});
         }
         panel.append(grid);
       }else if(['slider','presence'].includes(section.type)){
@@ -339,6 +340,7 @@ class HkiLabCard extends HTMLElement {
       range.type='range';range.disabled=true;range.setAttribute('aria-label',this.cardName(entry));
       range.addEventListener('input',()=>{value.textContent=range.value+' '+(this._hass.states[entry.entity]?.attributes?.unit_of_measurement || '');});
       range.addEventListener('change',async ()=>{
+        if(range.disabled || range.dataset.busy==='true')return;
         range.disabled=true;range.dataset.busy='true';
         try{await this._hass.callService('input_number','set_value',{entity_id:entry.entity,value:Number(range.value)});}
         catch(e){this.error.textContent=e.message || String(e);}
@@ -386,7 +388,7 @@ class HkiLabCard extends HTMLElement {
       if(accents[entity.tone]) tile.style.setProperty('--tile-accent',accents[entity.tone]);
       const toggle=this.el('button','toggle');
       toggle.type='button';
-      const glyph=this.icon(entity.icon || 'mdi:lightbulb');
+      const glyph=this.icon(entity.icon || (entity.entity.startsWith('switch.')?'mdi:power-plug':'mdi:lightbulb'));
       const labels=this.el('div','labels');
       const name=this.el('span','name');
       const state=this.el('span','state');
@@ -418,7 +420,8 @@ class HkiLabCard extends HTMLElement {
     const weatherLabels={'sunny':'Sole','clear-night':'Sereno','partlycloudy':'Parzialmente nuvoloso','cloudy':'Nuvoloso','rainy':'Pioggia','pouring':'Pioggia intensa','snowy':'Neve','fog':'Nebbia','windy':'Ventoso','lightning':'Temporale','hail':'Grandine'};
     const weatherIcons={sunny:'mdi:weather-sunny','clear-night':'mdi:weather-night',partlycloudy:'mdi:weather-partly-cloudy',cloudy:'mdi:weather-cloudy',rainy:'mdi:weather-rainy',pouring:'mdi:weather-pouring',snowy:'mdi:weather-snowy',fog:'mdi:weather-fog',windy:'mdi:weather-windy',lightning:'mdi:weather-lightning',hail:'mdi:weather-hail'};
     const numberFormat=new Intl.NumberFormat('it-IT',{maximumFractionDigits:1});
-    for(const {entry,tile,value,sub,glyph} of this._infoTiles || []){
+    for(const {entry,tile,value,sub,glyph,label} of this._infoTiles || []){
+      if(label)label.textContent=this.cardName(entry);
       const entity=this._hass.states[entry.entity];
       const available=!!entity && !['unknown','unavailable'].includes(entity.state);
       tile.disabled=!entity;
@@ -921,7 +924,7 @@ class HkiLabCard extends HTMLElement {
       t.tile.classList.toggle('on',active);
       t.tile.classList.toggle('is-unavailable',disabled);
       t.state.textContent=disabled?'Non disponibile':active?(t.entity.on_label || 'Attivo'):entity.state==='off'?(t.entity.off_label || 'Non attivo'):entity.state;
-      t.glyph.setAttribute('icon',t.entity.icon || entity?.attributes?.icon || 'mdi:lightbulb');
+      t.glyph.setAttribute('icon',t.entity.icon || entity?.attributes?.icon || (t.entity.entity.startsWith('switch.')?'mdi:power-plug':'mdi:lightbulb'));
     }
   }
 }
