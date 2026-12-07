@@ -6,7 +6,28 @@
     - type: custom:hki-lab-card
       title: greeting
       section: Preferiti
-      counter: sensor.lab_lights_on
+      header_badges: &header_badges
+        - name: Climatizzazione
+          icon: mdi:thermometer
+        - name: Tapparelle
+          icon: mdi:blinds
+        - name: Porte
+          icon: mdi:door
+        - name: Finestre
+          icon: mdi:window-closed
+        - name: Movimento
+          icon: mdi:motion-sensor
+        - name: Dispositivi
+          icon: mdi:power-plug
+        - name: Luci
+          icon: mdi:lightbulb
+          entity: sensor.lab_lights_on
+          details:
+            - input_boolean.lab_living_room
+            - input_boolean.lab_kitchen
+            - input_boolean.lab_bedroom
+        - name: Sicurezza
+          icon: mdi:lock
       entities: &lights
         - entity: input_boolean.lab_living_room
           name: Soggiorno
@@ -32,6 +53,6 @@
     - type: custom:hki-lab-card
       title: Menu
       section: Stanze
-      counter: sensor.lab_lights_on
+      header_badges: *header_badges
       entities: *lights
       navigation: *nav

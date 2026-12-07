@@ -34,11 +34,27 @@ class HkiLabCard extends HTMLElement {
     style.textContent = `
       :host{display:block;color:var(--primary-text-color);font-family:inherit}
       *{box-sizing:border-box}
-      .shell{max-width:980px;margin:auto;padding:28px 20px 36px}
+      .shell{max-width:980px;margin:auto;padding:0 20px 36px}
+      .header{background:#242426;color:#f1f5fa;min-height:92px;padding:12px 10px 24px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;box-shadow:0 5px 12px #0002}
+      .header h1{font-size:24px;letter-spacing:-.025em;line-height:1.2;margin:13px 0 0;font-weight:700}
+      .header .date{display:none}
+      .header-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+      .header-actions .round{position:relative;display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;padding:0;border:0;border-radius:50%;background:#eef6ff;color:#242426;cursor:pointer}
+      .header-actions .round ha-icon{--mdc-icon-size:20px}
+      .header-actions .round:disabled{opacity:.9;cursor:default}
+      .header-actions .round[aria-expanded=true]{outline:2px solid #7ba9ff}
+      .header-actions .bubble{position:absolute;top:-2px;right:-2px;min-width:16px;height:16px;padding:0 3px;border-radius:999px;background:#e00000;color:#fff;font-size:11px;font-weight:bold;display:grid;place-items:center}
+      .header-actions .bubble[hidden]{display:none}
+      .header-actions .profile-round{background:#49494c;color:#fff}
+      .header-panel{background:#242426;color:#f1f5fa;padding:12px 16px;border-top:1px solid #ffffff20}
+      .header-panel[hidden]{display:none}
+      .header-panel p{margin:4px 0 10px}
+      .header-panel button{display:inline-flex;align-items:center;gap:6px;border:1px solid #ffffff40;border-radius:12px;padding:8px 12px;margin:4px 6px 4px 0}
+      @media(max-width:600px){.header{padding:10px 12px 16px;flex-direction:column;gap:10px}.header h1{margin:4px 0 0;font-size:23px}.header-actions{justify-content:flex-start;gap:7px}.header-actions .round{width:34px;height:34px;flex-basis:34px}}
+
       .date,.muted{color:var(--secondary-text-color);font-size:14px}
       h1{font-size:clamp(28px,5vw,42px);letter-spacing:-.04em;margin:8px 0 20px;line-height:1.15}
       h2{font-size:22px;letter-spacing:-.025em;margin:30px 0 12px}
-      .header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
       .profile,.chip,.nav a{border-radius:24px;background:var(--card-background-color,#fff);color:var(--primary-text-color);border:1px solid var(--divider-color,transparent)}
       .profile{padding:10px 12px;display:flex;align-items:center;gap:8px}
       .chip{display:inline-flex;align-items:center;gap:8px;padding:10px 15px;font-size:14px}
@@ -70,14 +86,34 @@ class HkiLabCard extends HTMLElement {
     this.date=this.el('div','date');
     this._headingEl=this.el('h1');
     heading.append(this.date,this._headingEl);
-    const profile=this.el('div','profile');
-    this.user=this.el('span');
-    profile.append(this.icon('mdi:account-circle-outline'),this.user);
-    header.append(heading,profile);
-    const chip=this.el('div','chip');
-    this.count=this.el('span');
-    chip.append(this.icon('mdi:lightbulb-on-outline'),this.count);
-    shell.append(header,chip,this.el('h2','',this.config.section || 'Preferiti'));
+    const actions=this.el('div','header-actions');
+    this._headerBadges=[];
+    this._headerPanel=this.el('div','header-panel');
+    this._headerPanel.hidden=true;
+    this._openHeader=null;
+    for(const entry of (this.config.header_badges || [])){
+      const btn=this.el('button','round');
+      btn.type='button';
+      btn.append(this.icon(entry.icon || 'mdi:circle-outline'));
+      const badge=this.el('span','bubble');
+      badge.hidden=true;
+      btn.append(badge);
+      btn.setAttribute('aria-label',entry.name || 'Stato');
+      btn.setAttribute('aria-expanded','false');
+      btn.addEventListener('click',()=>this.showHeaderPanel(entry,btn));
+      actions.append(btn);
+      this._headerBadges.push({entry,btn,badge});
+    }
+    const profile=this.el('button','round profile-round');
+    profile.type='button';
+    profile.append(this.icon('mdi:account-circle'));
+    profile.setAttribute('aria-label','Profilo');
+    profile.setAttribute('aria-expanded','false');
+    profile.addEventListener('click',()=>this.showHeaderPanel({name:'Profilo',profile:true},profile));
+    this._profileBtn=profile;
+    actions.append(profile);
+    header.append(heading,actions);
+    shell.append(this.el('h2','',this.config.section || 'Preferiti'));
     const grid=this.el('div','tiles');
     for (const entity of this.config.entities) {
       if (!entity.entity) continue;
@@ -120,7 +156,30 @@ class HkiLabCard extends HTMLElement {
       nav.append(link);
     }
     shell.append(nav);
-    this.shadowRoot.append(style,shell);
+    this.shadowRoot.append(style,header,this._headerPanel,shell);
+  }
+  showHeaderPanel(entry,btn){
+    const same=this._openHeader?.btn===btn;
+    if(this._openHeader) this._openHeader.btn.setAttribute('aria-expanded','false');
+    this._openHeader=same?null:{entry,btn};
+    this._headerPanel.hidden=same;
+    if(!same){btn.setAttribute('aria-expanded','true');this.renderHeaderPanel();}
+  }
+  renderHeaderPanel(){
+    if(!this._openHeader || !this._hass) return;
+    const entry=this._openHeader.entry;
+    this._headerPanel.replaceChildren();
+    const label=this.el('strong','',entry.profile?(this._hass.user?.name || 'Profilo'):entry.name);
+    const state=entry.entity?this._hass.states[entry.entity]?.state:undefined;
+    this._headerPanel.append(label,this.el('p','',entry.profile?this.date.textContent:(state===undefined?'Indicatore non ancora configurato': 'Stato: '+state)));
+    for(const id of (entry.details || [])){
+      const entity=this._hass.states[id];
+      if(!entity) continue;
+      const btn=this.el('button','', (entity.attributes.friendly_name || id)+' · '+entity.state);
+      btn.type='button';
+      btn.addEventListener('click',()=>this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:id},bubbles:true,composed:true})));
+      this._headerPanel.append(btn);
+    }
   }
   refresh() {
     if(!this.config || !this._hass || !this._headingEl) return;
@@ -129,10 +188,18 @@ class HkiLabCard extends HTMLElement {
     const hour=Number(new Intl.DateTimeFormat('it-IT',{hour:'numeric',hourCycle:'h23',timeZone:'Europe/Rome'}).format(date));
     this.date.textContent=new Intl.DateTimeFormat('it-IT',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Rome'}).format(date);
     const greeting=hour<6?'Buonanotte':hour<12?'Buongiorno':hour<18?'Buon pomeriggio':'Buonasera';
-    this.user.textContent=h.user?.name || '';
-    this._headingEl.textContent=this.config.title === 'greeting' ? greeting+(h.user?.name?', '+h.user.name:'') : this.config.title || 'Home';
-    const count=h.states[this.config.counter || 'sensor.lab_lights_on']?.state;
-    this.count.textContent=count===undefined || ['unknown','unavailable'].includes(count) ? 'Conteggio non disponibile' : count+' '+(count==='1'?'luce accesa':'luci accese');
+    this._profileBtn.title=h.user?.name || 'Profilo';
+    this._headingEl.textContent=this.config.title === 'greeting' ? greeting : this.config.title || 'Home';
+    for(const item of this._headerBadges){
+      const state=item.entry.entity ? h.states[item.entry.entity]?.state : undefined;
+      const available=state!==undefined && !['unknown','unavailable'].includes(state);
+      const n=available ? Number(state) : NaN;
+      const show=Number.isFinite(n) && n>0;
+      item.badge.hidden=!show;
+      item.badge.textContent=show ? String(n) : '';
+      item.btn.title=(item.entry.name || 'Stato')+': '+(available?state:'Non configurato');
+    }
+    if(this._openHeader) this.renderHeaderPanel();
     for(const t of this.tiles) {
       const entity=h.states[t.entity.entity];
       const active=entity?.state==='on';
