@@ -52,7 +52,13 @@ def clean_card(value, kind):
     for key in ("name", "icon", "on_label", "off_label", "unit", "description"):
         if key in card:
             result[key] = clean_text(card[key], 160 if key == "description" else 80)
+    if card.get("span") in ("normal", "wide"):
+        result["span"] = card["span"]
     if kind == "native":
+        options = card.get("native_options", {})
+        if not isinstance(options, dict) or len(json.dumps(options)) > 12000:
+            raise ValueError("Invalid native options")
+        result["native_options"] = options
         native_type = clean_text(card.get("native_type", "tile"))
         native_types = {"tile", "entity", "gauge", "sensor", "thermostat", "light", "media-control", "weather-forecast"}
         if native_type not in native_types and (
@@ -89,9 +95,13 @@ def validate_sections(sections):
             result["icon"] = clean_text(section["icon"])
         if "renderer" in section:
             renderer = section["renderer"]
-            managed = {"climate", "cover", "light", "media_player", "vacuum", "alarm_control_panel", "camera", "presence", "slider"}
-            if kind not in managed or renderer not in ("auto", "native", "hki", "thermostat") or (renderer == "thermostat" and kind != "climate"):
+            managed = {"climate", "cover", "light", "media_player", "vacuum", "alarm_control_panel", "camera", "presence", "slider", "energy"}
+            if kind not in managed or renderer not in ("auto", "native", "hki", "thermostat", "bubble", "apex") or (renderer == "thermostat" and kind != "climate"):
                 raise ValueError("Invalid card renderer")
+            if renderer == "bubble" and kind not in {"climate", "cover", "light", "media_player", "slider"}:
+                raise ValueError("Unsupported Bubble type")
+            if renderer == "apex" and kind != "energy":
+                raise ValueError("ApexCharts requires energy")
             result["renderer"] = renderer
         if kind == "quick":
             if quick:
