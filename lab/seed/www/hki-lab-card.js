@@ -32,60 +32,70 @@ class HkiLabCard extends HTMLElement {
     this.tiles = [];
     const style = this.el('style');
     style.textContent = `
-      :host{display:block;color:var(--primary-text-color);font-family:inherit}
+      :host {
+        display:block; font-family:inherit; color:var(--primary-text-color);
+        --hki-surface:var(--ha-card-background,var(--card-background-color,var(--primary-background-color)));
+        --hki-header:var(--hki-header-background,var(--app-header-background-color,var(--hki-surface)));
+        --hki-header-text:var(--hki-header-text-color,var(--app-header-text-color,var(--primary-text-color)));
+        --hki-accent:var(--primary-color);
+        --hki-line:var(--divider-color);
+        --hki-radius:var(--hki-card-radius,20px);
+        --hki-alert:var(--error-color,#d32f2f);
+        --hki-on:var(--state-light-active-color,var(--state-active-color,var(--accent-color,var(--primary-color))));
+      }
       *{box-sizing:border-box}
-      .shell{max-width:980px;margin:auto;padding:0 20px 36px}
-      .header{background:#242426;color:#f1f5fa;min-height:92px;padding:12px 10px 24px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;box-shadow:0 5px 12px #0002}
-      .header h1{font-size:24px;letter-spacing:-.025em;line-height:1.2;margin:13px 0 0;font-weight:700}
-      .header .date{display:none}
-      .header-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
-      .header-actions .round{position:relative;display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;padding:0;border:0;border-radius:50%;background:#eef6ff;color:#242426;cursor:pointer}
-      .header-actions .round ha-icon{--mdc-icon-size:20px}
-      .header-actions .round:disabled{opacity:.9;cursor:default}
-      .header-actions .round[aria-expanded=true]{outline:2px solid #7ba9ff}
-      .header-actions .bubble{position:absolute;top:-2px;right:-2px;min-width:16px;height:16px;padding:0 3px;border-radius:999px;background:#e00000;color:#fff;font-size:11px;font-weight:bold;display:grid;place-items:center}
+      .header{position:relative;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:20px 24px;min-height:100px;background:var(--hki-header);color:var(--hki-header-text);border-bottom:1px solid var(--hki-line);box-shadow:0 6px 24px rgb(0 0 0 / 6%)}
+      .header h1{font-size:clamp(23px,2.1vw,30px);letter-spacing:-.04em;line-height:1.15;margin:0;font-weight:720}
+      .header .date{display:block;color:inherit;opacity:.65;font-size:12px;margin:6px 0 0;text-transform:capitalize}
+      .header-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+      .header-actions .round{position:relative;display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;padding:0;border:1px solid color-mix(in srgb,var(--hki-header-text) 14%,transparent);border-radius:50%;background:var(--hki-badge-background,color-mix(in srgb,var(--hki-header-text) 8%,var(--hki-header)));color:var(--hki-badge-color,var(--hki-header-text));cursor:pointer;transition:transform .18s,background .18s,box-shadow .18s,color .18s}
+      .header-actions .round ha-icon{--mdc-icon-size:21px}
+      .header-actions .round.has-count{background:color-mix(in srgb,var(--hki-accent) 15%,var(--hki-header));color:var(--hki-accent);border-color:color-mix(in srgb,var(--hki-accent) 38%,transparent)}
+      .header-actions .round[aria-expanded=true]{outline:2px solid var(--hki-accent);outline-offset:3px}
+      .header-actions .round:active{transform:scale(.92)}
+      .header-actions .bubble{position:absolute;top:-4px;right:-4px;min-width:19px;height:19px;padding:0 4px;border:2px solid var(--hki-header);border-radius:999px;background:var(--hki-alert);color:white;font-size:10px;font-weight:750;display:grid;place-items:center;font-variant-numeric:tabular-nums}
       .header-actions .bubble[hidden]{display:none}
-      .header-actions .profile-round{background:#49494c;color:#fff}
-      .header-panel{background:#242426;color:#f1f5fa;padding:12px 16px;border-top:1px solid #ffffff20}
+      .header-actions .profile-round{margin-left:4px;background:color-mix(in srgb,var(--hki-accent) 18%,var(--hki-header));color:var(--hki-header-text);font-size:15px;font-weight:750}
+      .header-panel{position:absolute;z-index:3;top:calc(100% + 10px);right:24px;width:min(360px,calc(100% - 32px));background:var(--hki-surface);color:var(--primary-text-color);padding:18px;border:1px solid var(--hki-line);border-radius:var(--hki-radius);box-shadow:0 16px 45px rgb(0 0 0 / 18%);animation:reveal .16s ease-out}
       .header-panel[hidden]{display:none}
-      .header-panel p{margin:4px 0 10px}
-      .header-panel button{display:inline-flex;align-items:center;gap:6px;border:1px solid #ffffff40;border-radius:12px;padding:8px 12px;margin:4px 6px 4px 0}
-      @media(max-width:600px){.header{padding:10px 12px 16px;flex-direction:column;gap:10px}.header h1{margin:4px 0 0;font-size:23px}.header-actions{justify-content:flex-start;gap:7px}.header-actions .round{width:34px;height:34px;flex-basis:34px}}
-
-      .date,.muted{color:var(--secondary-text-color);font-size:14px}
-      h1{font-size:clamp(28px,5vw,42px);letter-spacing:-.04em;margin:8px 0 20px;line-height:1.15}
-      h2{font-size:22px;letter-spacing:-.025em;margin:30px 0 12px}
-      .profile,.chip,.nav a{border-radius:24px;background:var(--card-background-color,#fff);color:var(--primary-text-color);border:1px solid var(--divider-color,transparent)}
-      .profile{padding:10px 12px;display:flex;align-items:center;gap:8px}
-      .chip{display:inline-flex;align-items:center;gap:8px;padding:10px 15px;font-size:14px}
-      .chip ha-icon{color:#e8a128}
-      .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-      .tile{position:relative;min-width:0;border-radius:20px;overflow:hidden;background:var(--card-background-color,#fff);border:1px solid var(--divider-color,transparent);transition:background .15s}
-      .tile.on{background:#fff4d6;color:#24201a;border-color:#e8cf8c}
-      .tile .toggle{width:100%;min-height:136px;padding:18px 14px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:18px}
+      .panel-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+      .panel-top strong{font-size:17px}
+      .panel-close{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:color-mix(in srgb,var(--primary-text-color) 7%,transparent)}
+      .header-panel p{margin:8px 0 14px;color:var(--secondary-text-color);font-size:14px}
+      .header-panel .entity-detail{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--hki-line);border-radius:12px;padding:12px;margin:6px 0 0}
+      .shell{max-width:1280px;margin:auto;padding:8px 24px 36px}
+      h2{font-size:22px;letter-spacing:-.03em;margin:28px 0 14px;font-weight:700}
+      .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+      .tile{position:relative;min-width:0;border-radius:var(--hki-radius);overflow:hidden;background:var(--hki-surface);border:1px solid var(--hki-line);box-shadow:0 3px 12px rgb(0 0 0 / 4%);transition:transform .18s,background .18s,border-color .18s,box-shadow .18s}
+      .tile.on{background:color-mix(in srgb,var(--hki-on) 14%,var(--hki-surface));border-color:color-mix(in srgb,var(--hki-on) 48%,var(--hki-line))}
+      .tile .toggle{width:100%;min-height:140px;padding:18px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:18px}
       button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;text-align:left}
-      button:focus-visible,a:focus-visible{outline:2px solid var(--primary-color);outline-offset:-3px}
+      button:focus-visible,a:focus-visible{outline:2px solid var(--hki-accent);outline-offset:-3px}
       button:disabled{opacity:.55;cursor:not-allowed}
-      .toggle ha-icon{--mdc-icon-size:30px;color:var(--secondary-text-color)}
-      .on .toggle ha-icon{color:#d69000}
-      .labels{display:grid;gap:4px;width:100%;overflow-wrap:anywhere}
+      .toggle ha-icon{--mdc-icon-size:27px;color:var(--secondary-text-color);width:46px;height:46px;display:grid;place-items:center;background:color-mix(in srgb,var(--primary-text-color) 6%,transparent);border-radius:15px}
+      .on .toggle ha-icon{color:var(--hki-on);background:color-mix(in srgb,var(--hki-on) 17%,transparent)}
+      .labels{display:grid;gap:5px;width:100%;overflow-wrap:anywhere}
       .name{font-size:16px;font-weight:650}
-      .state{font-size:13px;opacity:.75}
-      .details{position:absolute;top:10px;right:10px;padding:5px;border-radius:10px}
-      .details ha-icon{--mdc-icon-size:18px}
-      .nav{display:flex;gap:10px;margin-top:30px;flex-wrap:wrap}
-      .nav a{display:flex;flex:1;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:14px;font-weight:600;min-width:100px}
-      .nav a.active{background:var(--primary-color);color:var(--text-primary-color,#fff);border-color:transparent}
-      .error{color:var(--error-color,#b00020);font-size:14px;margin-top:10px}
-      @media(max-width:540px){.shell{padding:20px 12px}.tiles{gap:8px}.tile{border-radius:16px}.tile .toggle{min-height:116px;padding:14px 9px}.name{font-size:14px}.profile{padding:9px}.profile span{display:none}.details{right:4px;top:5px}}
-      @media(max-width:320px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+      .state{font-size:13px;color:var(--secondary-text-color)}
+      .on .state{color:var(--primary-text-color)}
+      .details{position:absolute;top:12px;right:12px;padding:6px;border-radius:50%;color:var(--secondary-text-color)}
+      .details ha-icon{--mdc-icon-size:19px}
+      .nav{display:flex;gap:8px;margin:28px auto 0;max-width:400px;padding:5px;border:1px solid var(--hki-line);border-radius:24px;background:var(--hki-surface)}
+      .nav a{display:flex;flex:1;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:11px 14px;font-size:14px;font-weight:650;color:var(--secondary-text-color);border-radius:19px}
+      .nav a.active{background:color-mix(in srgb,var(--hki-accent) 14%,var(--hki-surface));color:var(--hki-accent)}
+      .error{color:var(--hki-alert);font-size:14px;margin-top:10px}
+      @keyframes reveal{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+      @media(hover:hover){.header-actions .round:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgb(0 0 0 / 12%)}.tile:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgb(0 0 0 / 8%)}.details:hover,.entity-detail:hover{background:color-mix(in srgb,var(--primary-text-color) 6%,transparent)}}
+      @media(max-width:750px){.header{padding:16px;flex-direction:column;align-items:flex-start;gap:16px}.header-actions{justify-content:flex-start;gap:8px}.header-panel{right:12px}.header-actions .round{width:36px;height:36px;flex-basis:36px}.shell{padding:4px 14px 28px}.tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.tile .toggle{min-height:122px;padding:12px}.name{font-size:14px}.details{top:7px;right:5px}.toggle ha-icon{width:38px;height:38px;--mdc-icon-size:23px}}
+      @media(max-width:360px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+      @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
     `;
     const shell=this.el('main','shell');
     const header=this.el('div','header');
     const heading=this.el('div');
     this.date=this.el('div','date');
     this._headingEl=this.el('h1');
-    heading.append(this.date,this._headingEl);
+    heading.append(this._headingEl,this.date);
     const actions=this.el('div','header-actions');
     this._headerBadges=[];
     this._headerPanel=this.el('div','header-panel');
@@ -106,13 +116,15 @@ class HkiLabCard extends HTMLElement {
     }
     const profile=this.el('button','round profile-round');
     profile.type='button';
-    profile.append(this.icon('mdi:account-circle'));
+    this._profileInitial=this.el('span','','?');
+    profile.append(this._profileInitial);
     profile.setAttribute('aria-label','Profilo');
     profile.setAttribute('aria-expanded','false');
     profile.addEventListener('click',()=>this.showHeaderPanel({name:'Profilo',profile:true},profile));
     this._profileBtn=profile;
     actions.append(profile);
-    header.append(heading,actions);
+    header.append(heading,actions,this._headerPanel);
+    header.addEventListener('keydown',e=>{if(e.key==='Escape' && this._openHeader){e.preventDefault();this.closeHeaderPanel(true);}});
     shell.append(this.el('h2','',this.config.section || 'Preferiti'));
     const grid=this.el('div','tiles');
     for (const entity of this.config.entities) {
@@ -156,7 +168,8 @@ class HkiLabCard extends HTMLElement {
       nav.append(link);
     }
     shell.append(nav);
-    this.shadowRoot.append(style,header,this._headerPanel,shell);
+    this.shadowRoot.append(style,header,shell);
+    shell.addEventListener('pointerdown',()=>this.closeHeaderPanel());
   }
   showHeaderPanel(entry,btn){
     const same=this._openHeader?.btn===btn;
@@ -165,17 +178,35 @@ class HkiLabCard extends HTMLElement {
     this._headerPanel.hidden=same;
     if(!same){btn.setAttribute('aria-expanded','true');this.renderHeaderPanel();}
   }
+  closeHeaderPanel(restoreFocus=false){
+    if(!this._openHeader) return;
+    const btn=this._openHeader.btn;
+    btn.setAttribute('aria-expanded','false');
+    this._openHeader=null;
+    this._headerPanel.hidden=true;
+    if(restoreFocus) btn.focus();
+  }
   renderHeaderPanel(){
     if(!this._openHeader || !this._hass) return;
     const entry=this._openHeader.entry;
     this._headerPanel.replaceChildren();
     const label=this.el('strong','',entry.profile?(this._hass.user?.name || 'Profilo'):entry.name);
+    const top=this.el('div','panel-top');
+    const close=this.el('button','panel-close');
+    close.type='button';
+    close.setAttribute('aria-label','Chiudi');
+    close.append(this.icon('mdi:close'));
+    close.addEventListener('click',()=>this.closeHeaderPanel(true));
+    top.append(label,close);
     const state=entry.entity?this._hass.states[entry.entity]?.state:undefined;
-    this._headerPanel.append(label,this.el('p','',entry.profile?this.date.textContent:(state===undefined?'Indicatore non ancora configurato': 'Stato: '+state)));
+    const n=Number(state);
+    const summary=state===undefined?'Indicatore non ancora configurato':Number.isFinite(n)?(n===0?'Nessun dispositivo attivo':n+' dispositivi attivi'):'Stato: '+state;
+    this._headerPanel.append(top,this.el('p','',entry.profile?this.date.textContent:summary));
     for(const id of (entry.details || [])){
       const entity=this._hass.states[id];
       if(!entity) continue;
-      const btn=this.el('button','', (entity.attributes.friendly_name || id)+' · '+entity.state);
+      const btn=this.el('button','entity-detail');
+      btn.append(this.el('span','',entity.attributes.friendly_name || id),this.el('span','state',entity.state==='on'?'Acceso':entity.state==='off'?'Spento':entity.state));
       btn.type='button';
       btn.addEventListener('click',()=>this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:id},bubbles:true,composed:true})));
       this._headerPanel.append(btn);
@@ -189,17 +220,23 @@ class HkiLabCard extends HTMLElement {
     this.date.textContent=new Intl.DateTimeFormat('it-IT',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Rome'}).format(date);
     const greeting=hour<6?'Buonanotte':hour<12?'Buongiorno':hour<18?'Buon pomeriggio':'Buonasera';
     this._profileBtn.title=h.user?.name || 'Profilo';
+    this._profileInitial.textContent=(h.user?.name || '?').trim().slice(0,1).toUpperCase() || '?';
     this._headingEl.textContent=this.config.title === 'greeting' ? greeting : this.config.title || 'Home';
     for(const item of this._headerBadges){
       const state=item.entry.entity ? h.states[item.entry.entity]?.state : undefined;
       const available=state!==undefined && !['unknown','unavailable'].includes(state);
       const n=available ? Number(state) : NaN;
       const show=Number.isFinite(n) && n>0;
+      item.btn.classList.toggle('has-count',show);
       item.badge.hidden=!show;
       item.badge.textContent=show ? String(n) : '';
       item.btn.title=(item.entry.name || 'Stato')+': '+(available?state:'Non configurato');
     }
-    if(this._openHeader) this.renderHeaderPanel();
+    if(this._openHeader){
+      const entry=this._openHeader.entry;
+      const snapshot=JSON.stringify([h.user?.name,this.date.textContent,entry.entity?h.states[entry.entity]?.state:null,(entry.details || []).map(id=>[h.states[id]?.state,h.states[id]?.attributes?.friendly_name])]);
+      if(this._openHeader.snapshot!==snapshot){this._openHeader.snapshot=snapshot;this.renderHeaderPanel();}
+    }
     for(const t of this.tiles) {
       const entity=h.states[t.entity.entity];
       const active=entity?.state==='on';
