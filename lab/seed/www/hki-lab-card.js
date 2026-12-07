@@ -68,8 +68,8 @@ class HkiLabCard extends HTMLElement {
     const header=this.el('div','header');
     const heading=this.el('div');
     this.date=this.el('div','date');
-    this.title=this.el('h1');
-    heading.append(this.date,this.title);
+    this._headingEl=this.el('h1');
+    heading.append(this.date,this._headingEl);
     const profile=this.el('div','profile');
     this.user=this.el('span');
     profile.append(this.icon('mdi:account-circle-outline'),this.user);
@@ -123,14 +123,14 @@ class HkiLabCard extends HTMLElement {
     this.shadowRoot.append(style,shell);
   }
   refresh() {
-    if(!this.config || !this._hass || !this.title) return;
+    if(!this.config || !this._hass || !this._headingEl) return;
     const h=this._hass;
     const date=new Date();
     const hour=Number(new Intl.DateTimeFormat('it-IT',{hour:'numeric',hourCycle:'h23',timeZone:'Europe/Rome'}).format(date));
     this.date.textContent=new Intl.DateTimeFormat('it-IT',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Rome'}).format(date);
     const greeting=hour<6?'Buonanotte':hour<12?'Buongiorno':hour<18?'Buon pomeriggio':'Buonasera';
     this.user.textContent=h.user?.name || '';
-    this.title.textContent=this.config.title === 'greeting' ? greeting+(h.user?.name?', '+h.user.name:'') : this.config.title || 'Home';
+    this._headingEl.textContent=this.config.title === 'greeting' ? greeting+(h.user?.name?', '+h.user.name:'') : this.config.title || 'Home';
     const count=h.states[this.config.counter || 'sensor.lab_lights_on']?.state;
     this.count.textContent=count===undefined || ['unknown','unavailable'].includes(count) ? 'Conteggio non disponibile' : count+' '+(count==='1'?'luce accesa':'luci accese');
     for(const t of this.tiles) {

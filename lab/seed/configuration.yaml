@@ -29,7 +29,7 @@ template:
 lovelace:
   resource_mode: yaml
   resources:
-    - url: /local/hki-lab-card.js?v=2
+    - url: /local/hki-lab-card.js?v=3
       type: module
   dashboards:
     hki-lab:
