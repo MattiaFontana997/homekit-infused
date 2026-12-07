@@ -3,6 +3,11 @@ import asyncio
 import json
 import re
 import uuid
+import logging
+from homeassistant.core import Context
+from homeassistant.helpers.event import async_track_time_change, async_track_sunrise, async_track_sunset
+from homeassistant.util import dt as dt_util
+from homeassistant.helpers import area_registry as ar, device_registry as dr
 import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.helpers.storage import Store
@@ -93,6 +98,8 @@ def validate_sections(sections):
                   "width": width, "hidden": bool(section.get("hidden", False))}
         if "icon" in section:
             result["icon"] = clean_text(section["icon"])
+        if section.get("popup") is True and kind != "quick":
+            result["popup"] = True
         if "renderer" in section:
             renderer = section["renderer"]
             managed = {"climate", "cover", "light", "media_player", "vacuum", "alarm_control_panel", "camera", "presence", "slider", "energy"}
@@ -134,6 +141,17 @@ async def async_setup(hass, config):
     websocket_api.async_register_command(hass, get_layout)
     websocket_api.async_register_command(hass, save_layout)
     websocket_api.async_register_command(hass, manage_pages)
+    for command in (header_save, backup_get, backup_restore, schedules_get, schedules_manage):
+        websocket_api.async_register_command(hass, command)
+    async def tick(now):
+        await run_schedules(hass, "time", dt_util.as_local(now))
+    async def sunrise(now):
+        await run_schedules(hass, "sunrise", dt_util.as_local(now))
+    async def sunset(now):
+        await run_schedules(hass, "sunset", dt_util.as_local(now))
+    async_track_time_change(hass, tick, second=0)
+    async_track_sunrise(hass, sunrise)
+    async_track_sunset(hass, sunset)
     return True
 
 
@@ -160,6 +178,9 @@ async def get_layout(hass, connection, msg):
             return
         result = dict(state["views"].get(msg["view"], {"revision": 0, "sections": None}))
         result["pages"] = pages
+        result["header"] = state["views"].get("_header", {})
+        if connection.user.is_admin:
+            result["areas"] = list_areas(hass)
         if msg["view"] == "demo":
             result["demo_entities"] = demo_entity_ids(hass)
         connection.send_result(msg["id"], result)
@@ -246,3 +267,229 @@ async def manage_pages(hass, connection, msg):
             return
         state["views"] = updated
         connection.send_result(msg["id"], {"pages": pages})
+
+
+_LOGGER = logging.getLogger(__name__)
+
+
+def list_areas(hass):
+    areas = ar.async_get(hass)
+    devices = dr.async_get(hass)
+    registry = er.async_get(hass)
+    result = {a.id: {"id": a.id, "name": a.name, "entities": []} for a in areas.async_list_areas()}
+    for entry in registry.entities.values():
+        device = devices.async_get(entry.device_id) if entry.device_id else None
+        area_id = entry.area_id or (device.area_id if device else None)
+        if area_id in result and hass.states.get(entry.entity_id):
+            result[area_id]["entities"].append(entry.entity_id)
+    return list(result.values())
+
+
+def clean_header(header):
+    if not isinstance(header, dict) or len(header) > 20:
+        raise ValueError("Invalid header")
+    result = {}
+    for key, entry in header.items():
+        clean_text(key)
+        if not isinstance(entry, dict):
+            raise ValueError("Invalid indicator")
+        ids = entry.get("entities", [])
+        if not isinstance(ids, list) or len(ids) > 200 or any(not isinstance(i, str) or not ENTITY.fullmatch(i) for i in ids):
+            raise ValueError("Invalid indicator entities")
+        item = {"entities": list(dict.fromkeys(ids)), "hidden": bool(entry.get("hidden", False))}
+        if entry.get("alarm"):
+            alarm = entry["alarm"]
+            if not isinstance(alarm, str) or not alarm.startswith("alarm_control_panel.") or not ENTITY.fullmatch(alarm):
+                raise ValueError("Invalid alarm")
+            item["alarm"] = alarm
+        result[key] = item
+    return result
+
+
+async def store_update(state, updated):
+    await state["store"].async_save(updated)
+    state["views"] = updated
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): "hki_lab/settings/header", vol.Required("header"): dict})
+@websocket_api.async_response
+async def header_save(hass, connection, msg):
+    state = hass.data[DOMAIN]
+    try:
+        header = clean_header(msg["header"])
+        async with state["lock"]:
+            await store_update(state, {**state["views"], "_header": header})
+        connection.send_result(msg["id"], header)
+    except Exception as err:
+        connection.send_error(msg["id"], "invalid_header", str(err))
+
+
+ACTIONS = {
+    "light": {"turn_on", "turn_off", "brightness"},
+    "switch": {"turn_on", "turn_off"},
+    "input_boolean": {"turn_on", "turn_off"},
+    "climate": {"temperature"},
+    "cover": {"position"},
+    "scene": {"turn_on"},
+    "automation": {"trigger"},
+}
+
+
+def clean_schedule(value, user_id, schedule_id):
+    if not isinstance(value, dict):
+        raise ValueError("Invalid schedule")
+    name = clean_text(value.get("name", "").strip())
+    entity = value.get("entity", "")
+    action = value.get("action")
+    trigger = value.get("trigger")
+    days = value.get("days")
+    time = value.get("time", "")
+    if not name or not isinstance(entity, str) or not ENTITY.fullmatch(entity) or action not in ACTIONS.get(entity.split(".")[0], set()):
+        raise ValueError("Invalid name, entity or action")
+    if trigger not in ("time", "sunrise", "sunset") or not isinstance(time, str) or (trigger == "time" and not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", time)):
+        raise ValueError("Invalid time")
+    if not isinstance(days, list) or not days or any(type(d) is not int or not 0 <= d <= 6 for d in days):
+        raise ValueError("Select at least one weekday")
+    result = {"id": schedule_id, "owner": user_id, "name": name, "entity": entity, "action": action, "trigger": trigger, "days": sorted(set(days)), "time": time, "enabled": value.get("enabled") is True}
+    if action in ("temperature", "position", "brightness"):
+        number = value.get("value")
+        if type(number) not in (int, float) or not (-100 <= number <= 150 if action == "temperature" else 0 <= number <= 100):
+            raise ValueError("Invalid numeric value")
+        result["value"] = number
+    if value.get("condition_entity"):
+        condition = value["condition_entity"]
+        if not isinstance(condition, str) or not ENTITY.fullmatch(condition):
+            raise ValueError("Invalid condition")
+        result["condition_entity"] = condition
+        result["condition_state"] = clean_text(value.get("condition_state", ""))
+    return result
+
+
+async def run_schedules(hass, trigger, now):
+    state = hass.data[DOMAIN]
+    async with state["lock"]:
+        schedules = list(state["views"].get("_schedules", []))
+    for schedule in schedules:
+        if not schedule["enabled"] or schedule["trigger"] != trigger or now.weekday() not in schedule["days"]:
+            continue
+        if trigger == "time" and now.strftime("%H:%M") != schedule["time"]:
+            continue
+        try:
+            user = await hass.auth.async_get_user(schedule["owner"])
+            if user is None or not user.is_active or not user.is_admin:
+                continue
+            entity = hass.states.get(schedule["entity"])
+            if entity is None or entity.state in ("unknown", "unavailable"):
+                continue
+            condition = schedule.get("condition_entity")
+            if condition:
+                current = hass.states.get(condition)
+                if current is None or current.state in ("unknown", "unavailable") or current.state != schedule["condition_state"]:
+                    continue
+            domain = schedule["entity"].split(".")[0]
+            service = schedule["action"]
+            data = {"entity_id": schedule["entity"]}
+            if service == "brightness":
+                service = "turn_on"
+                data["brightness_pct"] = int(schedule["value"])
+            elif service == "position":
+                service = "set_cover_position"
+                data["position"] = int(schedule["value"])
+            elif service == "temperature":
+                service = "set_temperature"
+                value = schedule["value"]
+                if not entity.attributes.get("min_temp", -100) <= value <= entity.attributes.get("max_temp", 150):
+                    continue
+                data["temperature"] = value
+            elif domain == "automation":
+                data["skip_condition"] = False
+            await hass.services.async_call(domain, service, data, blocking=True, context=Context(user_id=user.id))
+        except Exception:
+            _LOGGER.exception("HKI schedule failed: %s", schedule.get("id"))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): "hki_lab/schedules/get"})
+@websocket_api.async_response
+async def schedules_get(hass, connection, msg):
+    connection.send_result(msg["id"], {"schedules": hass.data[DOMAIN]["views"].get("_schedules", [])})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({
+    vol.Required("type"): "hki_lab/schedules/manage", vol.Required("operation"): vol.In(["save", "delete"]),
+    vol.Optional("schedule_id"): str, vol.Optional("schedule"): dict,
+})
+@websocket_api.async_response
+async def schedules_manage(hass, connection, msg):
+    state = hass.data[DOMAIN]
+    try:
+        async with state["lock"]:
+            schedules = list(state["views"].get("_schedules", []))
+            ident = msg.get("schedule_id")
+            index = next((i for i, s in enumerate(schedules) if s["id"] == ident), None)
+            if ident and index is None:
+                raise ValueError("Schedule not found")
+            if msg["operation"] == "delete":
+                if index is None:
+                    raise ValueError("Schedule not found")
+                schedules.pop(index)
+            else:
+                value = clean_schedule(msg.get("schedule"), connection.user.id, ident or uuid.uuid4().hex)
+                if index is None:
+                    if len(schedules) >= 500:
+                        raise ValueError("Maximum 500 programs")
+                    schedules.append(value)
+                else:
+                    schedules[index] = value
+            await store_update(state, {**state["views"], "_schedules": schedules})
+        connection.send_result(msg["id"], {"schedules": schedules})
+    except Exception as err:
+        connection.send_error(msg["id"], "invalid_schedule", str(err))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): "hki_lab/backup/get"})
+@websocket_api.async_response
+async def backup_get(hass, connection, msg):
+    async with hass.data[DOMAIN]["lock"]:
+        connection.send_result(msg["id"], {"version": 1, "views": hass.data[DOMAIN]["views"]})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): "hki_lab/backup/restore", vol.Required("backup"): dict})
+@websocket_api.async_response
+async def backup_restore(hass, connection, msg):
+    state = hass.data[DOMAIN]
+    try:
+        backup = msg["backup"]
+        if backup.get("version") != 1 or len(json.dumps(backup)) > 1000000:
+            raise ValueError("Invalid backup")
+        raw = backup.get("views")
+        if not isinstance(raw, dict):
+            raise ValueError("Invalid views")
+        pages = raw.get("_pages", [])
+        if not isinstance(pages, list) or len(pages) > 20:
+            raise ValueError("Invalid pages")
+        cleaned_pages = []
+        ids = set()
+        for page in pages:
+            ident = page["id"]
+            if not re.fullmatch(r"page_[a-f0-9]{12}", ident) or ident in ids:
+                raise ValueError("Invalid page ID")
+            ids.add(ident)
+            cleaned_pages.append({"id": ident, "name": clean_text(page["name"], 60), "icon": clean_text(page.get("icon", ""))})
+        restored = {"_pages": cleaned_pages, "_header": clean_header(raw.get("_header", {}))}
+        schedules = raw.get("_schedules", [])
+        if not isinstance(schedules, list) or len(schedules) > 500:
+            raise ValueError("Invalid programs")
+        restored["_schedules"] = [clean_schedule({**s, "enabled": False}, connection.user.id, uuid.uuid4().hex) for s in schedules]
+        async with state["lock"]:
+            for key in {"home", "menu", "demo"} | ids:
+                if key in raw:
+                    restored[key] = {"revision": state["views"].get(key, {}).get("revision", 0) + 1, "sections": validate_sections(raw[key]["sections"])}
+            await store_update(state, restored)
+        connection.send_result(msg["id"], {"restored": True})
+    except Exception as err:
+        connection.send_error(msg["id"], "invalid_backup", str(err))

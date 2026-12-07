@@ -101,3 +101,7 @@ Optional: run `powershell -NoProfile -ExecutionPolicy Bypass -File .\lab\Install
 ## Community renderers and Studio (v19)
 
 Install-CommunityCards downloads fixed official Mushroom, Bubble Card and ApexCharts releases into runtime. Use Bubble in supported section styles, ApexCharts for energy. Native fallbacks remain. Studio adds desktop/tablet/phone schematic preview, move between sections of the same type, full-width managed cards and JSON options for native/custom cards. Third-party options are administrator-authored and only trusted cards should be installed. No upstream code is bundled. Browser verification required.
+
+## Header, rooms, popups, scheduler and backups (v20)
+
+Admin profile: configure header badges (visibility, entity membership, main alarm), JSON backup/restore (saved layouts/pages/header/advanced schedules; imported programs disabled), and advanced Scheduler (up to 500, weekly time, sunrise/sunset, state condition, light brightness, cover position, climate target, scenes, automations respecting conditions). Existing legacy helper schedules remain separate. Scheduler uses native HA listeners, checks owner remains active admin, skips unavailable targets and has no missed-event catchup. Guided setup can filter devices by HA area (including device-inherited area). Section settings can show controls in a modal. Browser and running HA tests are still required.
