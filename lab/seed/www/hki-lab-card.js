@@ -181,18 +181,15 @@ class HkiLabCard extends HTMLElement {
       .entity-detail .entity-label ha-icon{flex-shrink:0;--mdc-icon-size:19px;color:var(--secondary-text-color)}
       .entity-detail .state{flex-shrink:0;max-width:45%;text-align:right}
       .entity-detail.is-active .state{color:var(--hki-accent);font-weight:650}
-      .panel-counts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-      .panel-counts span{padding:5px 8px;border-radius:20px;background:color-mix(in srgb,var(--primary-text-color) 7%,transparent);font-size:11px;color:var(--secondary-text-color)}
       .scheduler-dialog{width:min(690px,calc(100vw - 28px))}
       .scheduler-dialog .schedule-list{margin-top:16px}
       .scheduler-dialog .hero-sub{margin-top:9px}
       .scheduler-dialog .error{margin:8px 0 0}
-      .inventory{margin-top:14px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
-      .inventory-item{display:flex;align-items:center;gap:8px;min-width:0;padding:9px;border:1px solid var(--hki-line);border-radius:12px;background:var(--hki-surface);font-size:12px}
-      .inventory-item ha-icon{color:var(--secondary-text-color);flex-shrink:0;--mdc-icon-size:17px}
-      .inventory-item span{min-width:0;overflow-wrap:anywhere}
-      .inventory-item strong{margin-left:auto;font-variant-numeric:tabular-nums}
-      @media(max-width:750px){.inventory{grid-template-columns:repeat(2,minmax(0,1fr))}}
+      .status-empty{display:flex;align-items:center;gap:10px;padding:12px 0;color:var(--secondary-text-color);font-size:13px}
+      .status-empty ha-icon{color:var(--success-color,#238b45);--mdc-icon-size:21px}
+      .status-empty.incomplete ha-icon{color:var(--warning-color,#b87b00)}
+      .status-warning{display:flex;align-items:center;gap:7px;margin-top:12px;font-size:12px;color:var(--secondary-text-color)}
+      .status-warning ha-icon{color:var(--warning-color,#b87b00);--mdc-icon-size:16px}
       @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
     `;
     const shell=this.el('main','shell');
@@ -233,7 +230,6 @@ class HkiLabCard extends HTMLElement {
     header.addEventListener('keydown',e=>{if(e.key==='Escape' && this._openHeader){e.preventDefault();this.closeHeaderPanel(true);}});
     const isHome=this.config.title==='greeting';
     this._overview=null;
-    this._inventory=[];
     this._quickList=null;
     this._scheduleList=null;
     this._schedulerDialog=null;
@@ -266,18 +262,6 @@ class HkiLabCard extends HTMLElement {
       quickHead.append(this.el('h2','','Azioni rapide'),this._addQuick);
       this._quickList=this.el('div','quick-list');
       side.append(quickHead,this._quickList);overview.append(hero,side);shell.append(overview);
-      const inventory=this.el('div','inventory');
-      for(const item of this._headerBadges){
-        const button=this.el('button','inventory-item');
-        button.type='button';
-        const glyph=this.icon(item.entry.icon || 'mdi:information-outline');
-        const count=this.el('strong','','—');
-        button.append(glyph,this.el('span','',item.entry.name),count);
-        button.addEventListener('click',()=>{this.showHeaderPanel(item.entry,item.btn);this._headerPanel.scrollIntoView({block:'nearest'});});
-        inventory.append(button);
-        this._inventory.push({item,count,glyph});
-      }
-      shell.append(inventory);
     }
     const sectionHead=this.el('div','section-head');
     sectionHead.append(this.el('h2','',this.config.section || 'Preferiti'),this.el('span','',this.config.entities.length+' elementi'));
@@ -545,11 +529,18 @@ class HkiLabCard extends HTMLElement {
     const available=state!==undefined && !['unknown','unavailable'].includes(state);
     const attrs=entity?.attributes || {};
     const rule=(entry.detail_labels || {})[id] || {};
-    const active=available && (['on','open','opening','heat','cool','heat_cool','auto','triggered','locked'].includes(state) || state.startsWith('armed_'));
+    const domain=id.split('.')[0];
+    const active=available && (domain==='climate'?['heating','cooling','drying','fan','preheating'].includes(attrs.hvac_action):['on','open','opening','triggered','unlocked','heat','cool','heat_cool','auto'].includes(state));
     let label=available?(rule[state] || ({on:'Attivo',off:'Spento',open:'Aperto',closed:'Chiuso',opening:'In apertura',closing:'In chiusura',heat:'Riscaldamento',cool:'Raffrescamento',locked:'Bloccato',unlocked:'Sbloccato'})[state] || state):'Non disponibile';
     if(entry.kind==='security' && id===entry.entity) label=this.securityState(state).label;
+    if(domain==='climate' && active) label=({heating:'Riscaldamento',cooling:'Raffrescamento',drying:'Deumidificazione',fan:'Ventilazione',preheating:'Preriscaldamento'})[attrs.hvac_action] || label;
     if(available && attrs.unit_of_measurement) label+=' '+attrs.unit_of_measurement;
     return {id,entity,available,active,label,name:attrs.friendly_name || id,icon:attrs.icon || entry.icon || 'mdi:information-outline'};
+  }
+  activeDetails(entry){
+    const ids=[...new Set(entry.details || (entry.entity?[entry.entity]:[]))].filter(id=>!(entry.kind==='security' && id===entry.entity));
+    const details=ids.map(id=>this.detailState(entry,id));
+    return {active:details.filter(d=>d.active),unavailable:details.filter(d=>!d.available),total:details.length};
   }
   showHeaderPanel(entry,btn){
     const same=this._openHeader?.btn===btn;
@@ -587,15 +578,18 @@ class HkiLabCard extends HTMLElement {
       this._headerPanel.append(link);
       return;
     }
-    const ids=[...new Set(entry.details || (entry.entity?[entry.entity]:[]))];
-    const details=ids.map(id=>this.detailState(entry,id));
+    const {active,unavailable,total}=this.activeDetails(entry);
     const state=entry.entity?this._hass.states[entry.entity]?.state:undefined;
-    this._headerPanel.append(top,this.el('p','',entry.kind==='security'?'Allarme: '+this.securityState(state).label:'Dispositivi e sensori associati'));
-    const counts=this.el('div','panel-counts');
-    counts.append(this.el('span','',details.length+' associati'),this.el('span','',details.filter(d=>d.active).length+' attivi'),this.el('span','',details.filter(d=>!d.available).length+' non disponibili'));
-    this._headerPanel.append(counts);
-    if(!details.length) this._headerPanel.append(this.el('p','','Nessun dispositivo associato.'));
-    for(const d of details){
+    const security=entry.kind==='security';
+    this._headerPanel.append(top);
+    if(security) this._headerPanel.append(this.el('p','','Allarme: '+this.securityState(state).label));
+    if(active.length) this._headerPanel.append(this.el('p','',active.length+' '+(active.length===1?'entità attiva o aperta':'entità attive o aperte')));
+    if(!active.length){
+      const empty=this.el('div','status-empty'+(unavailable.length || !total?' incomplete':''));
+      empty.append(this.icon(unavailable.length || !total?'mdi:information-outline':'mdi:check-circle-outline'),this.el('span','',!total?'Nessun sensore associato.':unavailable.length?'Nessuna attività rilevata nei sensori disponibili.':security?'Nessuna apertura o movimento rilevato.':'Nessun dispositivo attivo.'));
+      this._headerPanel.append(empty);
+    }
+    for(const d of active){
       const btn=this.el('button','entity-detail'+(d.active?' is-active':''));
       const label=this.el('span','entity-label');
       label.append(this.icon(d.icon),this.el('span','',d.name));
@@ -604,6 +598,11 @@ class HkiLabCard extends HTMLElement {
       btn.disabled=!d.entity;
       btn.addEventListener('click',()=>this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:d.id},bubbles:true,composed:true})));
       this._headerPanel.append(btn);
+    }
+    if(unavailable.length){
+      const warning=this.el('div','status-warning');
+      warning.append(this.icon('mdi:alert-circle-outline'),this.el('span','',unavailable.length+' '+(unavailable.length===1?'entità non disponibile':'entità non disponibili')));
+      this._headerPanel.append(warning);
     }
   }
   refresh() {
@@ -619,8 +618,9 @@ class HkiLabCard extends HTMLElement {
     for(const item of this._headerBadges){
       const state=item.entry.entity ? h.states[item.entry.entity]?.state : undefined;
       const available=state!==undefined && !['unknown','unavailable'].includes(state);
-      const n=available ? (state==='on'?1:state==='off'?0:Number(state)) : NaN;
-      const show=Number.isFinite(n) && n>0;
+      const {active,unavailable}=this.activeDetails(item.entry);
+      const n=active.length;
+      const show=n>0;
       item.btn.classList.toggle('has-count',show);
       item.badge.hidden=!show;
       item.badge.textContent=show ? String(n) : '';
@@ -629,23 +629,18 @@ class HkiLabCard extends HTMLElement {
         item.glyph.setAttribute('icon',s.icon);
         for(const tone of ['secure','alert','pending']) item.btn.classList.toggle('security-'+tone,s.tone===tone);
         item.btn.classList.remove('has-count');
-        item.badge.hidden=s.tone!=='alert';
-        item.badge.textContent=s.tone==='alert'?'!':'';
+        item.badge.hidden=s.tone!=='alert' && !show;
+        item.badge.textContent=s.tone==='alert'?'!':show?String(n):'';
         item.btn.title='Sicurezza: '+s.label;
         item.btn.setAttribute('aria-label',item.btn.title);
       }else{
-        item.btn.title=(item.entry.name || 'Stato')+': '+(available?state:'Non disponibile');
+        item.btn.title=(item.entry.name || 'Stato')+': '+n+' attivi'+(unavailable.length?', '+unavailable.length+' non disponibili':'');
         item.btn.setAttribute('aria-label',item.btn.title);
       }
     }
-    for(const {item,count,glyph} of this._inventory){
-      const details=[...new Set(item.entry.details || [])].map(id=>this.detailState(item.entry,id));
-      count.textContent=String(details.length);
-      glyph.setAttribute('icon',item.glyph.getAttribute('icon'));
-    }
     if(this._openHeader){
       const entry=this._openHeader.entry;
-      const snapshot=JSON.stringify([h.user?.name,this.date.textContent,entry.entity?h.states[entry.entity]?.state:null,(entry.details || []).map(id=>[h.states[id]?.state,h.states[id]?.attributes?.friendly_name])]);
+      const snapshot=JSON.stringify([h.user?.name,this.date.textContent,entry.entity?h.states[entry.entity]?.state:null,(entry.details || []).map(id=>[h.states[id]?.state,h.states[id]?.attributes?.friendly_name,h.states[id]?.attributes?.hvac_action])]);
       if(this._openHeader.snapshot!==snapshot){this._openHeader.snapshot=snapshot;this.renderHeaderPanel();}
     }
     if(this._overview){
