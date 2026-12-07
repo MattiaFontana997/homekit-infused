@@ -48,3 +48,7 @@ The Home view offers four editable action slots and five weekly schedule slots. 
 ## Profile and live status
 
 Scheduler is opened from the profile initial in either view. Its modal uses the same server-side helpers and automation; existing schedules are retained. The security indicator derives its icon and color from the alarm entity state (demo input_boolean or a configured alarm_control_panel). Opening a status badge lists only active or open associated entities, with a separate warning count for unavailable entities. The security popup keeps the alarm state separate from active sensors. The duplicated home inventory is removed. The demo security indicator indicates alarm arming, not proof that the premises are secure.
+
+## Modular sections
+
+The `sections` array in `lab/seed/hki-user/views.yaml` defines ordered groups. Supported types: `quick`, `info` (read-only entity or weather summary), and `entities` (configured tile IDs or explicit tile mappings). Optional keys: `icon`, `width` (full, half, third, two-thirds), `columns` for entity tiles, and `hidden: true`. The desktop grid has 12 columns and stacks on narrow screens. The redundant overview is removed. Weather uses the existing weather.forecast_home entity if available; no example forecast is fabricated. Unknown input_text states are treated as writable empty slots; missing/unavailable helpers keep default quick actions runnable but disable editing until the helper becomes available. Do not set initial values on persistent helpers. Section editing is currently YAML-based.

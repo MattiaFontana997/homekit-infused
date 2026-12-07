@@ -6,20 +6,31 @@
     - type: custom:hki-lab-card
       title: greeting
       section: Preferiti
-      overview_metrics:
-        - name: Luci accese
-          icon: mdi:lightbulb
-          entity: sensor.lab_lights_on
-        - name: Temperatura demo
-          icon: mdi:thermometer
-          entity: input_number.lab_temperature
-          unit: "°"
-        - name: Allarme demo
-          icon: mdi:shield-check
-          entity: input_boolean.lab_security
-          labels:
-            "on": Inserito
-            "off": Disattivo
+      sections:
+        - title: Azioni rapide
+          type: quick
+          icon: mdi:flash-outline
+          width: half
+        - title: Ambiente
+          type: info
+          icon: mdi:weather-partly-cloudy
+          width: half
+          items:
+            - name: Meteo
+              entity: weather.forecast_home
+              icon: mdi:weather-partly-cloudy
+            - name: Temperatura interna
+              entity: input_number.lab_temperature
+              icon: mdi:thermometer
+              description: Sensore demo
+        - title: Preferiti
+          type: entities
+          icon: mdi:star-outline
+          columns: 4
+          entities:
+            - input_boolean.lab_living_room
+            - input_boolean.lab_kitchen
+            - input_boolean.lab_bedroom
       quick_slots:
         - input_text.hki_quick_1
         - input_text.hki_quick_2
@@ -145,6 +156,39 @@
     - type: custom:hki-lab-card
       title: Menu
       section: Stanze
+      sections:
+        - title: Stanze
+          icon: mdi:floor-plan
+          type: entities
+          columns: 4
+          entities:
+            - input_boolean.lab_living_room
+            - input_boolean.lab_kitchen
+            - input_boolean.lab_bedroom
+        - title: Comfort
+          icon: mdi:thermometer
+          type: entities
+          width: half
+          columns: 2
+          entities:
+            - input_boolean.lab_climate
+            - input_boolean.lab_cover
+        - title: Dispositivi
+          icon: mdi:power-plug
+          type: entities
+          width: half
+          columns: 2
+          entities:
+            - input_boolean.lab_plug
+        - title: Sicurezza
+          icon: mdi:shield-home-outline
+          type: entities
+          columns: 4
+          entities:
+            - input_boolean.lab_security
+            - input_boolean.lab_door
+            - input_boolean.lab_window
+            - input_boolean.lab_motion
       schedule_slots: *schedule_slots
       editable_targets: *editable_targets
       header_badges: *header_badges
