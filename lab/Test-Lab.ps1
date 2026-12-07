@@ -10,7 +10,7 @@ try {
     @'
 import sys
 sys.path.insert(0, "/config")
-from custom_components.hki_lab import validate_sections, clean_header, clean_schedule
+from custom_components.hki_lab import validate_sections, clean_header, clean_schedule, clean_quick_action, area_sections
 assert validate_sections([{"type":"light","title":"Luci","renderer":"bubble","popup":True,"items":[{"entity":"light.demo","span":"wide"}]}])[0]["popup"]
 assert validate_sections([{"type":"energy","title":"Energia","renderer":"apex","items":[{"entity":"sensor.power"}]}])[0]["renderer"] == "apex"
 assert clean_header({"Luci":{"entities":["light.demo","light.demo"]}})["Luci"]["entities"] == ["light.demo"]
@@ -23,6 +23,16 @@ for invalid in (dict(value=101),dict(days=[]),dict(action="unlock"),dict(time="2
         pass
     else:
         raise AssertionError(invalid)
+quick = {"name":"Sera","icon":"mdi:moon","steps":[{"entity":"light.demo","action":"brightness","value":35},{"entity":"scene.demo","action":"turn_on"}]}
+assert len(clean_quick_action(quick,"test")["steps"]) == 2
+for invalid in ({"steps":[]},{"steps":[{"entity":"lock.demo","action":"unlock"}]},{"steps":[{"entity":"cover.demo","action":"position","value":101}]}):
+    try:
+        clean_quick_action({**quick, **invalid},"test")
+    except (ValueError,TypeError):
+        pass
+    else:
+        raise AssertionError(invalid)
+assert {s["type"] for s in area_sections({"entities":["light.demo","sensor.temp","switch.demo","lock.demo"]})} == {"light","info","entities"}
 print("HKI backend validation tests passed.")
 '@ | docker compose exec -T homeassistant python -
     if ($LASTEXITCODE -ne 0) { throw 'Backend tests failed.' }

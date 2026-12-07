@@ -304,6 +304,14 @@ class HkiLabCard extends HTMLElement {
       .managed-grid[data-kind="climate"]{grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr))}
       .managed-grid[data-kind="light"],.managed-grid[data-kind="cover"],.managed-grid[data-kind="vacuum"],.managed-grid[data-kind="media_player"]{grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr))}
       @media(max-width:600px){.managed-grid,.managed-grid[data-kind]{grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr))}}
+      .search-results{display:grid;gap:6px;max-height:52vh;overflow:auto;margin-top:12px}
+      .search-result{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--hki-line);border-radius:12px;width:100%;min-width:0}
+      .search-result:hover{background:var(--hki-soft)}
+      .search-result .advanced-labels{flex:1}
+      .search-result .advanced-state{overflow-wrap:anywhere}
+      .quick-feedback{grid-column:1/-1;font-size:12px;color:var(--hki-muted);overflow-wrap:anywhere}
+      .quick-feedback[data-error=true]{color:var(--hki-alert)}
+      .quick-action-wrapper{display:grid;align-content:start;gap:5px;min-width:0}
       @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
     `;
     const shell=this.el('main','shell');
@@ -332,6 +340,7 @@ class HkiLabCard extends HTMLElement {
       actions.append(btn);
       this._headerBadges.push(item);
     }
+    const search=this.el('button','round');search.type='button';search.title='Cerca dispositivi';search.setAttribute('aria-label','Cerca dispositivi');search.append(this.icon('mdi:magnify'));search.addEventListener('click',()=>this.openDeviceSearch());actions.append(search);
     const profile=this.el('button','round profile-round');
     profile.type='button';
     this._profileInitial=this.el('span','','?');
@@ -1025,6 +1034,39 @@ class HkiLabCard extends HTMLElement {
     dlg.append(this.el('p','hero-sub','Crea pagine per stanza o categoria. I layout vengono salvati separatamente.'),this.smallAction('Nuova pagina','mdi:plus',()=>editPage(null)),auto,list,error);
     render();dlg.showModal();
   }
+  searchDevices(query='',domain='',status='all'){
+    const q=query.toLocaleLowerCase('it').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    const normalize=s=>String(s).toLocaleLowerCase('it').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    return Object.entries(this._hass?.states || {}).filter(([id,e])=>{
+      if(!/^(light|switch|cover|climate|camera|media_player|vacuum|alarm_control_panel|lock|sensor|binary_sensor|person|scene|script|automation|input_boolean|input_number|number|select|weather|calendar)\./.test(id))return false;
+      if(domain&&!id.startsWith(domain+'.'))return false;
+      if(status==='offline'&&!['unavailable','unknown'].includes(e.state))return false;
+      return !q||normalize(id+' '+(e.attributes?.friendly_name || '')).includes(q);
+    }).sort(([a],[b])=>this.cardName(a).localeCompare(this.cardName(b),'it'));
+  }
+  openDeviceSearch(){
+    if(!this._hass)return;this.closeHeaderPanel();
+    const dlg=this.dialog('layout-editor','Cerca dispositivi'),search=this.el('input','catalog-search');
+    search.type='search';search.placeholder='Nome o ID entità';search.setAttribute('aria-label','Cerca dispositivi');
+    const domain=this.selectOptions([['','Tutti i dispositivi'],...Array.from(new Set(this.searchDevices().map(([id])=>id.split('.')[0]))).sort().map(x=>[x,({light:'Luci',switch:'Interruttori',climate:'Climatizzazione',cover:'Tapparelle',camera:'Telecamere',sensor:'Sensori',binary_sensor:'Sensori binari',person:'Persone',media_player:'Multimedia',alarm_control_panel:'Allarmi',vacuum:'Robot aspirapolvere'})[x]||x])],'');
+    const status=this.selectOptions([['all','Tutti gli stati'],['offline','Non disponibili / sconosciuti']],'all');
+    const count=this.el('p','layout-description'),list=this.el('div','search-results');
+    const render=()=>{
+      const results=this.searchDevices(search.value,domain.value,status.value);
+      count.textContent=results.length+' risultati'+(results.length>100?' · primi 100 visualizzati':'');list.replaceChildren();
+      for(const [id,e] of results.slice(0,100)){
+        const row=this.el('button','search-result');row.type='button';
+        const glyph=e.attributes?.icon || this.catalog().find(t=>t.type===id.split('.')[0])?.icon || 'mdi:information-outline';
+        const labels=this.el('div','advanced-labels');labels.append(this.el('strong','advanced-name',this.cardName(id)),this.el('span','advanced-state',id));
+        let state;try{state=this._hass.formatEntityState(e);}catch{state=this.advancedLabel(e.state);}
+        row.append(this.icon(glyph),labels,this.el('span','advanced-state',state),this.icon('mdi:chevron-right'));
+        row.addEventListener('click',()=>{dlg.close();this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:id},bubbles:true,composed:true}));});
+        list.append(row);
+      }
+    };
+    search.addEventListener('input',render);domain.addEventListener('change',render);status.addEventListener('change',render);
+    dlg.append(search,domain,status,count,list);render();dlg.showModal();search.focus();
+  }
   openAreaGenerator(changed){
     const dlg=this.dialog('layout-subeditor','Genera pagine delle stanze'),list=this.el('div','setup-summary'),selected=new Set(),error=this.el('div','editor-error');
     const existing=new Set((this._pages || []).map(p=>p.area_id).filter(Boolean));
@@ -1476,30 +1518,31 @@ class HkiLabCard extends HTMLElement {
     return ({light:[['turn_on','Accendi'],['turn_off','Spegni'],['brightness','Luminosità %']],switch:[['turn_on','Accendi'],['turn_off','Spegni']],input_boolean:[['turn_on','Accendi'],['turn_off','Spegni']],climate:[['temperature','Temperatura']],cover:[['position','Posizione %']],scene:[['turn_on','Attiva scena']],script:[['turn_on','Avvia script']],automation:[['trigger','Avvia automazione']]})[domain] || [];
   }
   quickActionRow(action){
-    const row=this.el('div','quick-row'),run=this.el('button','quick');run.type='button';
+    const wrapper=this.el('div','quick-action-wrapper'),row=this.el('div','quick-row'),run=this.el('button','quick'),feedback=this.el('div','quick-feedback');feedback.setAttribute('role','status');run.type='button';
     run.append(this.icon(action.icon || 'mdi:flash-outline'),this.el('span','',action.name));run.title=action.steps.length+' comandi';
     run.addEventListener('click',async()=>{
       if(run.disabled)return;
       if(action.confirm && !confirm('Eseguire '+action.name+'?'))return;
-      run.disabled=true;row.classList.add('is-running');this.error.textContent='';
+      run.disabled=true;row.classList.add('is-running');feedback.textContent='Esecuzione…';feedback.dataset.error='false';
       let completed=0;
       try{
         for(const step of action.steps){
           const entity=this._hass.states[step.entity];
-          if(!entity||['unknown','unavailable'].includes(entity.state))throw Error('Entità non disponibile: '+step.entity);
           const domain=step.entity.split('.')[0],data={entity_id:step.entity};let service=step.action;
+          if(!entity||entity.state==='unavailable'||(entity.state==='unknown'&&domain!=='scene'))throw Error('Entità non disponibile: '+step.entity);
           if(service==='brightness'){service='turn_on';data.brightness_pct=step.value;}
           if(service==='position'){service='set_cover_position';data.position=step.value;}
           if(service==='temperature'){service='set_temperature';if(step.value<(entity.attributes.min_temp??-100)||step.value>(entity.attributes.max_temp??150))throw Error('Temperatura fuori dai limiti');data.temperature=step.value;}
           if(domain==='automation')data.skip_condition=false;
           await this._hass.callService(domain,service,data);completed++;
         }
-      }catch(e){this.error.textContent=completed+'/'+action.steps.length+' comandi eseguiti. '+(e.message || String(e));}
+        feedback.textContent=completed+' comandi inviati';
+      }catch(e){feedback.dataset.error='true';feedback.textContent=completed+'/'+action.steps.length+' comandi inviati. '+(e.message || String(e));}
       finally{run.disabled=false;row.classList.remove('is-running');}
     });
     row.append(run);
     if(this._hass.user?.is_admin)row.append(this.smallAction('Modifica','mdi:pencil-outline',()=>this.editQuickAction(action)));
-    return row;
+    wrapper.append(row,feedback);return wrapper;
   }
   editQuickAction(old){
     if(!this._hass.user?.is_admin)return;

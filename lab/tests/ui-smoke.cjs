@@ -15,4 +15,10 @@ assert.equal(o.activeDetails({details:['light.one','light.two']}).active.length,
 assert.ok(o.scheduleActions('light.one').some(([a])=>a==='brightness'));
 assert.equal(o.nativeType('custom:hki-lab-card'),false);
 assert.equal(o.historyPoints([{state:'unknown'},{state:'2',last_changed:'2026-12-07T12:00:00Z'}]).length,1);
+assert.ok(o.quickServices('script.demo').some(([a])=>a==='turn_on'));
+assert.equal(o.quickServices('lock.demo').length,0);
+o._hass.states['sensor.temp']={state:'unavailable',attributes:{friendly_name:'Temperatura cucina'}};
+assert.equal(o.searchDevices('cucina','sensor','offline').length,1);
+assert.equal(o.searchDevices('','light').length,2);
+assert.equal(o.searchDevices('missing').length,0);
 console.log('HKI frontend smoke tests passed.');
