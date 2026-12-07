@@ -53,8 +53,23 @@ input_number:
     unit_of_measurement: "°C"
     icon: mdi:thermometer
 
+group:
+  hki_lab_room:
+    name: Stanza demo
+    entities:
+      - input_boolean.lab_living_room
+      - input_boolean.lab_plug
+      - input_boolean.lab_climate
+
 template:
   - sensor:
+      - name: HKI Lab Power
+        unique_id: hki_lab_power
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        state: >-
+          {{ 20 + 45 * (expand('input_boolean.lab_living_room', 'input_boolean.lab_kitchen', 'input_boolean.lab_bedroom') | selectattr('state','eq','on') | list | count) + (120 if is_state('input_boolean.lab_plug','on') else 0) + (650 if is_state('input_boolean.lab_climate','on') else 0) }}
       - name: Lab lights on
         unique_id: hki_lab_lights_on
         state: >-
@@ -126,7 +141,7 @@ automation:
 lovelace:
   resource_mode: yaml
   resources:
-    - url: /local/hki-lab-card.js?v=15
+    - url: /local/hki-lab-card.js?v=16
       type: module
   dashboards:
     hki-lab:

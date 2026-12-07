@@ -241,6 +241,30 @@ class HkiLabCard extends HTMLElement {
       .demo-banner-copy strong{font-size:14px}
       .demo-banner-copy span{font-size:12px;color:var(--hki-muted);line-height:1.4}
       .demo-missing{grid-column:span 12;padding:12px;border:1px dashed var(--hki-line);border-radius:12px;color:var(--hki-muted);font-size:13px}
+      .nav{display:flex;position:sticky;bottom:10px;z-index:2;max-width:510px;margin:26px auto 0;padding:5px;gap:4px;border:1px solid var(--hki-line);border-radius:18px;background:var(--hki-surface);box-shadow:var(--hki-shadow)}
+      .nav a{display:flex;align-items:center;justify-content:center;flex:1;min-width:0;gap:7px;padding:11px 8px;border-radius:12px;color:var(--hki-muted);text-decoration:none;font-size:12px;font-weight:650}
+      .nav a.active{background:var(--hki-soft);color:var(--hki-accent)}
+      .nav ha-icon{--mdc-icon-size:19px;flex-shrink:0}
+      .nav a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      :host(:fullscreen){overflow:auto;background:var(--primary-background-color);color:var(--primary-text-color)}
+      :host(:fullscreen) .header{position:sticky;top:0;z-index:4}
+      .layout-editor{width:min(960px,calc(100vw - 24px))}
+      .layout-handle{cursor:grab;color:var(--hki-muted);padding:5px;display:grid;place-items:center;touch-action:none}
+      .layout-handle:active{cursor:grabbing}
+      .layout-drop{outline:2px dashed var(--hki-accent);outline-offset:2px}
+      .layout-preview{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:7px;padding:10px;margin-bottom:12px;border:1px solid var(--hki-line);border-radius:12px;background:var(--hki-soft)}
+      .layout-preview-cell{grid-column:span 12;min-width:0;padding:10px;background:var(--hki-surface);border:1px solid var(--hki-line);border-radius:9px;font-size:11px;overflow-wrap:anywhere;display:grid;gap:5px}
+      .layout-preview-cell[data-width="half"]{grid-column:span 6}.layout-preview-cell[data-width="third"]{grid-column:span 4}.layout-preview-cell[data-width="two-thirds"]{grid-column:span 8}
+      .layout-preview-cell small{color:var(--hki-muted)}
+      .extra-meta{font-size:13px;color:var(--hki-muted);overflow-wrap:anywhere}
+      .extra-meta strong{color:var(--primary-text-color)}
+      .extra-list{display:grid;gap:7px;max-height:230px;overflow:auto}
+      .extra-list-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px;border-radius:10px;background:var(--hki-soft);font-size:12px;overflow-wrap:anywhere}
+      .extra-list-row span:last-child{color:var(--hki-muted);text-align:right}
+      .extra-chart{width:100%;height:auto;min-height:84px;display:block;color:var(--hki-accent)}
+      .room-image{width:100%;height:100px;object-fit:cover;border-radius:11px}
+      .extra-note{font-size:12px;color:var(--hki-muted)}
+      .catalog-search{margin-top:12px;width:100%;padding:10px;border:1px solid var(--hki-line);border-radius:10px;background:var(--hki-soft);color:var(--primary-text-color);font:inherit}
       @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
     `;
     const shell=this.el('main','shell');
@@ -315,7 +339,11 @@ class HkiLabCard extends HTMLElement {
       ['climate','Climatizzazione avanzata','mdi:air-conditioner',byCapability('climate',a=>[1,2,8,16,32].filter(f=>this.advancedFeature(a,f)).length,2)],
       ['cover','Tapparelle e tende','mdi:blinds',byCapability('cover',a=>(this.advancedFeature(a,4)?4:0)+(this.advancedFeature(a,128)?2:0)+(this.advancedFeature(a,8)?1:0),2)],
       ['light','Illuminazione avanzata','mdi:lightbulb-on-outline',byCapability('light',a=>{const c=this.lightCaps(a);return (c.rgb?8:0)+(c.kelvin?4:0)+(c.brightness?2:0)+(a.effect_list?.length?1:0);},3)],
-      ['camera','Telecamere','mdi:cctv',byCapability('camera',a=>a.entity_picture?1:0,2)]
+      ['camera','Telecamere','mdi:cctv',byCapability('camera',a=>a.entity_picture?1:0,2)],
+      ['media_player','Media Player','mdi:music',byCapability('media_player',a=>Number(a.supported_features||0)?1:0,2)],
+      ['vacuum','Robot aspirapolvere','mdi:robot-vacuum',byCapability('vacuum',a=>Number(a.supported_features||0)?1:0,1)],
+      ['alarm_control_panel','Sicurezza avanzata','mdi:shield-home-outline',this.demoCandidates('alarm_control_panel').slice(0,1)],
+      ['calendar','Calendario','mdi:calendar-month-outline',this.demoCandidates('calendar').slice(0,1)]
     ];
     // Place advanced controls first, without changing Home or Menu defaults.
     const advanced=selection.filter(x=>x[3].length).map(([type,title,icon,states])=>({type,title,icon,width:'full',items:states.map(e=>({entity:e.entity_id}))}));
@@ -330,11 +358,14 @@ class HkiLabCard extends HTMLElement {
     const localPeople=Object.values(this._hass?.states || {}).filter(e=>e.entity_id.startsWith('person.'));
     const persons=(people.length?people:localPeople).slice(0,3);
     if(persons.length)defaults.push({type:'presence',title:'Presenza',icon:'mdi:account-group-outline',width:'half',items:persons.map(e=>({entity:e.entity_id}))});
+    if(this._hass?.states['sensor.hki_lab_power'])defaults.push({type:'energy',title:'Energia demo',icon:'mdi:chart-line',width:'half',items:[{entity:'sensor.hki_lab_power'}]});
+    if(this._hass?.states['group.hki_lab_room'])defaults.push({type:'room',title:'Stanze',icon:'mdi:floor-plan',width:'half',items:[{entity:'group.hki_lab_room'}]});
+    defaults.push({type:'appliance',title:'Elettrodomestici demo',icon:'mdi:washing-machine',width:'half',items:[{entity:'input_boolean.lab_plug',name:'Presa elettrodomestico demo'}]});
     return [...advanced,...defaults];
   }
   renderSections(){
     if(!this._sectionsRoot)return;
-    this.tiles=[];this._infoTiles=[];this._specialTiles=[];this._advancedTiles=[];this._quickList=null;this._addQuick=null;
+    this.tiles=[];this._infoTiles=[];this._specialTiles=[];this._advancedTiles=[];this._extraTiles=[];this._quickList=null;this._addQuick=null;
     const sections=this.el('div','sections-layout');
     const definitions=this._savedSections ?? this.defaultSections();
     const isDemo=this.layoutKey()==='demo';
@@ -371,6 +402,10 @@ class HkiLabCard extends HTMLElement {
           tile.addEventListener('click',()=>this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:entry.entity},bubbles:true,composed:true})));
           grid.append(tile);this._infoTiles.push({entry,tile,value,sub,glyph,label});
         }
+        panel.append(grid);
+      }else if(['media_player','vacuum','alarm_control_panel','energy','calendar','room','appliance'].includes(section.type)){
+        const grid=this.el('div','advanced-grid');
+        for(const entry of (section.items || []))if(this.accepts(section.type,entry.entity))this.buildExtra(grid,section.type,entry);
         panel.append(grid);
       }else if(['climate','cover','light','camera'].includes(section.type)){
         const grid=this.el('div','advanced-grid');
@@ -414,10 +449,132 @@ class HkiLabCard extends HTMLElement {
   accepts(kind,id){
     if(typeof id!=='string')return false;
     if(kind==='entities')return /^(input_boolean\.lab_|light\.|switch\.)/.test(id);
-    if(['climate','cover','light','camera'].includes(kind))return id.startsWith(kind+'.');
+    if(['climate','cover','light','camera','media_player','vacuum','alarm_control_panel','calendar'].includes(kind))return id.startsWith(kind+'.');
+    if(kind==='energy')return id.startsWith('sensor.');
+    if(kind==='room')return id.startsWith('group.');
+    if(kind==='appliance')return /^(sensor|binary_sensor|switch|select|number|input_boolean)\./.test(id);
     if(kind==='slider')return id.startsWith('input_number.');
     if(kind==='presence')return id.startsWith('person.');
     return kind==='info' && /^(sensor|binary_sensor|weather|input_number|person|input_boolean)\./.test(id);
+  }
+  extraSvg(tag,attrs={}){
+    const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v));return node;
+  }
+  buildExtra(grid,kind,entry){
+    const card=this.el('section','advanced-card'),head=this.el('div','advanced-head'),symbol=this.el('div','advanced-symbol');
+    const def=this.catalog().find(x=>x.type===kind);
+    symbol.append(this.icon(entry.icon || def?.icon || 'mdi:information-outline'));
+    const labels=this.el('div','advanced-labels'),name=this.el('div','advanced-name',this.cardName(entry)),status=this.el('div','advanced-state','—');labels.append(name,status);
+    const more=this.smallAction('Dettagli','mdi:dots-horizontal',()=>this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:entry.entity},bubbles:true,composed:true})));
+    head.append(symbol,labels,more);
+    const body=this.el('div','advanced-body'),error=this.el('div','advanced-error');error.setAttribute('role','status');
+    card.append(head,body,error);grid.append(card);
+    const t={kind,entry,card,body,name,status,error,more,busy:false,lastFetch:0};
+    this._extraTiles.push(t);
+    const command=(label,icon,service,flag)=>({...this.advancedCommand(t,label,icon,()=>this.extraSend(t,service)),flag,service});
+    const buttons=specs=>{const row=this.el('div','advanced-buttons');t.commands=specs.map(x=>command(...x));row.append(...t.commands.map(x=>x.btn));body.append(row);};
+    t.value=this.el('div','advanced-value','—');t.meta=this.el('div','extra-meta');
+    if(kind==='media_player'){
+      body.append(t.meta);
+      buttons([['Precedente','mdi:skip-previous','media_previous_track',16],['Riproduci','mdi:play','media_play',16384],['Pausa','mdi:pause','media_pause',1],['Successivo','mdi:skip-next','media_next_track',32],['Accendi','mdi:power','turn_on',128],['Spegni','mdi:power-off','turn_off',256]]);
+      t.volume=this.advancedRange(t,'Volume','volume_set','volume_level','%',v=>v/100);
+      t.source=this.advancedSelect(t,'Sorgente','select_source','source');
+      t.mute=this.advancedCommand(t,'Muto','mdi:volume-off',()=>this.extraSend(t,'volume_mute',{is_volume_muted:!this._hass.states[entry.entity]?.attributes?.is_volume_muted}));body.append(t.mute.btn);
+    }else if(kind==='vacuum'){
+      body.append(t.value,t.meta);
+      buttons([['Avvia','mdi:play','start',8192],['Pausa','mdi:pause','pause',4],['Stop','mdi:stop','stop',8],['Base','mdi:home-map-marker','return_to_base',16],['Trova','mdi:map-marker','locate',512]]);
+      t.fan=this.advancedSelect(t,'Potenza','set_fan_speed','fan_speed');
+    }else if(kind==='alarm_control_panel'){
+      body.append(t.value,t.meta,this.smallAction('Apri tastierino e modalità','mdi:dialpad',()=>this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:entry.entity},bubbles:true,composed:true}))));
+    }else if(kind==='energy'||kind==='calendar'){
+      body.append(t.value,t.meta);
+      t.results=this.el('div',kind==='calendar'?'extra-list':'extra-chart-wrap');
+      t.results.append(this.el('div','extra-note','Caricamento…'));body.append(t.results);
+      body.append(this.smallAction('Aggiorna','mdi:refresh',()=>this.fetchExtra(t,true)));
+    }else{
+      if(kind==='room'&&typeof entry.picture==='string'&&/^\/local\/[a-zA-Z0-9_./ -]+$/.test(entry.picture)&&!entry.picture.includes('..')){
+        const img=this.el('img','room-image');img.alt='';img.src=entry.picture;img.addEventListener('error',()=>img.remove(),{once:true});body.append(img);
+      }
+      body.append(t.value,t.meta);t.results=this.el('div','extra-list');body.append(t.results);
+    }
+  }
+  async extraSend(t,service,data={}){
+    if(t.busy || !this.advancedAvailable(this._hass?.states[t.entry.entity]))return;
+    t.busy=true;t.error.textContent='';this.refreshExtra();
+    try{await this._hass.callService(t.kind,service,{...data,entity_id:t.entry.entity});}
+    catch(e){t.error.textContent=e.message || String(e);}
+    finally{t.busy=false;this.refreshExtra();}
+  }
+  historyPoints(history){
+    return (Array.isArray(history)?history:[]).filter(x=>x && x.state!=='' && x.state!==null && x.state!==undefined && Number.isFinite(Number(x.state))).map(x=>({time:Date.parse(x.last_changed || x.last_updated),value:Number(x.state)})).filter(x=>Number.isFinite(x.time)).sort((a,b)=>a.time-b.time);
+  }
+  async fetchExtra(t,force=false){
+    if(t.fetching||(!force&&t.lastFetch&&Date.now()-t.lastFetch<300000))return;
+    if(!this.advancedAvailable(this._hass?.states[t.entry.entity]))return;
+    t.fetching=true;t.lastFetch=Date.now();t.error.textContent='';
+    try{
+      const now=new Date(),start=new Date(now.getTime()-(t.kind==='energy'?86400000:0)),end=new Date(now.getTime()+(t.kind==='calendar'?7*86400000:0));
+      const id=encodeURIComponent(t.entry.entity);
+      if(t.kind==='energy'){
+        const data=await this._hass.callApi('GET','history/period/'+encodeURIComponent(start.toISOString())+'?filter_entity_id='+id+'&end_time='+encodeURIComponent(end.toISOString())+'&no_attributes');
+        const points=this.historyPoints(data?.[0]);t.results.replaceChildren();
+        if(!points.length){t.results.append(this.el('div','extra-note','Nessuno storico numerico disponibile.'));return;}
+        const min=Math.min(...points.map(x=>x.value)),max=Math.max(...points.map(x=>x.value)),span=max-min||1;
+        const svg=this.extraSvg('svg',{viewBox:'0 0 300 94',class:'extra-chart',role:'img','aria-label':'Andamento nelle ultime 24 ore'});
+        const sampled=points.filter((_,i)=>i===0||i===points.length-1||i%Math.max(1,Math.ceil(points.length/600))===0);
+        const xy=sampled.map(x=>[Math.max(6,Math.min(294,6+(x.time-start.getTime())/86400000*288)),82-(x.value-min)/span*68]);
+        if(xy.length===1){svg.append(this.extraSvg('circle',{cx:xy[0][0],cy:xy[0][1],r:3,fill:'currentColor'}));}
+        else svg.append(this.extraSvg('polyline',{points:xy.map(x=>x.join(',')).join(' '),fill:'none',stroke:'currentColor','stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round'}));
+        t.results.append(svg,this.el('div','extra-note','Ultime 24 h · min '+min.toLocaleString('it-IT')+' · max '+max.toLocaleString('it-IT')));
+      }else{
+        const data=await this._hass.callApi('GET','calendars/'+id+'?start='+encodeURIComponent(start.toISOString())+'&end='+encodeURIComponent(end.toISOString()));
+        const events=Array.isArray(data)?data:[];t.results.replaceChildren();
+        for(const event of events.slice(0,30)){
+          const date=event.start?.dateTime || event.start?.date || '';
+          const label=date.length===10?new Date(date+'T12:00:00').toLocaleDateString('it-IT'):Number.isFinite(Date.parse(date))?new Date(date).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'}):'';
+          const row=this.el('div','extra-list-row');row.append(this.el('span','',event.summary || 'Evento'),this.el('span','',label));t.results.append(row);
+        }
+        if(!events.length)t.results.append(this.el('div','extra-note','Nessun evento nei prossimi 7 giorni.'));
+        t.meta.textContent=events.length+' eventi nei prossimi 7 giorni';
+      }
+    }catch(e){t.results.replaceChildren(this.el('div','extra-note','Dati non disponibili.'));t.error.textContent=e.message || String(e);}
+    finally{t.fetching=false;}
+  }
+  refreshExtra(){
+    for(const t of this._extraTiles || []){
+      const e=this._hass.states[t.entry.entity],a=e?.attributes || {},available=this.advancedAvailable(e),enabled=available&&!t.busy;
+      t.name.textContent=this.cardName(t.entry);t.more.disabled=!e;
+      t.status.textContent=available?this.advancedLabel(e.state):'Non disponibile';
+      t.card.dataset.active=String(available&&!['off','idle','docked','disarmed','closed'].includes(e.state));
+      if(t.kind==='media_player'||t.kind==='vacuum'){
+        for(const cmd of t.commands){const supported=this.advancedFeature(a,cmd.flag);cmd.btn.hidden=!supported;cmd.btn.disabled=!enabled||!supported;}
+        if(t.kind==='media_player'){
+          t.meta.textContent=[a.media_title,a.media_artist,a.media_album_name].filter(Boolean).join(' · ') || 'Nessun contenuto indicato';
+          this.updateAdvancedRange(t.volume,enabled,this.advancedFeature(a,4),0,100,1,this.advancedNumber(a.volume_level)===null?null:Math.round(a.volume_level*100));
+          this.updateAdvancedSelect(t.source,enabled,this.advancedFeature(a,2048)?a.source_list:[],a.source);
+          t.mute.btn.hidden=!this.advancedFeature(a,8);t.mute.btn.disabled=!enabled;t.mute.btn.setAttribute('aria-pressed',String(!!a.is_volume_muted));t.mute.text.textContent=a.is_volume_muted?'Riattiva audio':'Muto';
+        }else{
+          t.value.textContent=this.advancedNumber(a.battery_level)===null?'—':a.battery_level+'%';
+          t.meta.textContent='Batteria · '+(a.status || ({cleaning:'In pulizia',docked:'Alla base',returning:'Rientro alla base',paused:'In pausa'})[e?.state] || this.advancedLabel(e?.state) || '—');
+          this.updateAdvancedSelect(t.fan,enabled,this.advancedFeature(a,32)?a.fan_speed_list:[],a.fan_speed);
+        }
+      }else if(t.kind==='alarm_control_panel'){
+        const state=this.securityState(e?.state);t.value.textContent=state.label;t.meta.textContent='Gestione modalità e codice tramite Home Assistant.';
+      }else if(t.kind==='energy'||t.kind==='calendar'){
+        t.value.textContent=t.kind==='energy'?(available?e.state+(a.unit_of_measurement?' '+a.unit_of_measurement:''):'—'):'Agenda';
+        if(t.kind==='energy')t.meta.textContent='Storico del sensore · 24 ore';
+        if(!available&&!t.fetching)t.results.replaceChildren(this.el('div','extra-note','Entità non disponibile.'));
+        if(available&&!t.lastFetch)this.fetchExtra(t);
+      }else{
+        t.value.textContent=available?this.advancedLabel(e.state)+(a.unit_of_measurement?' '+a.unit_of_measurement:''):'—';
+        const members=t.kind==='room'?(Array.isArray(a.entity_id)?a.entity_id:[]):[];
+        const rows=t.kind==='room'?members.map(id=>[this._hass.states[id]?.attributes?.friendly_name || id,this.advancedLabel(this._hass.states[id]?.state || 'Non disponibile')]):Object.entries(a).filter(([k,val])=>!['friendly_name','icon','entity_picture','supported_features','device_class','unit_of_measurement'].includes(k)&&['string','number','boolean'].includes(typeof val)).slice(0,8).map(([k,val])=>[k.replaceAll('_',' '),String(val)]);
+        t.meta.textContent=t.kind==='room'?members.length+' dispositivi associati':'Dati disponibili del dispositivo';
+        const key=JSON.stringify(rows);
+        if(t.rowsKey!==key){t.rowsKey=key;t.results.replaceChildren();for(const [label,val] of rows){const row=this.el('div','extra-list-row');row.append(this.el('span','',label),this.el('span','',val));t.results.append(row);}}
+      }
+    }
   }
   connectedCallback(){
     if(!this._cameraTimer)this._cameraTimer=setInterval(()=>{
@@ -460,7 +617,7 @@ class HkiLabCard extends HTMLElement {
     input.addEventListener('pointerdown',()=>{control.dragging=true;});
     for(const ev of ['pointerup','pointercancel','blur'])input.addEventListener(ev,()=>{control.dragging=false;});
     input.addEventListener('input',()=>{value.textContent=input.value+unit;});
-    input.addEventListener('change',()=>{control.dragging=false;this.advancedSend(t,service,{[field]:convert(Number(input.value))});});
+    input.addEventListener('change',()=>{control.dragging=false;(['media_player','vacuum'].includes(t.kind)?this.extraSend(t,service,{[field]:convert(Number(input.value))}):this.advancedSend(t,service,{[field]:convert(Number(input.value))}));});
     wrap.append(head,input);t.body.append(wrap);return control;
   }
   updateAdvancedRange(c,enabled,visible,min,max,step,value){
@@ -478,7 +635,7 @@ class HkiLabCard extends HTMLElement {
   advancedSelect(t,label,service,field){
     const wrap=this.el('label','advanced-control'),input=this.el('select');input.disabled=true;
     wrap.append(this.el('span','advanced-control-label',label),input);
-    input.addEventListener('change',()=>{if(input.value)this.advancedSend(t,service,{[field]:input.value});});
+    input.addEventListener('change',()=>{if(input.value)(['media_player','vacuum'].includes(t.kind)?this.extraSend(t,service,{[field]:input.value}):this.advancedSend(t,service,{[field]:input.value}));});
     t.body.append(wrap);return {wrap,input,key:null};
   }
   updateAdvancedSelect(c,enabled,options,value){
@@ -774,6 +931,13 @@ class HkiLabCard extends HTMLElement {
       {type:'cover',name:'Tapparelle',icon:'mdi:blinds',description:'Apertura, chiusura, stop e posizione'},
       {type:'light',name:'Luci avanzate',icon:'mdi:lightbulb-on-outline',description:'Luminosità, RGB e temperatura colore'},
       {type:'camera',name:'Telecamere',icon:'mdi:cctv',description:'Anteprima periodica e apertura del video'},
+      {type:'media_player',name:'Media Player',icon:'mdi:music',description:'Riproduzione, volume e sorgente'},
+      {type:'vacuum',name:'Robot aspirapolvere',icon:'mdi:robot-vacuum',description:'Pulizia, pausa, base e ventola'},
+      {type:'alarm_control_panel',name:'Sicurezza avanzata',icon:'mdi:shield-home-outline',description:'Stato e tastierino nativo'},
+      {type:'energy',name:'Energia e grafici',icon:'mdi:chart-line',description:'Valore attuale e storico 24 ore'},
+      {type:'calendar',name:'Calendario',icon:'mdi:calendar-month-outline',description:'Eventi nei prossimi 7 giorni'},
+      {type:'room',name:'Stanze',icon:'mdi:floor-plan',description:'Gruppi di dispositivi e foto locale'},
+      {type:'appliance',name:'Elettrodomestici',icon:'mdi:washing-machine',description:'Stato, attributi e dettagli nativi'},
       {type:'quick',name:'Azioni rapide',icon:'mdi:flash-outline',description:'Comandi personalizzabili'}
     ];
   }
@@ -798,6 +962,23 @@ class HkiLabCard extends HTMLElement {
     for(const [id,label] of items){const opt=this.el('option','',label);opt.value=id;select.append(opt);}
     select.value=selected || '';return select;
   }
+  dragHandle(arr,index,node,changed,scope){
+    const handle=this.el('span','layout-handle');handle.draggable=true;handle.title='Trascina per riordinare';handle.append(this.icon('mdi:drag'));
+    handle.addEventListener('dragstart',e=>{this._layoutDrag={arr,index,scope};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','hki-layout');});
+    handle.addEventListener('dragend',()=>{this._layoutDrag=null;node.classList.remove('layout-drop');});
+    node.addEventListener('dragover',e=>{if(this._layoutDrag?.arr!==arr || this._layoutDrag.scope!==scope)return;e.preventDefault();e.stopPropagation();node.classList.add('layout-drop');});
+    node.addEventListener('dragleave',()=>node.classList.remove('layout-drop'));
+    node.addEventListener('drop',e=>{node.classList.remove('layout-drop');if(this._layoutDrag?.arr!==arr||this._layoutDrag.scope!==scope)return;e.preventDefault();e.stopPropagation();const from=this._layoutDrag.index;this._layoutDrag=null;if(from!==index){const [item]=arr.splice(from,1);arr.splice(index,0,item);changed();}});
+    return handle;
+  }
+  renderLayoutPreview(root,draft){
+    root.replaceChildren();
+    for(const section of draft.filter(s=>!s.hidden)){
+      const cell=this.el('div','layout-preview-cell');cell.dataset.width=section.width || 'full';
+      cell.append(this.el('strong','',section.title || 'Sezione'),this.el('small','',section.type==='quick'?'Azioni rapide':this.sectionCards(section).map(c=>this.cardName(c)).join(' · ') || 'Vuota'));root.append(cell);
+    }
+    if(!root.children.length)root.append(this.el('small','','Nessuna sezione visibile'));
+  }
   async openLayoutEditor(){
     if(!this._hass?.user?.is_admin || this._layoutDialog?.open)return;
     this.closeHeaderPanel();
@@ -806,15 +987,15 @@ class HkiLabCard extends HTMLElement {
     const dlg=this.dialog('layout-editor','Personalizza '+({home:'Home',menu:'Menu',demo:'Demo'}[this.layoutKey()] || 'dashboard'));this._layoutDialog=dlg;
     let draft=JSON.parse(JSON.stringify(this._savedSections ?? this.defaultSections()));
     const revision=this._layoutRevision;
-    const toolbar=this.el('div','layout-toolbar'),list=this.el('div','layout-list'),error=this.el('div','editor-error');
+    const toolbar=this.el('div','layout-toolbar'),list=this.el('div','layout-list'),error=this.el('div','editor-error'),preview=this.el('div','layout-preview');
     error.setAttribute('role','alert');error.textContent=this._layoutError || '';
     const footer=this.el('div','editor-footer'),save=this.el('button','save','Salva dashboard');save.type='button';save.disabled=!!this._layoutError;
     const reorder=(arr,i,d)=>{[arr[i],arr[i+d]]=[arr[i+d],arr[i]];render();};
     const render=()=>{
-      list.replaceChildren();
+      list.replaceChildren();this.renderLayoutPreview(preview,draft);
       draft.forEach((section,i)=>{
         const kind=this.catalog().find(x=>x.type===section.type),row=this.el('div','layout-section'),head=this.el('div','layout-heading');
-        head.append(this.icon(section.icon || kind?.icon || 'mdi:view-dashboard'),this.el('strong','',section.title || kind?.name || 'Sezione'));
+        head.append(this.dragHandle(draft,i,row,render,'section'),this.icon(section.icon || kind?.icon || 'mdi:view-dashboard'),this.el('strong','',section.title || kind?.name || 'Sezione'));
         const buttons=this.el('div','layout-controls');
         const up=this.mini('Sposta su','mdi:chevron-up',()=>reorder(draft,i,-1));up.disabled=i===0;
         const down=this.mini('Sposta giù','mdi:chevron-down',()=>reorder(draft,i,1));down.disabled=i===draft.length-1;
@@ -824,7 +1005,7 @@ class HkiLabCard extends HTMLElement {
         row.append(this.el('div','layout-description',(kind?.name || section.type)+' · '+({full:'Intera',half:'Metà',third:'Un terzo','two-thirds':'Due terzi'}[section.width || 'full'])+(section.hidden?' · Nascosta':'')+(section.type==='quick'?'':' · '+cards.length+' card')));
         const cardList=this.el('div','layout-card-list');
         cards.forEach((card,ci)=>{
-          const item=this.el('div','layout-card-row');item.append(this.icon((typeof card==='object' && card.icon)||'mdi:card-outline'),this.el('span','',this.cardName(card)));
+          const item=this.el('div','layout-card-row');item.append(this.dragHandle(cards,ci,item,render,'card'),this.icon((typeof card==='object' && card.icon)||'mdi:card-outline'),this.el('span','',this.cardName(card)));
           const controls=this.el('div','layout-controls');
           const a=this.mini('Sposta card su','mdi:chevron-up',()=>reorder(cards,ci,-1));a.disabled=ci===0;
           const b=this.mini('Sposta card giù','mdi:chevron-down',()=>reorder(cards,ci,1));b.disabled=ci===cards.length-1;
@@ -846,17 +1027,19 @@ class HkiLabCard extends HTMLElement {
       }catch(e){error.textContent=e.message || String(e);save.disabled=false;}
     });
     footer.append(this.smallAction('Annulla','mdi:close',()=>dlg.close()),save);
-    dlg.append(this.el('p','hero-sub','Organizza le sezioni, scegli le card e salva le modifiche.'),toolbar,list,error,footer);
+    dlg.append(this.el('p','hero-sub','Organizza le sezioni, scegli le card e salva le modifiche.'),toolbar,this.el('p','extra-note','Anteprima disposizione'),preview,list,error,footer);
     dlg.addEventListener('close',()=>{this._layoutDialog=null;this._profileBtn.focus();},{once:true});render();dlg.showModal();
   }
   openCatalog(draft,changed){
-    const dlg=this.dialog('layout-subeditor','Catalogo sezioni'),grid=this.el('div','catalog');
+    const dlg=this.dialog('layout-subeditor','Catalogo sezioni'),grid=this.el('div','catalog'),search=this.el('input','catalog-search');search.type='search';search.placeholder='Cerca una card…';search.setAttribute('aria-label','Cerca una card');
     for(const type of this.catalog()){
       const btn=this.el('button','catalog-card');btn.type='button';btn.disabled=type.type==='quick'&&draft.some(s=>s.type==='quick');
+      btn.dataset.search=(type.name+' '+type.description).toLocaleLowerCase('it');
       btn.append(this.icon(type.icon),this.el('strong','',type.name),this.el('small','',type.description));
       btn.addEventListener('click',()=>{const section={type:type.type,title:type.name,icon:type.icon,width:'half'};if(type.type==='entities')Object.assign(section,{entities:[],columns:3});else if(type.type!=='quick')section.items=[];draft.push(section);dlg.close();changed();});grid.append(btn);
     }
-    dlg.append(grid);dlg.showModal();
+    search.addEventListener('input',()=>{const q=search.value.toLocaleLowerCase('it').trim();for(const btn of grid.children)btn.hidden=!btn.dataset.search.includes(q);});
+    dlg.append(search,grid);dlg.showModal();
   }
   editSection(section,changed){
     const dlg=this.dialog('layout-subeditor','Modifica sezione'),form=this.el('form');
@@ -878,10 +1061,11 @@ class HkiLabCard extends HTMLElement {
     const entity=this.selectOptions([['','Seleziona entità'],...ids.map(id=>[id,this.cardName(id)+' · '+id])],oldId);entity.required=true;this.field(form,'Entità',entity);
     const name=this.el('input');name.maxLength=80;name.value=base.name || '';name.placeholder='Automatico';this.field(form,'Nome personalizzato',name);
     const icon=this.el('input');icon.maxLength=80;icon.value=base.icon || '';icon.placeholder='mdi:lightbulb';this.field(form,'Icona MDI',icon);
+    const picture=this.el('input');picture.value=base.picture || '';picture.placeholder='/local/stanza.jpg';picture.maxLength=160;if(section.type==='room')this.field(form,'Foto locale facoltativa',picture);
     const tone=this.selectOptions([['','Tema'],['light','Luci'],['comfort','Comfort'],['security','Sicurezza'],['opening','Aperture']],base.tone);if(section.type==='entities')this.field(form,'Colore stato attivo',tone);
     if(!ids.length)form.append(this.el('p','empty-note','Nessuna entità compatibile. Creane una in Home Assistant.'));
     const save=this.el('button','save','Applica');save.type='submit';save.disabled=!ids.length;form.append(save);
-    form.addEventListener('submit',e=>{e.preventDefault();if(!this.accepts(section.type,entity.value))return;const item={...(entity.value===oldId?base:{}),entity:entity.value};if(name.value.trim())item.name=name.value.trim();else delete item.name;if(icon.value.trim())item.icon=icon.value.trim();else delete item.icon;if(section.type==='entities'){if(tone.value)item.tone=tone.value;else delete item.tone;}if(index<0)cards.push(item);else cards[index]=item;dlg.close();changed();});
+    form.addEventListener('submit',e=>{e.preventDefault();if(!this.accepts(section.type,entity.value))return;const item={...(entity.value===oldId?base:{}),entity:entity.value};if(name.value.trim())item.name=name.value.trim();else delete item.name;if(icon.value.trim())item.icon=icon.value.trim();else delete item.icon;if(section.type==='entities'){if(tone.value)item.tone=tone.value;else delete item.tone;}if(section.type==='room'){const path=picture.value.trim();if(path){if(!/^\/local\/[a-zA-Z0-9_./ -]+$/.test(path)||path.includes('..')){picture.setCustomValidity('Usa un percorso /local/ valido');picture.reportValidity();picture.setCustomValidity('');return;}item.picture=path;}else delete item.picture;}if(index<0)cards.push(item);else cards[index]=item;dlg.close();changed();});
     dlg.append(form);dlg.showModal();
   }
   smallAction(label,glyph,callback){
@@ -1157,6 +1341,9 @@ class HkiLabCard extends HTMLElement {
         demo.append(this.icon('mdi:flask-outline'),this.el('span','','Esempi e test'),this.icon('mdi:chevron-right'));
         demo.addEventListener('click',()=>{location.href='/hki-lab/demo';});this._headerPanel.append(demo);
       }
+      const kiosk=this.el('button','profile-item');kiosk.type='button';kiosk.disabled=!this.requestFullscreen || !document.fullscreenEnabled;
+      kiosk.append(this.icon('mdi:fullscreen'),this.el('span','',document.fullscreenElement===this?'Esci da schermo intero':'Modalità schermo intero'),this.icon('mdi:chevron-right'));
+      kiosk.addEventListener('click',async()=>{this.closeHeaderPanel();try{if(document.fullscreenElement===this)await document.exitFullscreen();else await this.requestFullscreen();}catch(e){this.error.textContent=e.message || String(e);}});this._headerPanel.append(kiosk);
       const edit=this.el('button','profile-item');edit.type='button';edit.disabled=!this._hass.user?.is_admin;
       edit.append(this.icon('mdi:view-dashboard-edit-outline'),this.el('span','','Personalizza dashboard'),this.icon('mdi:chevron-right'));
       edit.addEventListener('click',()=>this.openLayoutEditor());this._headerPanel.append(edit);
@@ -1230,6 +1417,7 @@ class HkiLabCard extends HTMLElement {
     this.refreshInfo();
     this.refreshSpecial();
     this.refreshAdvanced();
+    this.refreshExtra();
     this.refreshWidgets();
     for(const t of this.tiles) {
       const entity=h.states[t.entity.entity];

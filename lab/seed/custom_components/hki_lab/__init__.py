@@ -11,7 +11,7 @@ from homeassistant.helpers.entity_platform import async_get_platforms
 DOMAIN = "hki_lab"
 CONFIG_SCHEMA = vol.Schema({vol.Optional(DOMAIN): vol.Any(None, {})}, extra=vol.ALLOW_EXTRA)
 ENTITY = re.compile(r"^[a-z0-9_]+\.[a-z0-9_]+$")
-TYPES = {"entities", "info", "quick", "slider", "presence", "climate", "cover", "light", "camera"}
+TYPES = {"entities", "info", "quick", "slider", "presence", "climate", "cover", "light", "camera", "media_player", "vacuum", "alarm_control_panel", "energy", "calendar", "room", "appliance"}
 WIDTHS = {"full", "half", "third", "two-thirds"}
 
 
@@ -31,8 +31,14 @@ def clean_card(value, kind):
     domain = entity.split(".")[0]
     if kind == "entities" and not (domain in {"light", "switch"} or entity.startswith("input_boolean.lab_")):
         raise ValueError("Unsupported control entity")
-    if kind in {"climate", "cover", "light", "camera"} and domain != kind:
+    if kind in {"climate", "cover", "light", "camera", "media_player", "vacuum", "alarm_control_panel", "calendar"} and domain != kind:
         raise ValueError("Card requires matching entity domain")
+    if kind == "energy" and domain != "sensor":
+        raise ValueError("Energy card requires sensor")
+    if kind == "room" and domain != "group":
+        raise ValueError("Room card requires group")
+    if kind == "appliance" and domain not in {"sensor", "binary_sensor", "switch", "select", "number", "input_boolean"}:
+        raise ValueError("Unsupported appliance entity")
     if kind == "slider" and domain != "input_number":
         raise ValueError("Slider requires input_number")
     if kind == "presence" and domain != "person":
@@ -45,6 +51,11 @@ def clean_card(value, kind):
     for key in ("name", "icon", "on_label", "off_label", "unit", "description"):
         if key in card:
             result[key] = clean_text(card[key], 160 if key == "description" else 80)
+    if kind == "room" and "picture" in card:
+        picture = clean_text(card["picture"], 160)
+        if not re.fullmatch(r"/local/[a-zA-Z0-9_./ -]+", picture) or ".." in picture:
+            raise ValueError("Invalid local room picture")
+        result["picture"] = picture
     if card.get("tone") in ("light", "comfort", "security", "opening"):
         result["tone"] = card["tone"]
     return result
