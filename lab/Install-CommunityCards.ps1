@@ -8,7 +8,7 @@ try {
     New-Item -ItemType Directory -Force -Path $folder | Out-Null
     $specs = @(
         @{ Name='Mushroom'; Repo='piitaya/lovelace-mushroom'; Version='v5.4.0'; Asset='mushroom.js'; File='mushroom-5.4.0.js' },
-        @{ Name='Bubble'; Repo='Clooos/Bubble-Card'; Version='v3.4.0'; Asset='bubble-card.js'; File='bubble-card.js' },
+        @{ Name='Bubble'; Repo='Clooos/Bubble-Card'; Version='v3.4.3'; Asset='bubble-card.js'; File='bubble-card.js'; Extra=@('bubble-card-it.json','bubble-card.js.LICENSE.txt') },
         @{ Name='ApexCharts'; Repo='RomRider/apexcharts-card'; Version='v2.2.4'; Asset='apexcharts-card.js'; File='apexcharts-card.js' }
     )
     $failed = @()
@@ -28,6 +28,18 @@ try {
                 if ((Get-FileHash -Algorithm SHA256 $temp).Hash.ToLowerInvariant() -ne $asset.digest.Substring(7).ToLowerInvariant()) { throw 'SHA256 mismatch.' }
             }
             Move-Item -Force $temp $target
+            foreach ($name in $spec.Extra) {
+                $extraAsset = $release.assets | Where-Object { $_.name -eq $name } | Select-Object -First 1
+                if (-not $extraAsset) { throw "Official supplementary asset not found: $name" }
+                $extraUrl = "https://github.com/$($spec.Repo)/releases/download/$($spec.Version)/$name"
+                if ($extraAsset.browser_download_url -ne $extraUrl) { throw 'Unexpected supplementary asset URL.' }
+                Invoke-WebRequest -UseBasicParsing -Uri $extraUrl -OutFile $temp
+                if ((Get-Item $temp).Length -ne $extraAsset.size) { throw "Asset size mismatch: $name" }
+                if ($extraAsset.digest -and $extraAsset.digest.StartsWith('sha256:')) {
+                    if ((Get-FileHash -Algorithm SHA256 $temp).Hash.ToLowerInvariant() -ne $extraAsset.digest.Substring(7).ToLowerInvariant()) { throw "SHA256 mismatch: $name" }
+                }
+                Move-Item -Force $temp (Join-Path $folder $name)
+            }
             Write-Host "$($spec.Name) $($spec.Version) installed."
         } catch { $failed += $spec.Name; Write-Warning "$($spec.Name): $_" }
         finally { if (Test-Path $temp) { Remove-Item $temp -Force } }
