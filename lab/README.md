@@ -1,6 +1,6 @@
 # HKI compatibility lab
 
-Independent development scaffold for testing Home Assistant 2026.12.0 with native dashboard cards. The original HKI files are intentionally not loaded or modified. This is a smoke-test baseline, not a migrated HKI release.
+Independent development scaffold for testing Home Assistant 2026.12.0 with an independent custom-card prototype. The original HKI files are intentionally not loaded or modified. This is a graphical prototype, not a migrated HKI release.
 
 ## Windows / Docker Desktop
 
@@ -30,7 +30,7 @@ Stop the lab without deleting its data:
 docker compose -f lab/compose.yaml down
 ```
 
-The runtime directory is ignored by Git. The launcher copies the seed YAML files only when missing, so credentials and onboarding are not replaced. To test changes to tracked seed files, manually copy the specific updated YAML to lab/runtime after backing up local changes, then restart the container.
+The runtime directory is ignored by Git. The launcher copies the seed YAML files only when missing, so credentials and onboarding are not replaced. To update an existing lab, run `git pull` and `powershell -NoProfile -ExecutionPolicy Bypass -File .\\lab\\Update-Lab.ps1` from the repository root. This backs up and replaces the four managed lab files, validates the configuration, and restarts the container. It does not replace .storage or the database. Refresh with Ctrl+F5. The view and entity settings are in lab/seed/hki-user/views.yaml. Test toggles, counter, navigation, responsive layout and native more-info dialogs.
 
 ## Migration plan
 
@@ -39,4 +39,4 @@ The runtime directory is ignored by Git. The launcher copies the seed YAML files
 3. Test original HKI migration locally, retaining original entity IDs and user configuration where possible.
 4. Restore header, navigation, cards and popups incrementally with regression tests.
 
-The inherited project license is CC BY-NC-ND 4.0. Do not publish modified inherited material without permission; keep such experiments local. The lab files are independently written, and do not include original templates, assets or styling.
+The inherited project license is CC BY-NC-ND 4.0. Do not publish modified inherited material without permission; keep such experiments local. The lab files are independently written, and do not include copied original templates, assets or styling.

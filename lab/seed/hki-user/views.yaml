@@ -1,0 +1,37 @@
+- title: Home
+  path: home
+  icon: mdi:home
+  type: panel
+  cards:
+    - type: custom:hki-lab-card
+      title: greeting
+      section: Preferiti
+      counter: sensor.lab_lights_on
+      entities: &lights
+        - entity: input_boolean.lab_living_room
+          name: Soggiorno
+          icon: mdi:sofa-outline
+        - entity: input_boolean.lab_kitchen
+          name: Cucina
+          icon: mdi:countertop-outline
+        - entity: input_boolean.lab_bedroom
+          name: Camera
+          icon: mdi:bed-double-outline
+      navigation: &nav
+        - name: Home
+          icon: mdi:home
+          path: /hki-lab/home
+        - name: Menu
+          icon: mdi:apps
+          path: /hki-lab/menu
+- title: Menu
+  path: menu
+  icon: mdi:apps
+  type: panel
+  cards:
+    - type: custom:hki-lab-card
+      title: Menu
+      section: Stanze
+      counter: sensor.lab_lights_on
+      entities: *lights
+      navigation: *nav

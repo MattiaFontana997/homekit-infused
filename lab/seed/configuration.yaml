@@ -27,6 +27,10 @@ template:
              | selectattr('state', 'eq', 'on') | list | count }}
 
 lovelace:
+  resource_mode: yaml
+  resources:
+    - url: /local/hki-lab-card.js?v=2
+      type: module
   dashboards:
     hki-lab:
       mode: yaml
