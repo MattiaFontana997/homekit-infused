@@ -5,6 +5,7 @@
   cards:
     - type: custom:hki-lab-card
       title: greeting
+      layout_key: home
       section: Preferiti
       sections:
         - title: Azioni rapide
@@ -158,6 +159,7 @@
   cards:
     - type: custom:hki-lab-card
       title: Menu
+      layout_key: menu
       section: Stanze
       sections:
         - title: Stanze

@@ -56,3 +56,7 @@ The `sections` array in `lab/seed/hki-user/views.yaml` defines ordered groups. S
 ## Visual system
 
 Version 11 consolidates the accumulated CSS into a single theme-driven design system, with consistent panel spacing, state-dependent accents, weather icons, localized numeric values and responsive container-based sections. Entity sections no longer reserve unused columns when fewer entities are configured. The optional tile tone is light, comfort, security or opening. The original theme remains the source of colors. All control actions retain their previous demo-only behavior.
+
+## Visual layout editor (v12)
+
+Open the profile menu and select Personalizza dashboard. Home and Menu have separate shared layouts. Admins can add, rename, hide, resize, reorder and remove sections and add, edit, reorder and remove cards. The catalog supports control tiles, read-only sensor/weather cards, input_number sliders, person presence and quick actions. Layouts are validated and saved by the hki_lab custom integration using Home Assistant Store and revision checks. Reload other open tabs to see changes. Existing runtime storage is not replaced. No drag-and-drop or advanced media/camera cards yet. Test save, refresh and container restart.

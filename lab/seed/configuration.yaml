@@ -1,6 +1,8 @@
 # Standalone test configuration. No real device credentials or legacy packages.
 default_config:
 
+hki_lab:
+
 homeassistant:
   name: HKI Lab
   time_zone: Europe/Rome
@@ -121,7 +123,7 @@ automation:
 lovelace:
   resource_mode: yaml
   resources:
-    - url: /local/hki-lab-card.js?v=11
+    - url: /local/hki-lab-card.js?v=12
       type: module
   dashboards:
     hki-lab:

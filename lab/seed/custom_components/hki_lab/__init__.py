@@ -1,0 +1,138 @@
+"""Persistent and validated HKI Lab layouts."""
+import asyncio
+import json
+import re
+import voluptuous as vol
+from homeassistant.components import websocket_api
+from homeassistant.helpers.storage import Store
+
+DOMAIN = "hki_lab"
+CONFIG_SCHEMA = vol.Schema({vol.Optional(DOMAIN): vol.Any(None, {})}, extra=vol.ALLOW_EXTRA)
+ENTITY = re.compile(r"^[a-z0-9_]+\.[a-z0-9_]+$")
+TYPES = {"entities", "info", "quick", "slider", "presence"}
+WIDTHS = {"full", "half", "third", "two-thirds"}
+
+
+def clean_text(value, limit=80):
+    if not isinstance(value, str) or len(value) > limit:
+        raise ValueError("Invalid text field")
+    return value
+
+
+def clean_card(value, kind):
+    card = {"entity": value} if isinstance(value, str) else value
+    if not isinstance(card, dict):
+        raise ValueError("Invalid card")
+    entity = card.get("entity")
+    if not isinstance(entity, str) or len(entity) > 160 or not ENTITY.fullmatch(entity):
+        raise ValueError("Invalid entity ID")
+    domain = entity.split(".")[0]
+    if kind == "entities" and not (domain in {"light", "switch"} or entity.startswith("input_boolean.lab_")):
+        raise ValueError("Unsupported control entity")
+    if kind == "slider" and domain != "input_number":
+        raise ValueError("Slider requires input_number")
+    if kind == "presence" and domain != "person":
+        raise ValueError("Presence requires person")
+    if kind == "info" and domain not in {"sensor", "binary_sensor", "weather", "input_number", "person", "input_boolean"}:
+        raise ValueError("Unsupported information entity")
+    if isinstance(value, str) and kind == "entities":
+        return entity
+    result = {"entity": entity}
+    for key in ("name", "icon", "on_label", "off_label", "unit", "description"):
+        if key in card:
+            result[key] = clean_text(card[key], 160 if key == "description" else 80)
+    if card.get("tone") in ("light", "comfort", "security", "opening"):
+        result["tone"] = card["tone"]
+    return result
+
+
+def validate_sections(sections):
+    if not isinstance(sections, list) or len(sections) > 30:
+        raise ValueError("Maximum 30 sections")
+    cleaned = []
+    quick = False
+    total = 0
+    for section in sections:
+        if not isinstance(section, dict):
+            raise ValueError("Invalid section")
+        kind = section.get("type")
+        width = section.get("width", "full")
+        if kind not in TYPES or width not in WIDTHS:
+            raise ValueError("Invalid section type or width")
+        result = {"type": kind, "title": clean_text(section.get("title", "Sezione")),
+                  "width": width, "hidden": bool(section.get("hidden", False))}
+        if "icon" in section:
+            result["icon"] = clean_text(section["icon"])
+        if kind == "quick":
+            if quick:
+                raise ValueError("Only one quick action section per view")
+            quick = True
+        else:
+            key = "entities" if kind == "entities" else "items"
+            cards = section.get(key, [])
+            if not isinstance(cards, list) or len(cards) > 40:
+                raise ValueError("Maximum 40 cards per section")
+            total += len(cards)
+            if total > 160:
+                raise ValueError("Maximum 160 cards per view")
+            result[key] = [clean_card(card, kind) for card in cards]
+            if kind == "entities":
+                columns = section.get("columns", 4)
+                if type(columns) is not int or not 1 <= columns <= 6:
+                    raise ValueError("Columns must be between 1 and 6")
+                result["columns"] = columns
+        cleaned.append(result)
+    if len(json.dumps(cleaned)) > 100_000:
+        raise ValueError("Layout too large")
+    return cleaned
+
+
+async def async_setup(hass, config):
+    store = Store(hass, 1, "hki_lab.layouts")
+    data = await store.async_load()
+    hass.data[DOMAIN] = {"store": store, "views": data if isinstance(data, dict) else {}, "lock": asyncio.Lock()}
+    websocket_api.async_register_command(hass, get_layout)
+    websocket_api.async_register_command(hass, save_layout)
+    return True
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "hki_lab/layout/get",
+    vol.Required("view"): vol.In(["home", "menu"]),
+})
+@websocket_api.async_response
+async def get_layout(hass, connection, msg):
+    state = hass.data[DOMAIN]
+    async with state["lock"]:
+        connection.send_result(msg["id"], state["views"].get(msg["view"], {"revision": 0, "sections": None}))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({
+    vol.Required("type"): "hki_lab/layout/save",
+    vol.Required("view"): vol.In(["home", "menu"]),
+    vol.Required("revision"): vol.All(int, vol.Range(min=0)),
+    vol.Required("sections"): list,
+})
+@websocket_api.async_response
+async def save_layout(hass, connection, msg):
+    try:
+        sections = validate_sections(msg["sections"])
+    except (ValueError, TypeError) as err:
+        connection.send_error(msg["id"], "invalid_layout", str(err))
+        return
+    state = hass.data[DOMAIN]
+    async with state["lock"]:
+        current = state["views"].get(msg["view"], {"revision": 0})
+        if current["revision"] != msg["revision"]:
+            connection.send_error(msg["id"], "conflict", "Layout changed. Reopen editor.")
+            return
+        result = {"revision": current["revision"] + 1, "sections": sections}
+        updated = {**state["views"], msg["view"]: result}
+        try:
+            await state["store"].async_save(updated)
+        except Exception:
+            connection.send_error(msg["id"], "save_failed", "Unable to save layout")
+            return
+        state["views"] = updated
+        connection.send_result(msg["id"], result)

@@ -3,7 +3,7 @@ Push-Location $PSScriptRoot
 try {
     if (-not (Test-Path './runtime/configuration.yaml')) { throw 'Start the lab first with Start-Lab.ps1.' }
     $backup = './runtime/lab-backup/' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff')
-    $files = @('configuration.yaml','dashboard.yaml','hki-user/views.yaml','www/hki-lab-card.js')
+    $files = @('configuration.yaml','dashboard.yaml','hki-user/views.yaml','www/hki-lab-card.js', 'custom_components/hki_lab/__init__.py', 'custom_components/hki_lab/manifest.json')
     foreach ($file in $files) {
         $target = Join-Path './runtime' $file
         if (Test-Path $target) {
