@@ -103,6 +103,27 @@ template:
                     'input_boolean.lab_bedroom')
              | selectattr('state', 'eq', 'on') | list | count }}
 
+# Convert simulated W to accumulated kWh and track daily/monthly periods.
+sensor:
+  - platform: integration
+    source: sensor.hki_lab_power
+    name: HKI Lab Energy Total
+    unique_id: hki_lab_energy_total
+    unit_prefix: k
+    unit_time: h
+    method: left
+    round: 4
+    max_sub_interval:
+      minutes: 1
+
+utility_meter:
+  hki_lab_energy_daily:
+    source: sensor.hki_lab_energy_total
+    cycle: daily
+  hki_lab_energy_monthly:
+    source: sensor.hki_lab_energy_total
+    cycle: monthly
+
 input_text:
   hki_quick_1:
     name: hki_quick_1
@@ -166,7 +187,7 @@ automation:
 lovelace:
   resource_mode: yaml
   resources:
-    - url: /local/hki-lab-card.js?v=31
+    - url: /local/hki-lab-card.js?v=32
       type: module
   dashboards:
     hki-lab:

@@ -375,6 +375,15 @@ class HkiLabCard extends HTMLElement {
       :host([data-device-profile="wall"]) .small-action,:host([data-device-profile="wall"]) .nav a{min-height:48px}
       :host([data-device-profile="wall"]) .advanced-buttons button{min-height:48px}
       :host([data-device-profile="wall"]) .section-title h2{font-size:20px}
+      .energy-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+      .energy-stat{display:flex;flex-direction:column;gap:8px;min-width:0;padding:16px;border:1px solid var(--hki-line);border-radius:var(--hki-radius);background:var(--hki-soft)}
+      .energy-stat ha-icon{color:var(--hki-accent)}
+      .energy-stat strong{font-size:clamp(18px,4vw,27px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;letter-spacing:-.03em}
+      .energy-stat span{font-size:12px;color:var(--hki-muted);overflow-wrap:anywhere}
+      .energy-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+      .energy-history{margin-top:12px;min-height:60px;border-radius:var(--hki-radius);overflow:hidden}
+      .energy-history .extra-chart{width:100%;height:auto;color:var(--hki-accent)}
+      .energy-history .extra-note{padding:9px}
       @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
     `;
     const shell=this.el('main','shell');
@@ -407,6 +416,7 @@ class HkiLabCard extends HTMLElement {
     const health=this.el('button','round');health.type='button';health.title='Stato della casa';health.setAttribute('aria-label','Stato della casa');
     health.append(this.icon('mdi:bell-outline'));this._healthBadge=this.el('span','bubble');this._healthBadge.hidden=true;health.append(this._healthBadge);
     health.addEventListener('click',()=>this.openHealthCenter());this._healthBtn=health;actions.append(health);
+    const energy=this.el('button','round');energy.type='button';energy.title='Energia';energy.setAttribute('aria-label','Energia');energy.append(this.icon('mdi:flash-outline'));energy.addEventListener('click',()=>this.openEnergyCenter());actions.append(energy);
     const profile=this.el('button','round profile-round');
     profile.type='button';
     this._profileInitial=this.el('span','','?');
@@ -1192,6 +1202,8 @@ class HkiLabCard extends HTMLElement {
       ['Aspetto e dispositivo','mdi:palette-outline',[
         ['Aspetto e navigazione','mdi:monitor-cellphone',()=>this.openPreferences(),false],
         [this.matches(':fullscreen')?'Esci da schermo intero':'Schermo intero','mdi:fullscreen',()=>this.toggleFullscreen(),false]]],
+      ['Energia','mdi:flash-outline',[
+        ['Riepilogo energetico','mdi:chart-line',()=>this.openEnergyCenter(),false]]],
       ['Segnalazioni','mdi:bell-outline',[
         ['Stato della casa','mdi:home-heart',()=>this.openHealthCenter(),false]]],
       ['Sistema','mdi:cog-outline',[
@@ -1206,6 +1218,85 @@ class HkiLabCard extends HTMLElement {
     }
     dlg.append(this.el('p','hero-sub','Gestisci HKI da un unico pannello. I colori e il tema seguono Home Assistant.'),grid);
     dlg.addEventListener('close',()=>{if(this._settingsDialog===dlg)this._settingsDialog=null;},{once:true});dlg.showModal();
+  }
+  energyNumber(state,kind){
+    if(!state||['unknown','unavailable',''].includes(state.state)||state.state===null||state.state===undefined)return null;
+    const value=Number(state.state),unit=state.attributes?.unit_of_measurement;
+    if(!Number.isFinite(value))return null;
+    if(kind==='power')return unit==='W'?value:unit==='kW'?value*1000:null;
+    if(kind==='energy')return value<0?null:unit==='kWh'?value:unit==='Wh'?value/1000:unit==='MWh'?value*1000:null;
+    return null;
+  }
+  normalizeEnergy(raw){
+    const p=raw&&typeof raw==='object'?raw:{},id=v=>typeof v==='string'&&/^sensor\.[a-z0-9_]+$/.test(v)?v:'';
+    const rate=typeof p.rate==='number'&&Number.isFinite(p.rate)&&p.rate>=0&&p.rate<=100?p.rate:null;
+    return {power:id(p.power),daily:id(p.daily),monthly:id(p.monthly),rate};
+  }
+  energyPreferences(){
+    const key='hki-energy-v1:'+(this._hass?.user?.id || 'anonymous');
+    try{const saved=localStorage.getItem(key);if(saved)return this.normalizeEnergy(JSON.parse(saved));}catch{}
+    // Demo defaults only when the isolated lab exposes its simulated sensors.
+    const states=this._hass?.states || {};
+    return this.normalizeEnergy({power:states['sensor.hki_lab_power']?'sensor.hki_lab_power':'',daily:states['sensor.hki_lab_energy_daily']?'sensor.hki_lab_energy_daily':'',monthly:states['sensor.hki_lab_energy_monthly']?'sensor.hki_lab_energy_monthly':'',rate:null});
+  }
+  energySummary(p,states){
+    const power=this.energyNumber(states[p.power],'power'),daily=this.energyNumber(states[p.daily],'energy'),monthly=this.energyNumber(states[p.monthly],'energy');
+    return {power,daily,monthly,dailyCost:daily!==null&&p.rate!==null?daily*p.rate:null,monthlyCost:monthly!==null&&p.rate!==null?monthly*p.rate:null};
+  }
+  openEnergySettings(changed){
+    const dlg=this.dialog('layout-subeditor','Configura energia'),form=this.el('form'),p=this.energyPreferences();
+    const states=this._hass.states,options=(kind,old)=>{
+      const units=kind==='power'?['W','kW']:['Wh','kWh','MWh'];
+      const ids=Object.keys(states).filter(id=>id.startsWith('sensor.')&&units.includes(states[id].attributes?.unit_of_measurement)).sort((a,b)=>this.cardName(a).localeCompare(this.cardName(b),'it'));
+      if(old&&!ids.includes(old))ids.unshift(old);
+      return this.selectOptions([['','Non configurato'],...ids.map(id=>[id,this.cardName(id)+' · '+id])],old);
+    };
+    const power=options('power',p.power),daily=options('energy',p.daily),monthly=options('energy',p.monthly);
+    this.field(form,'Potenza istantanea (W / kW)',power);this.field(form,'Consumo da inizio giornata',daily);this.field(form,'Consumo da inizio mese',monthly);
+    const rate=this.el('input');rate.type='number';rate.min='0';rate.max='100';rate.step='0.001';rate.placeholder='Non impostata';rate.value=p.rate===null?'':String(p.rate);this.field(form,'Tariffa variabile EUR/kWh',rate);
+    const error=this.el('div','editor-error'),save=this.el('button','save','Salva');save.type='submit';form.append(error,save);
+    form.addEventListener('submit',e=>{e.preventDefault();try{
+      if(daily.value&&daily.value===monthly.value)throw Error('Seleziona contatori distinti per giorno e mese.');
+      const next=this.normalizeEnergy({power:power.value,daily:daily.value,monthly:monthly.value,rate:rate.value===''?null:Number(rate.value)});
+      localStorage.setItem('hki-energy-v1:'+(this._hass.user?.id || 'anonymous'),JSON.stringify(next));dlg.close();changed();
+    }catch(err){error.textContent=err.message || String(err);}});
+    dlg.append(this.el('p','hero-sub','Usa contatori che si azzerano rispettivamente ogni giorno e ogni mese (ad es. Utility Meter), non il contatore cumulativo. Le spese sono stime della sola componente variabile. Le impostazioni sono locali a questo utente e browser.'),form);dlg.showModal();
+  }
+  openEnergyCenter(){
+    if(!this._hass||this._energyDialog?.open)return;
+    this.closeHeaderPanel();const dlg=this.dialog('layout-editor','Energia');this._energyDialog=dlg;
+    const overview=this.el('div','energy-overview'),chart=this.el('div','energy-history'),note=this.el('p','extra-note'),toolbar=this.el('div','energy-toolbar');
+    const format=(v,d=2)=>v===null?'—':v.toLocaleString('it-IT',{maximumFractionDigits:d});
+    let snapshot='',epoch=0;
+    const render=()=>{
+      const p=this.energyPreferences(),m=this.energySummary(p,this._hass.states),key=JSON.stringify([p,m]);if(key===snapshot)return;snapshot=key;
+      overview.replaceChildren();const rows=[['Potenza attuale',m.power===null?'—':format(m.power,0)+' W','mdi:flash-outline'],['Oggi',m.daily===null?'—':format(m.daily)+' kWh','mdi:calendar-today'],['Questo mese',m.monthly===null?'—':format(m.monthly)+' kWh','mdi:calendar-month'],['Costo mensile stimato',m.monthlyCost===null?'—':m.monthlyCost.toLocaleString('it-IT',{style:'currency',currency:'EUR'}),'mdi:currency-eur']];
+      for(const [name,value,icon] of rows){const card=this.el('div','energy-stat');card.append(this.icon(icon),this.el('strong','',value),this.el('span','',name));overview.append(card);}
+      note.textContent=(p.rate===null?'Tariffa non configurata.':('Tariffa: '+format(p.rate,3)+' €/kWh · costo di oggi: '+(m.dailyCost===null?'—':m.dailyCost.toLocaleString('it-IT',{style:'currency',currency:'EUR'}))+'.'))+' I costi non includono quote fisse o altre voci non comprese nella tariffa.';
+    };
+    const load=async()=>{
+      const current=++epoch,p=this.energyPreferences();
+      chart.replaceChildren(this.el('p','extra-note',p.power?'Caricamento storico potenza…':'Configura un sensore di potenza per vedere lo storico.'));
+      if(!p.power)return;
+      try{
+        const end=new Date(),start=new Date(end.getTime()-86400000);
+        const data=await this._hass.callApi('GET','history/period/'+encodeURIComponent(start.toISOString())+'?filter_entity_id='+encodeURIComponent(p.power)+'&end_time='+encodeURIComponent(end.toISOString()));
+        if(current!==epoch||!dlg.open)return;
+        // Only accept samples with a known power unit; never convert energy as power.
+        const raw=Array.isArray(data?.[0])?data[0]:[],fallback=this._hass.states[p.power]?.attributes?.unit_of_measurement;
+        const points=this.historyPoints(raw.map(x=>{const value=this.energyNumber({...x,attributes:{unit_of_measurement:x.attributes?.unit_of_measurement||fallback}},'power');return {...x,state:value};})).filter(x=>x.time<=end.getTime());
+        chart.replaceChildren();if(!points.length){chart.append(this.el('p','extra-note','Nessuno storico di potenza disponibile.'));return;}
+        let min=Infinity,max=-Infinity;for(const x of points){min=Math.min(min,x.value);max=Math.max(max,x.value);}const span=max-min||1;
+        const sample=points.filter((_,i)=>i===0||i===points.length-1||i%Math.max(1,Math.ceil(points.length/600))===0);
+        const xy=sample.map(x=>[Math.max(8,Math.min(312,8+(x.time-start.getTime())/86400000*304)),91-(x.value-min)/span*76]);
+        const svg=this.extraSvg('svg',{viewBox:'0 0 320 105',class:'extra-chart',role:'img','aria-label':'Potenza nelle ultime 24 ore in watt'});
+        if(xy.length===1)svg.append(this.extraSvg('circle',{cx:xy[0][0],cy:xy[0][1],r:3,fill:'currentColor'}));else svg.append(this.extraSvg('polyline',{points:xy.map(x=>x.join(',')).join(' '),fill:'none',stroke:'currentColor','stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round'}));
+        chart.append(this.el('strong','','Potenza · ultime 24 ore'),svg,this.el('p','extra-note','Min '+format(min,0)+' W · Max '+format(max,0)+' W'));
+      }catch(e){if(current===epoch&&dlg.open)chart.replaceChildren(this.el('p','extra-note','Storico non disponibile: '+(e.message || String(e))));}
+    };
+    toolbar.append(this.smallAction('Configura','mdi:cog-outline',()=>this.openEnergySettings(()=>{render();load();})),this.smallAction('Aggiorna storico','mdi:refresh',load));
+    this._renderEnergy=render;dlg.append(toolbar,overview,note,chart);dlg.addEventListener('close',()=>{epoch++;if(this._energyDialog===dlg){this._energyDialog=null;this._renderEnergy=null;}},{once:true});
+    dlg.showModal();render();load();
   }
   normalizePreferences(raw){
     const p=raw&&typeof raw==='object'?raw:{};
@@ -2317,6 +2408,7 @@ class HkiLabCard extends HTMLElement {
       if(this._openHeader.snapshot!==snapshot){this._openHeader.snapshot=snapshot;this.renderHeaderPanel();}
     }
     this.refreshHealth();
+    if(this._energyDialog?.open)this._renderEnergy?.();
     this.refreshRoomLinks();this.refreshDeviceLaunches();
     this.refreshInfo();
     this.refreshSpecial();

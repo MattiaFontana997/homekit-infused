@@ -68,4 +68,12 @@ assert.equal(o.previewConfig({type:'light'},{entity:'light.one',popup:true}).typ
 assert.equal(o.normalizePreferences({deviceProfile:'wall'}).deviceProfile,'wall');
 assert.equal(o.normalizePreferences({deviceProfile:'invalid'}).deviceProfile,'auto');
 assert.equal(o.normalizePreferences({}).deviceProfile,'auto');
+const energy=o.normalizeEnergy({power:'sensor.p',daily:'sensor.d',monthly:'sensor.m',rate:0.28});
+const measured=o.energySummary(energy,{'sensor.p':{state:'0.428',attributes:{unit_of_measurement:'kW'}},'sensor.d':{state:'8400',attributes:{unit_of_measurement:'Wh'}},'sensor.m':{state:'186',attributes:{unit_of_measurement:'kWh'}}});
+assert.equal(measured.power,428);assert.equal(measured.daily,8.4);assert.equal(measured.monthly,186);assert.ok(Math.abs(measured.monthlyCost-52.08)<0.0001);
+assert.equal(o.energyNumber({state:'100',attributes:{unit_of_measurement:'W'}},'energy'),null);
+assert.equal(o.energyNumber({state:'unknown',attributes:{unit_of_measurement:'kWh'}},'energy'),null);
+assert.equal(o.normalizeEnergy({rate:'0.28',power:'switch.demo'}).rate,null);
+assert.equal(o.normalizeEnergy({rate:'0.28',power:'switch.demo'}).power,'');
+assert.equal(o.energySummary(o.normalizeEnergy({}),{}).monthlyCost,null);
 console.log('HKI frontend smoke tests passed.');
