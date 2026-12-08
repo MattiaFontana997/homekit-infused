@@ -344,6 +344,11 @@ class HkiLabCard extends HTMLElement {
       .palette-sample{display:grid;gap:4px;border:1px solid var(--hki-line);border-radius:12px;padding:8px;text-align:center;font-size:11px}
       .palette-swatch{display:flex;height:27px;border-radius:6px;overflow:hidden}
       .palette-swatch span{flex:1}
+      .studio-section-head{display:flex;gap:4px;align-items:center;margin-bottom:5px}
+      .studio-section-head strong{flex:1;min-width:0;overflow-wrap:anywhere}
+      .studio-section-head select{max-width:90px;font-size:11px;padding:3px}
+      .studio-history-status{font-size:12px;color:var(--hki-muted);align-self:center}
+      .studio-card-head .layout-handle,.studio-section-head .layout-handle{padding:2px}
       @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
     `;
     const shell=this.el('main','shell');
@@ -1555,18 +1560,35 @@ class HkiLabCard extends HTMLElement {
       card.hass=this._hass;holder.replaceChildren(card);
     }catch{}
   }
+  layoutHistory(initial){
+    const snapshots=[JSON.stringify(initial)];let cursor=0;
+    return {
+      record(value){const next=JSON.stringify(value);if(next===snapshots[cursor])return;snapshots.splice(cursor+1);snapshots.push(next);if(snapshots.length>51)snapshots.shift();cursor=snapshots.length-1;},
+      canUndo(){return cursor>0;},canRedo(){return cursor<snapshots.length-1;},
+      undo(){if(cursor>0)cursor--;return JSON.parse(snapshots[cursor]);},
+      redo(){if(cursor<snapshots.length-1)cursor++;return JSON.parse(snapshots[cursor]);}
+    };
+  }
+  canDuplicate(draft,section,card=false){
+    const count=draft.reduce((sum,s)=>sum+(s.type==='quick'?0:(s.type==='entities'?(s.entities||[]):(s.items||[])).length),0);
+    const cards=section.type==='entities'?(section.entities||[]):(section.items||[]);
+    return card?cards.length<40&&count<160:section.type!=='quick'&&draft.length<30&&count+cards.length<=160;
+  }
   renderLayoutPreview(root,draft,changed,visual=false){
     const epoch=this._previewEpoch=(this._previewEpoch || 0)+1;
     root.replaceChildren();
     for(const section of draft.filter(s=>!s.hidden)){
       const cell=this.el('div','layout-preview-cell');cell.dataset.width=section.width || 'full';
-      cell.append(this.el('strong','',section.title || 'Sezione'));
+      const sectionHead=this.el('div','studio-section-head');const width=this.selectOptions([['full','100%'],['two-thirds','67%'],['half','50%'],['third','33%']],section.width || 'full');width.setAttribute('aria-label','Larghezza '+(section.title || 'sezione'));width.addEventListener('change',()=>{section.width=width.value;changed();});
+      sectionHead.append(this.dragHandle(draft,draft.indexOf(section),cell,changed,'section'),this.el('strong','',section.title || 'Sezione'),width,this.mini('Modifica sezione','mdi:pencil-outline',()=>this.editSection(section,changed)));cell.append(sectionHead);
       if(!visual||section.type==='quick'||section.popup){cell.append(this.el('small','',section.popup?'Apertura in popup':section.type==='quick'?'Azioni rapide':this.sectionCards(section).map(c=>this.cardName(c)).join(' · ') || 'Vuota'));root.append(cell);continue;}
       const grid=this.el('div','studio-card-grid');const cards=this.sectionCards(section);
       for(const [index,entry] of cards.entries()){
         const shell=this.el('div','studio-card');shell.dataset.span=entry.span || 'normal';
         const head=this.el('div','studio-card-head');
-        head.append(this.el('span','',this.cardName(entry)),this.mini('Modifica card','mdi:pencil-outline',()=>this.editLayoutCard(section,index,changed)));
+        head.append(this.dragHandle(cards,index,shell,changed,'card'),this.el('span','',this.cardName(entry)));
+        if(section.type==='native'||this.managedKind(section.type))head.append(this.mini(entry.span==='wide'?'Larghezza normale':'Allarga card',entry.span==='wide'?'mdi:arrow-collapse-horizontal':'mdi:arrow-expand-horizontal',()=>{if(typeof entry==='object'){entry.span=entry.span==='wide'?'normal':'wide';changed();}}));
+        head.append(this.mini('Modifica card','mdi:pencil-outline',()=>this.editLayoutCard(section,index,changed)));
         const body=this.el('div','studio-card-body');body.inert=true;body.append(this.el('span','extra-note',this.cardName(entry)));
         shell.append(head,body);grid.append(shell);this.mountStudioPreview(body,section,entry,epoch);
       }
@@ -1583,12 +1605,15 @@ class HkiLabCard extends HTMLElement {
     const dlg=this.dialog('layout-editor','Personalizza '+this.pageName());this._layoutDialog=dlg;
     let draft=JSON.parse(JSON.stringify(this._savedSections ?? this.defaultSections()));
     const revision=this._layoutRevision;
+    const history=this.layoutHistory(draft),initial=JSON.stringify(draft);
     const toolbar=this.el('div','layout-toolbar'),list=this.el('div','layout-list'),error=this.el('div','editor-error'),preview=this.el('div','layout-preview');
     error.setAttribute('role','alert');error.textContent=this._layoutError || '';
     preview.classList.add('studio-preview');let visual=true;const devices=this.selectOptions([['desktop','Desktop'],['tablet','Tablet'],['phone','Smartphone']],'desktop');devices.setAttribute('aria-label','Dimensione anteprima');devices.addEventListener('change',()=>preview.dataset.device=devices.value);
     const footer=this.el('div','editor-footer'),save=this.el('button','save','Salva dashboard');save.type='button';save.disabled=!!this._layoutError;
+    const undo=this.smallAction('Annulla modifica','mdi:undo',()=>{draft=history.undo();render(false);}),redo=this.smallAction('Ripeti modifica','mdi:redo',()=>{draft=history.redo();render(false);}),status=this.el('span','studio-history-status');
     const reorder=(arr,i,d)=>{[arr[i],arr[i+d]]=[arr[i+d],arr[i]];render();};
-    const render=()=>{
+    const render=(record=true)=>{
+      if(record)history.record(draft);undo.disabled=!history.canUndo();redo.disabled=!history.canRedo();status.textContent=JSON.stringify(draft)===initial?'Nessuna modifica':'Modifiche non salvate';
       list.replaceChildren();this.renderLayoutPreview(preview,draft,render,visual);
       draft.forEach((section,i)=>{
         const kind=this.catalog().find(x=>x.type===section.type),row=this.el('div','layout-section'),head=this.el('div','layout-heading');
@@ -1597,6 +1622,7 @@ class HkiLabCard extends HTMLElement {
         const up=this.mini('Sposta su','mdi:chevron-up',()=>reorder(draft,i,-1));up.disabled=i===0;
         const down=this.mini('Sposta giù','mdi:chevron-down',()=>reorder(draft,i,1));down.disabled=i===draft.length-1;
         buttons.append(up,down,this.mini(section.hidden?'Mostra':'Nascondi',section.hidden?'mdi:eye-off-outline':'mdi:eye-outline',()=>{section.hidden=!section.hidden;render();}),this.mini('Modifica sezione','mdi:pencil-outline',()=>this.editSection(section,render)),this.mini('Elimina sezione','mdi:delete-outline',()=>{if(confirm('Eliminare questa sezione?')){draft.splice(i,1);render();}}));
+        const duplicate=this.mini('Duplica sezione','mdi:content-copy',()=>{const copy=JSON.parse(JSON.stringify(section));copy.title=(copy.title+' · copia').slice(0,80);draft.splice(i+1,0,copy);render();});duplicate.disabled=!this.canDuplicate(draft,section);buttons.append(duplicate);
         head.append(buttons);row.append(head);
         const cards=this.sectionCards(section);
         row.append(this.el('div','layout-description',(kind?.name || section.type)+' · '+({full:'Intera',half:'Metà',third:'Un terzo','two-thirds':'Due terzi'}[section.width || 'full'])+(section.hidden?' · Nascosta':'')+(this.managedKind(section.type)?' · '+({auto:'Automatico',native:'Nativa',bubble:'Bubble',apex:'ApexCharts',thermostat:'Termostato',hki:'HKI dettagliata'}[section.renderer || 'auto'] || 'Automatico'):'')+(section.type==='quick'?'':' · '+cards.length+' card')));
@@ -1609,6 +1635,7 @@ class HkiLabCard extends HTMLElement {
           const compatible=draft.map((s,di)=>({s,di})).filter(x=>x.di!==i&&x.s.type===section.type&&this.sectionCards(x.s).length<40);
           if(compatible.length)controls.append(this.mini('Sposta in altra sezione','mdi:folder-move-outline',()=>{const sub=this.dialog('layout-subeditor','Sposta card');for(const {s} of compatible)sub.append(this.smallAction(s.title,'mdi:arrow-right',()=>{this.sectionCards(s).push(cards.splice(ci,1)[0]);sub.close();render();}));sub.showModal();}));
           controls.append(a,b,this.mini('Modifica card','mdi:pencil-outline',()=>this.editLayoutCard(section,ci,render)),this.mini('Elimina card','mdi:delete-outline',()=>{cards.splice(ci,1);render();}));
+          const duplicate=this.mini('Duplica card','mdi:content-copy',()=>{cards.splice(ci+1,0,JSON.parse(JSON.stringify(card)));render();});duplicate.disabled=!this.canDuplicate(draft,section,true);controls.append(duplicate);
           item.append(controls);cardList.append(item);
         });
         row.append(cardList);
@@ -1618,6 +1645,7 @@ class HkiLabCard extends HTMLElement {
       if(!draft.length)list.append(this.el('p','empty-note','Nessuna sezione. Aggiungine una dal catalogo.'));
     };
     toolbar.append(this.smallAction('Aggiungi sezione','mdi:plus',()=>this.openCatalog(draft,render)),this.smallAction('Configurazione guidata','mdi:auto-fix',()=>this.openSetup(draft,render)),this.smallAction('Ripristina','mdi:restore',()=>{if(confirm('Ripristinare il layout predefinito?')){draft=this.defaultSections();render();}}));
+    toolbar.append(undo,redo,status);
     save.addEventListener('click',async ()=>{
       save.disabled=true;error.textContent='';
       try{
