@@ -9,6 +9,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'HA configuration check failed.' }
     @'
 import sys
+from pathlib import Path
+for source in ('__init__.py', 'config_flow.py'):
+    path = Path('/config/custom_components/hki_lab') / source
+    compile(path.read_text(encoding='utf-8'), str(path), 'exec')
 sys.path.insert(0, "/config")
 from custom_components.hki_lab import validate_sections, clean_header, clean_schedule, clean_quick_action, area_sections, layout_entities, initial_home
 assert validate_sections([{"type":"light","title":"Luci","renderer":"bubble","popup":True,"items":[{"entity":"light.demo","span":"wide"}]}])[0]["popup"]

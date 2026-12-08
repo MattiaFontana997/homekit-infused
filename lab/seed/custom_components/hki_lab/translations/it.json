@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configura HKI Lab",
+        "description": "Attiva layout e preferenze personali HKI. Le dashboard esistenti non vengono modificate."
+      }
+    },
+    "abort": {
+      "already_configured": "HKI Lab è già configurato."
+    }
+  }
+}

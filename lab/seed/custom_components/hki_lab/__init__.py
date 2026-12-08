@@ -153,6 +153,19 @@ def validate_sections(sections):
 
 
 async def async_setup(hass, config):
+    if DOMAIN in config:
+        await async_initialize(hass)
+    return True
+
+
+async def async_setup_entry(hass, entry):
+    await async_initialize(hass)
+    return True
+
+
+async def async_initialize(hass):
+    if DOMAIN in hass.data:
+        return
     frontend = Path(__file__).parent / "static" / "hki-lab-card.js"
     if await hass.async_add_executor_job(frontend.is_file):
         await hass.http.async_register_static_paths([StaticPathConfig("/hki_lab/static/hki-lab-card.js", str(frontend), False)])

@@ -29,6 +29,16 @@ class HkiLabCard extends HTMLElement {
     this.loadLayout();
   }
   getCardSize() { return 7; }
+  static dashboardConfig(){
+    const navigation=[{name:'Home',path:'/hki-lab/home',icon:'mdi:home-outline'},{name:'Stanze',path:'/hki-lab/menu',icon:'mdi:floor-plan'}];
+    const card=(title,key)=>({type:'custom:hki-lab-card',title,layout_key:key,entities:[],sections:[],navigation,portable_dashboard:true});
+    return {title:'HKI',views:[{title:'Home',path:'home',type:'panel',cards:[card('greeting','home')]},{title:'Stanze',path:'menu',type:'panel',cards:[card('Stanze','menu')]}]};
+  }
+  dashboardPath(view){
+    const first=this.config?.portable_dashboard?location.pathname.split('/').filter(Boolean)[0]:null;
+    const base=first&&/^[a-zA-Z0-9_-]+$/.test(first)&&!['config','developer-tools','lovelace'].includes(first)?first:'hki-lab';
+    return '/'+base+'/'+view;
+  }
   el(tag, cls, text) {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -453,14 +463,15 @@ class HkiLabCard extends HTMLElement {
     const nav=this.el('nav','nav');
     for (const entry of (this.config.navigation || [])) {
       if (!/^\/[a-zA-Z0-9_-]+\/[a-zA-Z0-9_-]+$/.test(entry.path || '')) continue;
-      const link=this.el('a', entry.path === location.pathname ? 'active' : '');
-      link.href=entry.path;
-      if(entry.path === location.pathname) link.setAttribute('aria-current','page');
+      const path=this.config.portable_dashboard?this.dashboardPath(entry.path.split('/').pop()):entry.path;
+      const link=this.el('a', path === location.pathname ? 'active' : '');
+      link.href=path;
+      if(path === location.pathname) link.setAttribute('aria-current','page');
       link.append(this.icon(entry.icon || 'mdi:apps'),this.el('span','',entry.name || entry.path));
       nav.append(link);
     }
     this._nav=nav;
-    shell.append(nav,this.el('div','lab-note','HKI Development · Ambiente di simulazione'));
+    shell.append(nav);if(!this.config.portable_dashboard)shell.append(this.el('div','lab-note','HKI Development · Ambiente di simulazione'));
     this.shadowRoot.append(style,header,shell);
     this.applyPreferences();this.renderPageLinks();
     shell.addEventListener('pointerdown',()=>this.closeHeaderPanel());
@@ -1079,7 +1090,7 @@ class HkiLabCard extends HTMLElement {
     const key=this.layoutKey();
     return this._pages?.find(p=>p.id===key)?.name || ({home:'Home',menu:'Menu',demo:'Demo'})[key] || 'Pagina';
   }
-  pagePath(id){return '/hki-lab/menu?hki_page='+encodeURIComponent(id);}
+  pagePath(id){return this.dashboardPath('menu')+'?hki_page='+encodeURIComponent(id);}
   groupPages(pages){
     const groups=new Map();for(const page of pages || []){const floor=String(page.floor || '').trim();if(!groups.has(floor))groups.set(floor,[]);groups.get(floor).push(page);}
     return [...groups.entries()].sort(([a],[b])=>a===b?0:!a?1:!b?-1:a.localeCompare(b,'it',{numeric:true}));
@@ -1397,7 +1408,7 @@ class HkiLabCard extends HTMLElement {
         const actions=this.el('div','layout-controls');
         actions.append(this.mini('Modifica','mdi:pencil-outline',()=>editPage(page)),this.mini('Elimina','mdi:delete-outline',async()=>{
           if(!confirm('Eliminare la pagina '+page.name+' e il relativo layout?'))return;
-          if(await request({operation:'delete',page_id:page.id})){if(this.layoutKey()===page.id){location.href='/hki-lab/menu';return;}render();}
+          if(await request({operation:'delete',page_id:page.id})){if(this.layoutKey()===page.id){location.href=this.dashboardPath('menu');return;}render();}
         }));
         row.append(open,actions);list.append(row);
       }
@@ -1464,7 +1475,7 @@ class HkiLabCard extends HTMLElement {
       save.disabled=true;try{
         const result=await this._hass.callWS({type:'hki_lab/setup/create',areas:[...selected],create_home:home.checked});
         dlg.close();await this.loadLayout(true);
-        if(result.home_created&&this.layoutKey()!=='home')location.href='/hki-lab/home';
+        if(result.home_created&&this.layoutKey()!=='home')location.href=this.dashboardPath('home');
       }catch(e){error.textContent=e.message || String(e);save.disabled=false;}
     });
     dlg.append(this.el('p','hero-sub','Scegli le aree. HKI crea le pagine mancanti e, se richiesto, una Home iniziale raggruppata per tipo di dispositivo. Nessun dispositivo viene comandato.'),list,homeLabel,save,error);
@@ -2488,3 +2499,14 @@ class HkiLabCard extends HTMLElement {
   }
 }
 if(!customElements.get('hki-lab-card')) customElements.define('hki-lab-card', HkiLabCard);
+class HkiDashboardStrategy extends HTMLElement {
+  static registryDependencies=[];
+  static noEditor=true;
+  static getCreateSuggestions(){return {title:'HKI Lab',icon:'mdi:home-outline'};}
+  static async generate(){return HkiLabCard.dashboardConfig();}
+}
+if(!customElements.get('ll-strategy-dashboard-hki-lab'))customElements.define('ll-strategy-dashboard-hki-lab',HkiDashboardStrategy);
+if(typeof window!=='undefined'){
+  window.customStrategies=window.customStrategies || [];
+  if(!window.customStrategies.some(x=>x.type==='hki-lab'&&x.strategyType==='dashboard'))window.customStrategies.push({type:'hki-lab',strategyType:'dashboard',name:'HKI Lab',description:'Dashboard HKI con Home e stanze configurabili dall’interfaccia.'});
+}
