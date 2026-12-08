@@ -56,6 +56,8 @@ except ValueError:
     pass
 else:
     raise AssertionError("Invalid favorite accepted")
+from custom_components.hki_lab import clean_floor
+assert clean_floor(" Piano terra ") == "Piano terra"
 print("HKI backend validation tests passed.")
 '@ | docker compose exec -T homeassistant python -
     if ($LASTEXITCODE -ne 0) { throw 'Backend tests failed.' }

@@ -256,6 +256,7 @@ async def save_layout(hass, connection, msg):
     vol.Optional("page_id"): vol.Match(r"^page_[a-f0-9]{12}$"),
     vol.Optional("name"): str,
     vol.Optional("icon"): str,
+    vol.Optional("floor"): str,
 })
 @websocket_api.async_response
 async def manage_pages(hass, connection, msg):
@@ -276,15 +277,16 @@ async def manage_pages(hass, connection, msg):
             try:
                 name = clean_text(msg.get("name", "").strip(), 60)
                 icon = clean_text(msg.get("icon", "").strip(), 80)
+                floor = clean_floor(msg.get("floor", "" if index is None else pages[index].get("floor", "")))
                 if not name or (icon and not re.fullmatch(r"mdi:[a-z0-9-]+", icon)):
                     raise ValueError("Invalid name or icon")
                 if operation == "create":
                     if len(pages) >= 20:
                         raise ValueError("Maximum 20 custom pages")
                     page_id = "page_" + uuid.uuid4().hex[:12]
-                    pages.append({"id": page_id, "name": name, "icon": icon})
+                    pages.append({"id": page_id, "name": name, "icon": icon, "floor": floor})
                 else:
-                    pages[index] = {**pages[index], "id": page_id, "name": name, "icon": icon}
+                    pages[index] = {**pages[index], "id": page_id, "name": name, "icon": icon, "floor": floor}
             except (ValueError, TypeError) as err:
                 connection.send_error(msg["id"], "invalid_page", str(err))
                 return
@@ -520,6 +522,8 @@ async def backup_restore(hass, connection, msg):
             cleaned = {"id": ident, "name": clean_text(page["name"], 60), "icon": clean_text(page.get("icon", ""))}
             if page.get("area_id"):
                 cleaned["area_id"] = clean_text(page["area_id"], 160)
+            if page.get("floor"):
+                cleaned["floor"] = clean_floor(page["floor"])
             cleaned_pages.append(cleaned)
         restored = {"_pages": cleaned_pages, "_header": clean_header(raw.get("_header", {}))}
         actions = raw.get("_quick_actions", [])
@@ -800,3 +804,7 @@ async def personal_manage(hass, connection, msg):
         connection.send_error(msg["id"], "invalid_personal", str(err))
     except Exception:
         connection.send_error(msg["id"], "save_failed", "Unable to save personal preferences")
+
+
+def clean_floor(value):
+    return clean_text(value, 60).strip()

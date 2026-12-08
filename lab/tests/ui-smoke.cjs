@@ -78,4 +78,6 @@ assert.equal(o.normalizeEnergy({rate:'0.28',power:'switch.demo'}).power,'');
 assert.equal(o.energySummary(o.normalizeEnergy({}),{}).monthlyCost,null);
 assert.ok(js.includes("hki_lab/personal/manage"));
 assert.ok(js.includes("this._personal.sections"));
+const floors=o.groupPages([{name:'Camera',floor:'Piano 2'},{name:'Garage'},{name:'Cucina',floor:'Piano 1'},{name:'Bagno',floor:'Piano 1'}]);
+assert.equal(floors[0][0],'Piano 1');assert.equal(floors[0][1].length,2);assert.equal(floors[2][0],'');
 console.log('HKI frontend smoke tests passed.');

@@ -187,7 +187,7 @@ automation:
 lovelace:
   resource_mode: yaml
   resources:
-    - url: /local/hki-lab-card.js?v=33
+    - url: /local/hki-lab-card.js?v=34
       type: module
   dashboards:
     hki-lab:
