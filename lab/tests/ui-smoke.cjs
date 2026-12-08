@@ -25,4 +25,12 @@ assert.equal(o.managedConfig('camera',{entity:'camera.test'},'advanced_camera',{
 assert.equal(o.managedConfig('light',{entity:'light.one'},'button',{}).type,'custom:button-card');
 assert.ok(o.managedRenderers('camera').some(([k])=>k==='advanced_camera'));
 assert.ok(!o.managedRenderers('camera').some(([k])=>k==='button'));
+o._demoIds=['light.one','camera.demo'];
+for(const [id,state] of Object.entries(o._hass.states))state.entity_id=id;
+o._hass.states['camera.demo']={entity_id:'camera.demo',state:'idle',attributes:{}};
+const demo=o.demoDefaults([]);
+assert.equal(demo.find(s=>s.title==='Confronto stili illuminazione').items.length,4);
+assert.ok(demo.some(s=>s.renderer==='advanced_camera'));
+assert.equal(o.previewConfig({type:'camera'},{entity:'camera.demo',renderer:'advanced_camera'}).type,'tile');
+assert.equal(o.previewConfig({type:'native'},{entity:'light.one',native_type:'custom:untrusted'}).type,'tile');
 console.log('HKI frontend smoke tests passed.');

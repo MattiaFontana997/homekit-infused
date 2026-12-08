@@ -431,6 +431,10 @@ class HkiLabCard extends HTMLElement {
     defaults.push({type:'appliance',title:'Elettrodomestici demo',icon:'mdi:washing-machine',width:'half',items:[{entity:'input_boolean.lab_plug',name:'Presa elettrodomestico demo'}]});
     const bubble=this.demoCandidates('light').find(e=>this.lightCaps(e.attributes || {}).brightness);
     if(bubble)defaults.push({type:'light',title:'Esempio Bubble Card',renderer:'bubble',icon:'mdi:lightbulb',width:'half',items:[{entity:bubble.entity_id}]});
+    const button=this.demoCandidates('light')[0];
+    if(button)defaults.push({type:'light',title:'Confronto stili illuminazione',icon:'mdi:lightbulb-group-outline',width:'full',items:[{entity:button.entity_id,renderer:'auto',name:'Automatico / Mushroom'},{entity:button.entity_id,renderer:'button',name:'Button Card'},{entity:button.entity_id,renderer:'bubble',name:'Bubble Card'},{entity:button.entity_id,renderer:'native',name:'Tile nativa'}]});
+    const camera=this.demoCandidates('camera')[0];
+    if(camera)defaults.push({type:'camera',title:'Advanced Camera Card',icon:'mdi:cctv',width:'half',renderer:'advanced_camera',items:[{entity:camera.entity_id,span:'wide'}]});
     defaults.push({type:'native',title:'Card Lovelace',icon:'mdi:cards-outline',width:'half',items:[{entity:'input_number.lab_temperature',native_type:'gauge',name:'Temperatura demo'}]});
     return [...advanced,...defaults];
   }

@@ -122,3 +122,9 @@ Version 23: header search opens native entity details; filters by domain and una
 ## Alpha 0.7 Studio visual pass (v24)
 
 Studio now has a side-by-side visual canvas and editable section list (stacked on smaller screens), desktop/tablet/phone width simulation, visual or lightweight schematic mode, and card-level edit shortcuts. Visual previews mount actual supported native or already-loaded selected managed cards in inert containers; arbitrary custom Lovelace, cameras and history charts use safe tile placeholders. Preview states are snapshots, no live control intended; preview does not load camera streams. Per-card renderer overrides inherit section style by default. Button Card v7.1.1 and Advanced Camera Card v8.2.0 are opt-in renderers with native fallback. Install only these dependencies with `powershell -NoProfile -ExecutionPolicy Bypass -File .\\lab\\Install-CommunityCards.ps1 -Cards ButtonCard,AdvancedCamera`. Camera ZIP is verified and extracted with its companion modules; no upstream code committed. Use section/card editor to select renderer. Browser and Docker tests remain necessary, including real video streams.
+Version 25: Demo defaults add a four-style comparison on the same simulated light and an Advanced Camera Card example, conditional on demo entities being available. Saved Demo layouts remain unchanged; add the examples manually or reset that page if desired. Added renderer validation and preview safety regression cases. For Windows PowerShell -File, install each dependency separately (array parameters are not reliably passed by the native CLI):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\lab\Install-CommunityCards.ps1 -Cards ButtonCard
+powershell -NoProfile -ExecutionPolicy Bypass -File .\lab\Install-CommunityCards.ps1 -Cards AdvancedCamera
+```

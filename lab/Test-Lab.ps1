@@ -33,6 +33,16 @@ for invalid in ({"steps":[]},{"steps":[{"entity":"lock.demo","action":"unlock"}]
     else:
         raise AssertionError(invalid)
 assert {s["type"] for s in area_sections({"entities":["light.demo","sensor.temp","switch.demo","lock.demo"]})} == {"light","info","entities"}
+mixed = validate_sections([{"type":"light","renderer":"auto","items":[{"entity":"light.demo","renderer":"button"},{"entity":"light.demo","renderer":"bubble"}]}])
+assert [card["renderer"] for card in mixed[0]["items"]] == ["button","bubble"]
+assert validate_sections([{"type":"camera","renderer":"advanced_camera","items":[{"entity":"camera.demo"}]}])[0]["renderer"] == "advanced_camera"
+for invalid in ({"type":"light","renderer":"advanced_camera","items":[]},{"type":"camera","items":[{"entity":"camera.demo","renderer":"button"}]}):
+    try:
+        validate_sections([invalid])
+    except ValueError:
+        pass
+    else:
+        raise AssertionError(invalid)
 print("HKI backend validation tests passed.")
 '@ | docker compose exec -T homeassistant python -
     if ($LASTEXITCODE -ne 0) { throw 'Backend tests failed.' }
