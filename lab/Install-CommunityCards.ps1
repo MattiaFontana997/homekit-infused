@@ -57,6 +57,15 @@ try {
                 }
                 Move-Item -Force $temp (Join-Path $folder $name)
             }
+            if ($spec.Name -eq 'Bubble') {
+                # Bubble probes this optional legacy registry when Tools is absent.
+                # An empty mapping avoids a 404; never replace user modules.
+                $modules = './runtime/www/bubble/bubble-modules.yaml'
+                if (-not (Test-Path -LiteralPath $modules)) {
+                    New-Item -ItemType Directory -Force -Path (Split-Path $modules) | Out-Null
+                    New-Item -ItemType File -Path $modules -Value "{}`n" | Out-Null
+                }
+            }
             Write-Host "$($spec.Name) $($spec.Version) installed."
         } catch { $failed += $spec.Name; Write-Warning "$($spec.Name): $_" }
         finally { if (Test-Path $temp) { Remove-Item $temp -Force } }

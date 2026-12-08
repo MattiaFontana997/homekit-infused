@@ -221,10 +221,14 @@ async def get_layout(hass, connection, msg):
         result["room_entities"] = {page["id"]: layout_entities(state["views"].get(page["id"], {}).get("sections")) for page in pages}
         result["header"] = state["views"].get("_header", {})
         result["quick_actions"] = state["views"].get("_quick_actions", [])
+        # HA DemoCamera advertises STREAM but inherits stream_source() -> None.
+        # Report known demo cameras independently of their misleading feature flag.
+        demo_ids = demo_entity_ids(hass)
+        result["still_cameras"] = [ident for ident in demo_ids if ident.startswith("camera.")]
         if connection.user.is_admin:
             result["areas"] = list_areas(hass)
         if msg["view"] == "demo":
-            result["demo_entities"] = demo_entity_ids(hass)
+            result["demo_entities"] = demo_ids
         connection.send_result(msg["id"], result)
 
 
@@ -400,6 +404,8 @@ def clean_schedule(value, user_id, schedule_id):
         number = value.get("value")
         if type(number) not in (int, float) or not (-100 <= number <= 150 if action == "temperature" else 0 <= number <= 100):
             raise ValueError("Invalid numeric value")
+        if action != "temperature" and int(number) != number:
+            raise ValueError("Percentage must be an integer")
         result["value"] = number
     if value.get("condition_entity"):
         condition = value["condition_entity"]
@@ -433,14 +439,14 @@ async def run_schedules(hass, trigger, now):
             if user is None or not user.is_active or not user.is_admin:
                 continue
             entity = hass.states.get(schedule["entity"])
-            if entity is None or entity.state in ("unknown", "unavailable"):
+            domain = schedule["entity"].split(".")[0]
+            if entity is None or entity.state == "unavailable" or (entity.state == "unknown" and domain != "scene"):
                 continue
             condition = schedule.get("condition_entity")
             if condition:
                 current = hass.states.get(condition)
                 if current is None or current.state in ("unknown", "unavailable") or current.state != schedule["condition_state"]:
                     continue
-            domain = schedule["entity"].split(".")[0]
             service = schedule["action"]
             data = {"entity_id": schedule["entity"]}
             if service == "brightness":

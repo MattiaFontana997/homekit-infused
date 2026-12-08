@@ -1,0 +1,15 @@
+{
+  "name": "hki-lab-validation",
+  "private": true,
+  "scripts": {
+    "test": "node tests/ui-smoke.cjs",
+    "test:browser": "playwright test",
+    "test:login": "node tests/browser-login.cjs",
+    "test:report": "playwright show-report",
+    "test:recover": "node tests/recover-owned-data.cjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.58.2",
+    "@axe-core/playwright": "4.11.1"
+  }
+}
