@@ -25,6 +25,9 @@ assert.equal(o.managedConfig('camera',{entity:'camera.test'},'advanced_camera',{
 assert.equal(o.managedConfig('light',{entity:'light.one'},'button',{}).type,'custom:button-card');
 assert.ok(o.managedRenderers('camera').some(([k])=>k==='advanced_camera'));
 assert.ok(!o.managedRenderers('camera').some(([k])=>k==='button'));
+assert.ok(o.managedRenderers('climate').some(([k])=>k==='mushroom'));
+assert.ok(o.managedRenderers('climate').some(([k])=>k==='accessible'));
+assert.ok(!o.managedRenderers('camera').some(([k])=>k==='mushroom'));
 o._demoIds=['light.one','camera.demo'];
 for(const [id,state] of Object.entries(o._hass.states))state.entity_id=id;
 o._hass.states['camera.demo']={entity_id:'camera.demo',state:'idle',attributes:{}};

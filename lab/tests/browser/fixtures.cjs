@@ -17,16 +17,23 @@ const test = base.extend({
     });
     context.setDefaultTimeout(10000);
     context.setDefaultNavigationTimeout(30000);
+    // Stop any restored tab before it can preload the previous module revision.
+    for(const restored of context.pages())await restored.goto('about:blank');
     // Persistent profiles can cache the old module URL (?v=36) across a hotfix.
+    // Read the real HA-served bytes before registering the route, so teardown
+    // never interrupts a second fetch spawned by an in-flight browser request.
+    const response=await context.request.get(baseURL+'/local/hki-lab-card.js?hki-test='+Date.now());
+    expect(response.ok()).toBe(true);
+    const deployedModule=await response.text();
     await context.route('**/local/hki-lab-card.js*', async route => {
-      const response=await route.fetch({url:baseURL+'/local/hki-lab-card.js?hki-test='+Date.now()});
-      await route.fulfill({status:response.status(),contentType:'text/javascript; charset=utf-8',body:await response.text(),headers:{'cache-control':'no-store'}});
+      await route.fulfill({status:200,contentType:'text/javascript; charset=utf-8',body:deployedModule,headers:{'cache-control':'no-store'}});
     });
     try { await use(context); } finally { await context.close(); }
   },
   page: async ({context}, use, info) => {
     const page = await context.newPage();
     const client=await context.newCDPSession(page);
+    await client.send('Network.clearBrowserCache');
     await client.send('Network.setCacheDisabled',{cacheDisabled:true});
     await client.send('Network.setBypassServiceWorker',{bypass:true});
     const errors = [], failedRequests = [], httpErrors=[];
@@ -39,6 +46,10 @@ const test = base.extend({
     await page.goto(baseURL+'/hki-lab/home');
     await expect(page.locator('hki-lab-card')).toBeVisible({timeout:30000});
     await expect.poll(() => page.locator('hki-lab-card').evaluate(c => c._layoutLoaded && !!c._hass?.user)).toBeTruthy();
+    if(hash(await page.locator('hki-lab-card').evaluate(c=>c.constructor.toString()))!==expectedClassHash){
+      await page.reload();
+      await expect.poll(()=>page.locator('hki-lab-card').evaluate(c=>c._layoutLoaded&&!!c._hass?.user)).toBeTruthy();
+    }
     expect(hash(await page.locator('hki-lab-card').evaluate(c=>c.constructor.toString())), 'Il browser deve caricare la stessa card presente in lab/seed, senza cache precedente.').toBe(expectedClassHash);
     await expect.poll(() => page.locator('hki-lab-card').evaluate(c => !!c._hass.states['input_boolean.lab_living_room'])).toBeTruthy();
     try { await use(page); expect(errors.filter(e=>e.includes('/local/hki-lab-card.js')||e.includes('start_stream_failed'))).toEqual([]); }
@@ -46,11 +57,13 @@ const test = base.extend({
       // Only diagnostic messages; no headers, WebSocket frames, auth state or HAR.
       await info.attach('browser-diagnostics', {body:JSON.stringify({errors,failedRequests,httpErrors},null,2),contentType:'application/json'});
       if(info.status !== info.expectedStatus && !page.isClosed()) await page.screenshot({path:info.outputPath('failure.png'),fullPage:true});
+      // Finish the cache-refresh request before closing its originating page.
+      if(!page.isClosed())await context.unrouteAll({behavior:'wait'});
       await page.close();
     }
   },
 });
 const card = page => page.locator('hki-lab-card');
-const ws = (page, message) => card(page).evaluate((c,m) => c._hass.callWS(m),message);
+const ws = (page, message) => card(page).evaluate((c,m) => c._hass.callWS(m).catch(e=>{throw Error(JSON.stringify(e));}),message);
 const open = (page, method) => card(page).evaluate((c,m) => c[m](),method);
 module.exports = {test, expect, card, ws, open, baseURL,authDir};

@@ -1,0 +1,11 @@
+name: hki-beta-install-r36
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:2026.12.0
+    ports:
+      - "127.0.0.1:8125:8123"
+    volumes:
+      - ./isolated-r36:/config
+    environment:
+      TZ: Europe/Rome
+    restart: "no"

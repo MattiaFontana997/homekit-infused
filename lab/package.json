@@ -6,7 +6,10 @@
     "test:browser": "playwright test",
     "test:login": "node tests/browser-login.cjs",
     "test:report": "playwright show-report",
-    "test:recover": "node tests/recover-owned-data.cjs"
+    "test:recover": "node tests/recover-owned-data.cjs",
+    "test:install": "playwright test -c playwright.install.config.cjs",
+    "test:native-theme": "node tests/check-native-theme.cjs",
+    "test:all": "npm run test:browser && npm run test:native-theme && npm run test:install"
   },
   "devDependencies": {
     "@playwright/test": "1.58.2",

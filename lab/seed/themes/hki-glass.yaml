@@ -19,6 +19,13 @@ HKI Glass:
   ha-color-primary-95: "#edf5ff"
   modes:
     light:
+      # Supported Mushroom and HA state variables; no vendor DOM or bundle patches.
+      mush-rgb-state-climate-heat: "145, 55, 16"
+      mush-rgb-state-climate-cool: "23, 80, 140"
+      state-climate-heat-color: "#913710"
+      state-climate-cool-color: "#17508c"
+      ha-picture-card-background-color: "rgba(0,0,0,0.72)"
+      ha-picture-card-text-color: "#ffffff"
       ha-card-border-radius: "32px"
       hki-card-radius: "32px"
       primary-color: "#175caa"
@@ -55,6 +62,13 @@ HKI Glass:
       success-color: "#086b4d"
       info-color: "#175caa"
     dark:
+      # Supported Mushroom and HA state variables; no vendor DOM or bundle patches.
+      mush-rgb-state-climate-heat: "255, 190, 155"
+      mush-rgb-state-climate-cool: "160, 207, 255"
+      state-climate-heat-color: "#ffbe9b"
+      state-climate-cool-color: "#a0cfff"
+      ha-picture-card-background-color: "rgba(0,0,0,0.72)"
+      ha-picture-card-text-color: "#ffffff"
       ha-card-border-radius: "32px"
       hki-card-radius: "32px"
       primary-color: "#9cc9ff"

@@ -1,1503 +1,2236 @@
 {
-  "generatedAt": "2026-12-08T16:08:25.697Z",
-  "baseCommit": "f3cc7ed09bb980fd3cf8e2472f352d0beb406ba2",
+  "generatedAt": "2026-12-08T18:02:29.643Z",
   "branch": "codex/hki-alpha09-r36-collaudo",
+  "baseCommit": "f3cc7ed09bb980fd3cf8e2472f352d0beb406ba2",
+  "previousCollaudoCommit": "f245dc4",
   "sources": {
-    "frontendSha256": "877da73c646d4768794452950d6a9424605db84c28fee79dae26ae106d71c425",
-    "backendSha256": "ca3fa01dc8f73a56efe2e251286ae340f6a8a54b420ab9981aa7ac6a8796c3d7"
+    "frontendSha256": "b23730f44e9ba63a782929c3998b394e746215afd31b630df0210eb66df0ddb2",
+    "backendSha256": "6a44790da2d2489a9fcd528d35bed137baaa2aba1c20c1f3cc06de6cc5503610",
+    "packagedFrontendSha256": "b23730f44e9ba63a782929c3998b394e746215afd31b630df0210eb66df0ddb2",
+    "deployedFrontendSha256": "b23730f44e9ba63a782929c3998b394e746215afd31b630df0210eb66df0ddb2",
+    "browserClassVerifiedByFixtures": true
+  },
+  "environment": {
+    "homeAssistant": "2026.12.0",
+    "chrome": "158.0.8127.88",
+    "playwright": "1.58.2",
+    "axe": "4.11.1",
+    "python": "3.14",
+    "main": "http://localhost:8124",
+    "isolated": "http://localhost:8125",
+    "simulatedDevicesOnly": true,
+    "credentialsVersioned": false,
+    "pushed": false
   },
   "backend": {
-    "passed": 17,
+    "passed": 18,
     "failed": 0,
-    "mode": "Real HA validators and decorators; in-memory stores and simulated service calls"
+    "mode": "Real HA validators and decorators; in-memory stores and simulated services",
+    "log": "lab/test-results/backend-beta-final.txt"
   },
-  "runs": [
+  "authoritativeRun": {
+    "path": "lab/test-results/beta-release/results.json",
+    "stats": {
+      "startTime": "2026-12-08T17:09:18.426Z",
+      "duration": 529980.8470000001,
+      "expected": 79,
+      "skipped": 2,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "projects": {
+      "desktop": {
+        "passed": 27,
+        "failed": 0,
+        "skipped": 0,
+        "errors": [],
+        "httpErrors": [],
+        "integratedAccessibility": [],
+        "panelAccessibility": [],
+        "defaultAccessibilityConformant": true,
+        "themes": [
+          {
+            "theme": "HKI Air",
+            "dark": false,
+            "text": "rgb(23, 38, 56)",
+            "radius": "30px",
+            "nativeRadii": [
+              "30px",
+              "30px",
+              "30px",
+              "30px",
+              "30px",
+              "30px",
+              "30px"
+            ],
+            "background": "#ffffff",
+            "loadMs": 62.5,
+            "domNodes": 906,
+            "overflow": 0,
+            "violations": []
+          },
+          {
+            "theme": "HKI Air",
+            "dark": true,
+            "text": "rgb(237, 244, 251)",
+            "radius": "30px",
+            "nativeRadii": [
+              "30px",
+              "30px",
+              "30px",
+              "30px",
+              "30px",
+              "30px",
+              "30px"
+            ],
+            "background": "#1c2a3b",
+            "loadMs": 57.20000000298023,
+            "domNodes": 906,
+            "overflow": 0,
+            "violations": []
+          },
+          {
+            "theme": "HKI Obsidian",
+            "dark": false,
+            "text": "rgb(40, 39, 34)",
+            "radius": "24px",
+            "nativeRadii": [
+              "24px",
+              "24px",
+              "24px",
+              "24px",
+              "24px",
+              "24px",
+              "24px"
+            ],
+            "background": "#fdfcf9",
+            "loadMs": 49.099999994039536,
+            "domNodes": 906,
+            "overflow": 0,
+            "violations": []
+          },
+          {
+            "theme": "HKI Obsidian",
+            "dark": true,
+            "text": "rgb(244, 241, 235)",
+            "radius": "24px",
+            "nativeRadii": [
+              "24px",
+              "24px",
+              "24px",
+              "24px",
+              "24px",
+              "24px",
+              "24px"
+            ],
+            "background": "#222428",
+            "loadMs": 48.900000005960464,
+            "domNodes": 906,
+            "overflow": 0,
+            "violations": []
+          },
+          {
+            "theme": "HKI Glass",
+            "dark": false,
+            "text": "rgb(23, 36, 56)",
+            "radius": "32px",
+            "nativeRadii": [
+              "32px",
+              "32px",
+              "32px",
+              "32px",
+              "32px",
+              "32px",
+              "32px"
+            ],
+            "background": "#f8faff",
+            "loadMs": 46.79999999701977,
+            "domNodes": 906,
+            "overflow": 0,
+            "violations": []
+          },
+          {
+            "theme": "HKI Glass",
+            "dark": true,
+            "text": "rgb(240, 245, 255)",
+            "radius": "32px",
+            "nativeRadii": [
+              "32px",
+              "32px",
+              "32px",
+              "32px",
+              "32px",
+              "32px",
+              "32px"
+            ],
+            "background": "#243044",
+            "loadMs": 61.6000000089407,
+            "domNodes": 906,
+            "overflow": 0,
+            "violations": []
+          }
+        ],
+        "performance": {
+          "before": {
+            "readyMs": 1025.4000000059605,
+            "nodes": 906,
+            "managed": 9
+          },
+          "after": {
+            "nodes": 906,
+            "managed": 9,
+            "performance": {
+              "longTasks": [
+                103,
+                79
+              ],
+              "cls": 0,
+              "lcp": 52
+            },
+            "heap": 39804925
+          }
+        },
+        "liveRoomGeneration": {
+          "areas": 2,
+          "assignedDemoEntities": [
+            "light.bed_light",
+            "cover.living_room_window",
+            "climate.hvac",
+            "sensor.outside_humidity"
+          ],
+          "pages": 2,
+          "sharedHomePreserved": true,
+          "duplicatePages": false
+        },
+        "mushroom": {
+          "conformant": false,
+          "audits": [
+            {
+              "theme": "HKI Air",
+              "dark": false,
+              "conformant": false,
+              "violations": [
+                {
+                  "id": "button-name",
+                  "impact": "critical",
+                  "count": 31
+                }
+              ]
+            },
+            {
+              "theme": "HKI Air",
+              "dark": true,
+              "conformant": false,
+              "violations": [
+                {
+                  "id": "button-name",
+                  "impact": "critical",
+                  "count": 31
+                }
+              ]
+            },
+            {
+              "theme": "HKI Obsidian",
+              "dark": false,
+              "conformant": false,
+              "violations": [
+                {
+                  "id": "button-name",
+                  "impact": "critical",
+                  "count": 31
+                }
+              ]
+            },
+            {
+              "theme": "HKI Obsidian",
+              "dark": true,
+              "conformant": false,
+              "violations": [
+                {
+                  "id": "button-name",
+                  "impact": "critical",
+                  "count": 31
+                }
+              ]
+            },
+            {
+              "theme": "HKI Glass",
+              "dark": false,
+              "conformant": false,
+              "violations": [
+                {
+                  "id": "button-name",
+                  "impact": "critical",
+                  "count": 31
+                }
+              ]
+            },
+            {
+              "theme": "HKI Glass",
+              "dark": true,
+              "conformant": false,
+              "violations": [
+                {
+                  "id": "button-name",
+                  "impact": "critical",
+                  "count": 31
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "tablet": {
+        "passed": 26,
+        "failed": 0,
+        "skipped": 1,
+        "errors": [],
+        "httpErrors": [],
+        "integratedAccessibility": [],
+        "panelAccessibility": [],
+        "defaultAccessibilityConformant": true,
+        "themes": [
+          {
+            "theme": "HKI Air",
+            "dark": false,
+            "text": "rgb(23, 38, 56)",
+            "radius": "30px",
+            "nativeRadii": [
+              "30px",
+              "30px",
+              "30px",
+              "30px",
+              "30px",
+              "30px",
+              "30px"
+            ],
+            "background": "#ffffff",
+            "loadMs": 58.5,
+            "domNodes": 906,
+            "overflow": 0,
+            "violations": []
+          },
+          {
+            "theme": "HKI Air",
+            "dark": true,
+            "text": "rgb(237, 244, 251)",
+            "radius": "30px",
+            "nativeRadii": [
+              "30px",
+              "30px",
+              "30px",
+              "30px",
+              "30px",
+              "30px",
+              "30px"
+            ],
+            "background": "#1c2a3b",
+            "loadMs": 50.8999999910593,
+            "domNodes": 906,
+            "overflow": 0,
+            "violations": []
+          },
+          {
+            "theme": "HKI Obsidian",
+            "dark": false,
+            "text": "rgb(40, 39, 34)",
+            "radius": "24px",
+            "nativeRadii": [
+              "24px",
+              "24px",
+              "24px",
+              "24px",
+              "24px",
+              "24px",
+              "24px"
+            ],
+            "background": "#fdfcf9",
+            "loadMs": 51.20000000298023,
+            "domNodes": 906,
+            "overflow": 0,
+            "violations": []
+          },
+          {
+            "theme": "HKI Obsidian",
+            "dark": true,
+            "text": "rgb(244, 241, 235)",
+            "radius": "24px",
+            "nativeRadii": [
+              "24px",
+              "24px",
+              "24px",
+              "24px",
+              "24px",
+              "24px",
+              "24px"
+            ],
+            "background": "#222428",
+            "loadMs": 50.900000005960464,
+            "domNodes": 906,
+            "overflow": 0,
+            "violations": []
+          },
+          {
+            "theme": "HKI Glass",
+            "dark": false,
+            "text": "rgb(23, 36, 56)",
+            "radius": "32px",
+            "nativeRadii": [
+              "32px",
+              "32px",
+              "32px",
+              "32px",
+              "32px",
+              "32px",
+              "32px"
+            ],
+            "background": "#f8faff",
+            "loadMs": 66.5,
+            "domNodes": 906,
+            "overflow": 0,
+            "violations": []
+          },
+          {
+            "theme": "HKI Glass",
+            "dark": true,
+            "text": "rgb(240, 245, 255)",
+            "radius": "32px",
+            "nativeRadii": [
+              "32px",
+              "32px",
+              "32px",
+              "32px",
+              "32px",
+              "32px",
+              "32px"
+            ],
+            "background": "#243044",
+            "loadMs": 48.70000000298023,
+            "domNodes": 906,
+            "overflow": 0,
+            "violations": []
+          }
+        ],
+        "performance": {
+          "before": {
+            "readyMs": 972.5,
+            "nodes": 906,
+            "managed": 9
+          },
+          "after": {
+            "nodes": 906,
+            "managed": 9,
+            "performance": {
+              "longTasks": [
+                81,
+                63
+              ],
+              "cls": 0,
+              "lcp": 72
+            },
+            "heap": 32064734
+          }
+        },
+        "liveRoomGeneration": {
+          "areas": 2,
+          "assignedDemoEntities": [
+            "light.bed_light",
+            "cover.living_room_window",
+            "climate.hvac",
+            "sensor.outside_humidity"
+          ],
+          "pages": 2,
+          "sharedHomePreserved": true,
+          "duplicatePages": false
+        },
+        "mushroom": {
+          "conformant": false,
+          "audits": [
+            {
+              "theme": "HKI Air",
+              "dark": false,
+              "conformant": false,
+              "violations": [
+                {
+                  "id": "button-name",
+                  "impact": "critical",
+                  "count": 31
+                }
+              ]
+            },
+            {
+              "theme": "HKI Air",
+              "dark": true,
+              "conformant": false,
+              "violations": [
+                {
+                  "id": "button-name",
+                  "impact": "critical",
+                  "count": 31
+                }
+              ]
+            },
+            {
+              "theme": "HKI Obsidian",
+              "dark": false,
+              "conformant": false,
+              "violations": [
+                {
+                  "id": "button-name",
+                  "impact": "critical",
+                  "count": 31
+                }
+              ]
+            },
+            {
+              "theme": "HKI Obsidian",
+              "dark": true,
+              "conformant": false,
+              "violations": [
+                {
+                  "id": "button-name",
+                  "impact": "critical",
+                  "count": 31
+                }
+              ]
+            },
+            {
+              "theme": "HKI Glass",
+              "dark": false,
+              "conformant": false,
+              "violations": [
+                {
+                  "id": "button-name",
+                  "impact": "critical",
+                  "count": 31
+                }
+              ]
+            },
+            {
+              "theme": "HKI Glass",
+              "dark": true,
+              "conformant": false,
+              "violations": [
+                {
+                  "id": "button-name",
+                  "impact": "critical",
+                  "count": 31
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "phone": {
+        "passed": 26,
+        "failed": 0,
+        "skipped": 1,
+        "errors": [],
+        "httpErrors": [],
+        "integratedAccessibility": [],
+        "panelAccessibility": [],
+        "defaultAccessibilityConformant": true,
+        "themes": [
+          {
+            "theme": "HKI Air",
+            "dark": false,
+            "text": "rgb(23, 38, 56)",
+            "radius": "30px",
+            "nativeRadii": [
+              "30px",
+              "30px",
+              "30px",
+              "30px",
+              "30px",
+              "30px",
+              "30px"
+            ],
+            "background": "#ffffff",
+            "loadMs": 49.20000000298023,
+            "domNodes": 906,
+            "overflow": 0,
+            "violations": []
+          },
+          {
+            "theme": "HKI Air",
+            "dark": true,
+            "text": "rgb(237, 244, 251)",
+            "radius": "30px",
+            "nativeRadii": [
+              "30px",
+              "30px",
+              "30px",
+              "30px",
+              "30px",
+              "30px",
+              "30px"
+            ],
+            "background": "#1c2a3b",
+            "loadMs": 49.599999994039536,
+            "domNodes": 906,
+            "overflow": 0,
+            "violations": []
+          },
+          {
+            "theme": "HKI Obsidian",
+            "dark": false,
+            "text": "rgb(40, 39, 34)",
+            "radius": "24px",
+            "nativeRadii": [
+              "24px",
+              "24px",
+              "24px",
+              "24px",
+              "24px",
+              "24px",
+              "24px"
+            ],
+            "background": "#fdfcf9",
+            "loadMs": 46.20000000298023,
+            "domNodes": 906,
+            "overflow": 0,
+            "violations": []
+          },
+          {
+            "theme": "HKI Obsidian",
+            "dark": true,
+            "text": "rgb(244, 241, 235)",
+            "radius": "24px",
+            "nativeRadii": [
+              "24px",
+              "24px",
+              "24px",
+              "24px",
+              "24px",
+              "24px",
+              "24px"
+            ],
+            "background": "#222428",
+            "loadMs": 43.099999994039536,
+            "domNodes": 906,
+            "overflow": 0,
+            "violations": []
+          },
+          {
+            "theme": "HKI Glass",
+            "dark": false,
+            "text": "rgb(23, 36, 56)",
+            "radius": "32px",
+            "nativeRadii": [
+              "32px",
+              "32px",
+              "32px",
+              "32px",
+              "32px",
+              "32px",
+              "32px"
+            ],
+            "background": "#f8faff",
+            "loadMs": 47.5,
+            "domNodes": 906,
+            "overflow": 0,
+            "violations": []
+          },
+          {
+            "theme": "HKI Glass",
+            "dark": true,
+            "text": "rgb(240, 245, 255)",
+            "radius": "32px",
+            "nativeRadii": [
+              "32px",
+              "32px",
+              "32px",
+              "32px",
+              "32px",
+              "32px",
+              "32px"
+            ],
+            "background": "#243044",
+            "loadMs": 48.5,
+            "domNodes": 906,
+            "overflow": 0,
+            "violations": []
+          }
+        ],
+        "performance": {
+          "before": {
+            "readyMs": 966,
+            "nodes": 906,
+            "managed": 9
+          },
+          "after": {
+            "nodes": 906,
+            "managed": 9,
+            "performance": {
+              "longTasks": [
+                94,
+                67
+              ],
+              "cls": 0,
+              "lcp": 60
+            },
+            "heap": 31454786
+          }
+        },
+        "liveRoomGeneration": {
+          "areas": 2,
+          "assignedDemoEntities": [
+            "light.bed_light",
+            "cover.living_room_window",
+            "climate.hvac",
+            "sensor.outside_humidity"
+          ],
+          "pages": 2,
+          "sharedHomePreserved": true,
+          "duplicatePages": false
+        },
+        "mushroom": {
+          "conformant": false,
+          "audits": [
+            {
+              "theme": "HKI Air",
+              "dark": false,
+              "conformant": false,
+              "violations": [
+                {
+                  "id": "button-name",
+                  "impact": "critical",
+                  "count": 31
+                }
+              ]
+            },
+            {
+              "theme": "HKI Air",
+              "dark": true,
+              "conformant": false,
+              "violations": [
+                {
+                  "id": "button-name",
+                  "impact": "critical",
+                  "count": 31
+                }
+              ]
+            },
+            {
+              "theme": "HKI Obsidian",
+              "dark": false,
+              "conformant": false,
+              "violations": [
+                {
+                  "id": "button-name",
+                  "impact": "critical",
+                  "count": 31
+                }
+              ]
+            },
+            {
+              "theme": "HKI Obsidian",
+              "dark": true,
+              "conformant": false,
+              "violations": [
+                {
+                  "id": "button-name",
+                  "impact": "critical",
+                  "count": 31
+                }
+              ]
+            },
+            {
+              "theme": "HKI Glass",
+              "dark": false,
+              "conformant": false,
+              "violations": [
+                {
+                  "id": "button-name",
+                  "impact": "critical",
+                  "count": 31
+                }
+              ]
+            },
+            {
+              "theme": "HKI Glass",
+              "dark": true,
+              "conformant": false,
+              "violations": [
+                {
+                  "id": "button-name",
+                  "impact": "critical",
+                  "count": 31
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "tests": [
+      {
+        "project": "desktop",
+        "title": "Mushroom esplicita: contrasto nei sei temi e audit integrale della compatibilità",
+        "status": "passed",
+        "durationMs": 30359
+      },
+      {
+        "project": "desktop",
+        "title": "Popup accessibile: controlli semantici, tastiera e rilascio riferimenti",
+        "status": "passed",
+        "durationMs": 1914
+      },
+      {
+        "project": "tablet",
+        "title": "Mushroom esplicita: contrasto nei sei temi e audit integrale della compatibilità",
+        "status": "passed",
+        "durationMs": 31804
+      },
+      {
+        "project": "tablet",
+        "title": "Popup accessibile: controlli semantici, tastiera e rilascio riferimenti",
+        "status": "passed",
+        "durationMs": 1818
+      },
+      {
+        "project": "phone",
+        "title": "Mushroom esplicita: contrasto nei sei temi e audit integrale della compatibilità",
+        "status": "passed",
+        "durationMs": 31675
+      },
+      {
+        "project": "phone",
+        "title": "Popup accessibile: controlli semantici, tastiera e rilascio riferimenti",
+        "status": "passed",
+        "durationMs": 1783
+      },
+      {
+        "project": "desktop",
+        "title": "Controlli simulati: toggle, stato live, slider e popup nativo",
+        "status": "passed",
+        "durationMs": 6771
+      },
+      {
+        "project": "desktop",
+        "title": "Card HKI dettagliate: luce, cover, clima, media e aspirapolvere",
+        "status": "passed",
+        "durationMs": 5117
+      },
+      {
+        "project": "desktop",
+        "title": "Popup dispositivo e sezione; camera statica senza richieste streaming",
+        "status": "passed",
+        "durationMs": 3925
+      },
+      {
+        "project": "desktop",
+        "title": "Preferiti personali: aggiunta, salvataggio, reload e ripristino",
+        "status": "passed",
+        "durationMs": 2922
+      },
+      {
+        "project": "desktop",
+        "title": "Gestione stanze/pagine, Studio con salvataggio e conflitto revisione",
+        "status": "passed",
+        "durationMs": 5855
+      },
+      {
+        "project": "desktop",
+        "title": "Energia: storico reale, tariffa e validazione contatori distinti",
+        "status": "passed",
+        "durationMs": 1984
+      },
+      {
+        "project": "desktop",
+        "title": "Backup JSON reale e rifiuto importazione invalida senza perdita dati",
+        "status": "passed",
+        "durationMs": 1864
+      },
+      {
+        "project": "desktop",
+        "title": "Demo: anteprime statiche caricate anche dopo lo scorrimento",
+        "status": "passed",
+        "durationMs": 3024
+      },
+      {
+        "project": "tablet",
+        "title": "Controlli simulati: toggle, stato live, slider e popup nativo",
+        "status": "passed",
+        "durationMs": 4077
+      },
+      {
+        "project": "tablet",
+        "title": "Card HKI dettagliate: luce, cover, clima, media e aspirapolvere",
+        "status": "passed",
+        "durationMs": 5077
+      },
+      {
+        "project": "tablet",
+        "title": "Popup dispositivo e sezione; camera statica senza richieste streaming",
+        "status": "passed",
+        "durationMs": 3818
+      },
+      {
+        "project": "tablet",
+        "title": "Preferiti personali: aggiunta, salvataggio, reload e ripristino",
+        "status": "passed",
+        "durationMs": 2933
+      },
+      {
+        "project": "tablet",
+        "title": "Gestione stanze/pagine, Studio con salvataggio e conflitto revisione",
+        "status": "passed",
+        "durationMs": 5867
+      },
+      {
+        "project": "tablet",
+        "title": "Energia: storico reale, tariffa e validazione contatori distinti",
+        "status": "passed",
+        "durationMs": 2050
+      },
+      {
+        "project": "tablet",
+        "title": "Backup JSON reale e rifiuto importazione invalida senza perdita dati",
+        "status": "passed",
+        "durationMs": 1922
+      },
+      {
+        "project": "tablet",
+        "title": "Demo: anteprime statiche caricate anche dopo lo scorrimento",
+        "status": "passed",
+        "durationMs": 5099
+      },
+      {
+        "project": "phone",
+        "title": "Controlli simulati: toggle, stato live, slider e popup nativo",
+        "status": "passed",
+        "durationMs": 3800
+      },
+      {
+        "project": "phone",
+        "title": "Card HKI dettagliate: luce, cover, clima, media e aspirapolvere",
+        "status": "passed",
+        "durationMs": 4956
+      },
+      {
+        "project": "phone",
+        "title": "Popup dispositivo e sezione; camera statica senza richieste streaming",
+        "status": "passed",
+        "durationMs": 3776
+      },
+      {
+        "project": "phone",
+        "title": "Preferiti personali: aggiunta, salvataggio, reload e ripristino",
+        "status": "passed",
+        "durationMs": 2805
+      },
+      {
+        "project": "phone",
+        "title": "Gestione stanze/pagine, Studio con salvataggio e conflitto revisione",
+        "status": "passed",
+        "durationMs": 5371
+      },
+      {
+        "project": "phone",
+        "title": "Energia: storico reale, tariffa e validazione contatori distinti",
+        "status": "passed",
+        "durationMs": 1907
+      },
+      {
+        "project": "phone",
+        "title": "Backup JSON reale e rifiuto importazione invalida senza perdita dati",
+        "status": "passed",
+        "durationMs": 1874
+      },
+      {
+        "project": "phone",
+        "title": "Demo: anteprime statiche caricate anche dopo lo scorrimento",
+        "status": "passed",
+        "durationMs": 3015
+      },
+      {
+        "project": "desktop",
+        "title": "Temi nativi HA: Air, Obsidian e Glass chiari/scuri, accessibilità e prestazioni",
+        "status": "passed",
+        "durationMs": 35530
+      },
+      {
+        "project": "desktop",
+        "title": "Accessibilità integrata Demo: nessuna violazione seria o critica nelle dipendenze",
+        "status": "passed",
+        "durationMs": 4874
+      },
+      {
+        "project": "desktop",
+        "title": "Home, Menu e Demo: navigazione, layout e assenza di overflow",
+        "status": "passed",
+        "durationMs": 5204
+      },
+      {
+        "project": "desktop",
+        "title": "Pannelli HKI: apertura, nome accessibile e chiusura da tastiera",
+        "status": "passed",
+        "durationMs": 2302
+      },
+      {
+        "project": "desktop",
+        "title": "Studio: modifica bozza, annulla/ripeti e chiusura senza salvare",
+        "status": "passed",
+        "durationMs": 2136
+      },
+      {
+        "project": "tablet",
+        "title": "Temi nativi HA: Air, Obsidian e Glass chiari/scuri, accessibilità e prestazioni",
+        "status": "passed",
+        "durationMs": 35214
+      },
+      {
+        "project": "tablet",
+        "title": "Accessibilità integrata Demo: nessuna violazione seria o critica nelle dipendenze",
+        "status": "passed",
+        "durationMs": 4837
+      },
+      {
+        "project": "tablet",
+        "title": "Home, Menu e Demo: navigazione, layout e assenza di overflow",
+        "status": "passed",
+        "durationMs": 5202
+      },
+      {
+        "project": "tablet",
+        "title": "Pannelli HKI: apertura, nome accessibile e chiusura da tastiera",
+        "status": "passed",
+        "durationMs": 2297
+      },
+      {
+        "project": "tablet",
+        "title": "Studio: modifica bozza, annulla/ripeti e chiusura senza salvare",
+        "status": "passed",
+        "durationMs": 1999
+      },
+      {
+        "project": "phone",
+        "title": "Temi nativi HA: Air, Obsidian e Glass chiari/scuri, accessibilità e prestazioni",
+        "status": "passed",
+        "durationMs": 35071
+      },
+      {
+        "project": "phone",
+        "title": "Accessibilità integrata Demo: nessuna violazione seria o critica nelle dipendenze",
+        "status": "passed",
+        "durationMs": 4451
+      },
+      {
+        "project": "phone",
+        "title": "Home, Menu e Demo: navigazione, layout e assenza di overflow",
+        "status": "passed",
+        "durationMs": 5326
+      },
+      {
+        "project": "phone",
+        "title": "Pannelli HKI: apertura, nome accessibile e chiusura da tastiera",
+        "status": "passed",
+        "durationMs": 2154
+      },
+      {
+        "project": "phone",
+        "title": "Studio: modifica bozza, annulla/ripeti e chiusura senza salvare",
+        "status": "passed",
+        "durationMs": 1909
+      },
+      {
+        "project": "desktop",
+        "title": "Accessibilità dei pannelli HKI e dei campi di configurazione",
+        "status": "passed",
+        "durationMs": 14926
+      },
+      {
+        "project": "desktop",
+        "title": "Prestazioni Demo: tempo card pronta, long task, CLS e stabilità del DOM",
+        "status": "passed",
+        "durationMs": 3538
+      },
+      {
+        "project": "tablet",
+        "title": "Accessibilità dei pannelli HKI e dei campi di configurazione",
+        "status": "passed",
+        "durationMs": 12283
+      },
+      {
+        "project": "tablet",
+        "title": "Prestazioni Demo: tempo card pronta, long task, CLS e stabilità del DOM",
+        "status": "passed",
+        "durationMs": 3337
+      },
+      {
+        "project": "phone",
+        "title": "Accessibilità dei pannelli HKI e dei campi di configurazione",
+        "status": "passed",
+        "durationMs": 11459
+      },
+      {
+        "project": "phone",
+        "title": "Prestazioni Demo: tempo card pronta, long task, CLS e stabilità del DOM",
+        "status": "passed",
+        "durationMs": 2841
+      },
+      {
+        "project": "desktop",
+        "title": "Aspetto: profilo tablet a parete, navigazione e persistenza locale",
+        "status": "passed",
+        "durationMs": 2854
+      },
+      {
+        "project": "desktop",
+        "title": "Segnalazioni: batteria e offline simulati, ricerca e ritorno focus",
+        "status": "passed",
+        "durationMs": 2062
+      },
+      {
+        "project": "desktop",
+        "title": "Scheduler precedente: form accessibile e validazione senza salvare",
+        "status": "passed",
+        "durationMs": 1922
+      },
+      {
+        "project": "desktop",
+        "title": "Telecamera Demo con flag STREAM ingannevole: snapshot e fallback sicuro",
+        "status": "passed",
+        "durationMs": 1852
+      },
+      {
+        "project": "desktop",
+        "title": "Renderer energia nativo rispettato anche con ApexCharts installata",
+        "status": "passed",
+        "durationMs": 1751
+      },
+      {
+        "project": "desktop",
+        "title": "Errori servizi: messaggio visibile e riabilitazione del controllo",
+        "status": "passed",
+        "durationMs": 2076
+      },
+      {
+        "project": "desktop",
+        "title": "Permessi frontend non amministratore (iniezione locale, nessuna modifica account)",
+        "status": "passed",
+        "durationMs": 1799
+      },
+      {
+        "project": "tablet",
+        "title": "Aspetto: profilo tablet a parete, navigazione e persistenza locale",
+        "status": "passed",
+        "durationMs": 2800
+      },
+      {
+        "project": "tablet",
+        "title": "Segnalazioni: batteria e offline simulati, ricerca e ritorno focus",
+        "status": "passed",
+        "durationMs": 2049
+      },
+      {
+        "project": "tablet",
+        "title": "Scheduler precedente: form accessibile e validazione senza salvare",
+        "status": "passed",
+        "durationMs": 1861
+      },
+      {
+        "project": "tablet",
+        "title": "Telecamera Demo con flag STREAM ingannevole: snapshot e fallback sicuro",
+        "status": "passed",
+        "durationMs": 1735
+      },
+      {
+        "project": "tablet",
+        "title": "Renderer energia nativo rispettato anche con ApexCharts installata",
+        "status": "passed",
+        "durationMs": 3555
+      },
+      {
+        "project": "tablet",
+        "title": "Errori servizi: messaggio visibile e riabilitazione del controllo",
+        "status": "passed",
+        "durationMs": 2277
+      },
+      {
+        "project": "tablet",
+        "title": "Permessi frontend non amministratore (iniezione locale, nessuna modifica account)",
+        "status": "passed",
+        "durationMs": 1760
+      },
+      {
+        "project": "phone",
+        "title": "Aspetto: profilo tablet a parete, navigazione e persistenza locale",
+        "status": "passed",
+        "durationMs": 2757
+      },
+      {
+        "project": "phone",
+        "title": "Segnalazioni: batteria e offline simulati, ricerca e ritorno focus",
+        "status": "passed",
+        "durationMs": 1989
+      },
+      {
+        "project": "phone",
+        "title": "Scheduler precedente: form accessibile e validazione senza salvare",
+        "status": "passed",
+        "durationMs": 1810
+      },
+      {
+        "project": "phone",
+        "title": "Telecamera Demo con flag STREAM ingannevole: snapshot e fallback sicuro",
+        "status": "passed",
+        "durationMs": 1851
+      },
+      {
+        "project": "phone",
+        "title": "Renderer energia nativo rispettato anche con ApexCharts installata",
+        "status": "passed",
+        "durationMs": 2173
+      },
+      {
+        "project": "phone",
+        "title": "Errori servizi: messaggio visibile e riabilitazione del controllo",
+        "status": "passed",
+        "durationMs": 1839
+      },
+      {
+        "project": "phone",
+        "title": "Permessi frontend non amministratore (iniezione locale, nessuna modifica account)",
+        "status": "passed",
+        "durationMs": 1685
+      },
+      {
+        "project": "desktop",
+        "title": "Stanze reali HA: aree con entità Demo assegnate, generazione UI e ripristino",
+        "status": "passed",
+        "durationMs": 4227
+      },
+      {
+        "project": "tablet",
+        "title": "Stanze reali HA: aree con entità Demo assegnate, generazione UI e ripristino",
+        "status": "passed",
+        "durationMs": 4289
+      },
+      {
+        "project": "phone",
+        "title": "Stanze reali HA: aree con entità Demo assegnate, generazione UI e ripristino",
+        "status": "passed",
+        "durationMs": 4205
+      },
+      {
+        "project": "desktop",
+        "title": "Azioni rapide: crea, esegui su booleano simulato e rimuovi solo il dato di test",
+        "status": "passed",
+        "durationMs": 2017
+      },
+      {
+        "project": "desktop",
+        "title": "Scheduler avanzato: evento reale a browser chiuso e ripristino",
+        "status": "passed",
+        "durationMs": 72826
+      },
+      {
+        "project": "tablet",
+        "title": "Azioni rapide: crea, esegui su booleano simulato e rimuovi solo il dato di test",
+        "status": "passed",
+        "durationMs": 2065
+      },
+      {
+        "project": "tablet",
+        "title": "Scheduler avanzato: evento reale a browser chiuso e ripristino",
+        "status": "skipped",
+        "durationMs": 1679
+      },
+      {
+        "project": "phone",
+        "title": "Azioni rapide: crea, esegui su booleano simulato e rimuovi solo il dato di test",
+        "status": "passed",
+        "durationMs": 1974
+      },
+      {
+        "project": "phone",
+        "title": "Scheduler avanzato: evento reale a browser chiuso e ripristino",
+        "status": "skipped",
+        "durationMs": 1624
+      }
+    ]
+  },
+  "history": [
     {
-      "path": "lab/test-results/evidence.json",
+      "path": "lab/test-results/beta-final/results.json",
       "stats": {
-        "startTime": "2026-12-08T15:53:48.799Z",
-        "duration": 360847.904,
-        "expected": 66,
+        "startTime": "2026-12-08T16:31:21.839Z",
+        "duration": 520924.916,
+        "expected": 72,
         "skipped": 2,
         "unexpected": 4,
         "flaky": 0
+      },
+      "authoritative": false,
+      "diagnostics": {
+        "desktop": {
+          "errors": [],
+          "httpErrors": []
+        },
+        "tablet": {
+          "errors": [],
+          "httpErrors": []
+        },
+        "phone": {
+          "errors": [],
+          "httpErrors": []
+        }
       }
     },
     {
-      "path": "lab/test-results/retest-tablet/evidence.json",
+      "path": "lab/test-results/beta-complete/results.json",
       "stats": {
-        "startTime": "2026-12-08T16:00:34.687Z",
-        "duration": 33710.327,
-        "expected": 8,
-        "skipped": 0,
-        "unexpected": 0,
-        "flaky": 0
-      }
-    },
-    {
-      "path": "lab/test-results/retest-dependencies/evidence.json",
-      "stats": {
-        "startTime": "2026-12-08T16:01:53.947Z",
-        "duration": 116294.352,
-        "expected": 3,
-        "skipped": 0,
-        "unexpected": 3,
-        "flaky": 0
-      }
-    },
-    {
-      "path": "lab/test-results/retest-ha-module/evidence.json",
-      "stats": {
-        "startTime": "2026-12-08T16:07:13.244Z",
-        "duration": 41119.529,
-        "expected": 1,
-        "skipped": 0,
+        "startTime": "2026-12-08T16:44:33.452Z",
+        "duration": 551287.055,
+        "expected": 78,
+        "skipped": 2,
         "unexpected": 1,
         "flaky": 0
+      },
+      "authoritative": false,
+      "diagnostics": {
+        "desktop": {
+          "errors": [],
+          "httpErrors": []
+        },
+        "tablet": {
+          "errors": [],
+          "httpErrors": []
+        },
+        "phone": {
+          "errors": [],
+          "httpErrors": []
+        }
+      }
+    },
+    {
+      "path": "lab/test-results/beta-confirmed/results.json",
+      "stats": {
+        "startTime": "2026-12-08T16:54:20.532Z",
+        "duration": 516171.874,
+        "expected": 79,
+        "skipped": 2,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "authoritative": false,
+      "diagnostics": {
+        "desktop": {
+          "errors": [],
+          "httpErrors": []
+        },
+        "tablet": {
+          "errors": [],
+          "httpErrors": []
+        },
+        "phone": {
+          "errors": [
+            "Failed to fetch dynamically imported module: http://localhost:8124/frontend_latest/19141.d62cc21c7c1f1d6e.js"
+          ],
+          "httpErrors": []
+        }
+      }
+    },
+    {
+      "path": "lab/test-results/beta-release/results.json",
+      "stats": {
+        "startTime": "2026-12-08T17:09:18.426Z",
+        "duration": 529980.8470000001,
+        "expected": 79,
+        "skipped": 2,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "authoritative": true,
+      "diagnostics": {
+        "desktop": {
+          "errors": [],
+          "httpErrors": []
+        },
+        "tablet": {
+          "errors": [],
+          "httpErrors": []
+        },
+        "phone": {
+          "errors": [],
+          "httpErrors": []
+        }
       }
     }
   ],
-  "totals": {
-    "passed": 67,
-    "failed": 3,
-    "skipped": 2
+  "nativeTheme": {
+    "path": "lab/test-results/native-final-verified/native-theme.json",
+    "audits": [
+      {
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dark": false,
+        "theme": "default",
+        "overflow": 0,
+        "violations": [],
+        "panels": [
+          {
+            "method": "openSettingsCenter",
+            "violations": []
+          },
+          {
+            "method": "openPreferences",
+            "violations": []
+          },
+          {
+            "method": "openDeviceSearch",
+            "violations": []
+          },
+          {
+            "method": "openHealthCenter",
+            "violations": []
+          },
+          {
+            "method": "openEnergyCenter",
+            "violations": []
+          },
+          {
+            "method": "openFavorites",
+            "violations": []
+          },
+          {
+            "method": "openDependencies",
+            "violations": []
+          },
+          {
+            "method": "openAdvancedScheduler",
+            "violations": []
+          },
+          {
+            "method": "openScheduler",
+            "violations": []
+          },
+          {
+            "method": "openPageManager",
+            "violations": []
+          },
+          {
+            "method": "openHeaderSettings",
+            "violations": []
+          },
+          {
+            "method": "openBackup",
+            "violations": []
+          },
+          {
+            "method": "openFirstSetup",
+            "violations": []
+          },
+          {
+            "method": "openLayoutEditor",
+            "violations": []
+          }
+        ]
+      },
+      {
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dark": true,
+        "theme": "default",
+        "overflow": 0,
+        "violations": [],
+        "panels": [
+          {
+            "method": "openSettingsCenter",
+            "violations": []
+          },
+          {
+            "method": "openPreferences",
+            "violations": []
+          },
+          {
+            "method": "openDeviceSearch",
+            "violations": []
+          },
+          {
+            "method": "openHealthCenter",
+            "violations": []
+          },
+          {
+            "method": "openEnergyCenter",
+            "violations": []
+          },
+          {
+            "method": "openFavorites",
+            "violations": []
+          },
+          {
+            "method": "openDependencies",
+            "violations": []
+          },
+          {
+            "method": "openAdvancedScheduler",
+            "violations": []
+          },
+          {
+            "method": "openScheduler",
+            "violations": []
+          },
+          {
+            "method": "openPageManager",
+            "violations": []
+          },
+          {
+            "method": "openHeaderSettings",
+            "violations": []
+          },
+          {
+            "method": "openBackup",
+            "violations": []
+          },
+          {
+            "method": "openFirstSetup",
+            "violations": []
+          },
+          {
+            "method": "openLayoutEditor",
+            "violations": []
+          }
+        ]
+      },
+      {
+        "viewport": {
+          "width": 820,
+          "height": 1180
+        },
+        "dark": false,
+        "theme": "default",
+        "overflow": 0,
+        "violations": []
+      },
+      {
+        "viewport": {
+          "width": 820,
+          "height": 1180
+        },
+        "dark": true,
+        "theme": "default",
+        "overflow": 0,
+        "violations": []
+      },
+      {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "dark": false,
+        "theme": "default",
+        "overflow": 0,
+        "violations": []
+      },
+      {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "dark": true,
+        "theme": "default",
+        "overflow": 0,
+        "violations": []
+      }
+    ],
+    "completed": true
   },
-  "projects": {
-    "desktop": {
-      "passed": 23,
-      "failed": 1,
+  "optionalMushroom": {
+    "conformant": false,
+    "strictGateExitCode": 1,
+    "unnamedButtonsPerAudit": 31,
+    "auditCombinations": 18,
+    "contrastViolations": 0,
+    "bundlesModified": false,
+    "sampleFullViolations": [
+      {
+        "id": "button-name",
+        "impact": "critical",
+        "nodes": [
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                ".native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-climate-card",
+                "mushroom-climate-temperature-control",
+                "mushroom-input-number:nth-child(1)",
+                ".minus.button"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          },
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                ".native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-climate-card",
+                "mushroom-climate-temperature-control",
+                "mushroom-input-number:nth-child(1)",
+                ".plus.button"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          },
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                ".native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-climate-card",
+                "mushroom-climate-temperature-control",
+                "mushroom-input-number:nth-child(2)",
+                ".minus.button"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          },
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                ".native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-climate-card",
+                "mushroom-climate-temperature-control",
+                "mushroom-input-number:nth-child(2)",
+                ".plus.button"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          },
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                ".native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-climate-card",
+                "mushroom-button",
+                ".button[title=\"\"][type=\"button\"]"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has an empty title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          },
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                ".native-card-host[data-span=\"normal\"]:nth-child(2) > mushroom-climate-card",
+                "mushroom-climate-temperature-control",
+                "mushroom-input-number",
+                ".minus.button"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          },
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                ".native-card-host[data-span=\"normal\"]:nth-child(2) > mushroom-climate-card",
+                "mushroom-climate-temperature-control",
+                "mushroom-input-number",
+                ".plus.button"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          },
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                ".native-card-host[data-span=\"normal\"]:nth-child(2) > mushroom-climate-card",
+                "mushroom-button",
+                ".button[title=\"\"][type=\"button\"]"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has an empty title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          },
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                ".native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-cover-card",
+                "mushroom-cover-buttons-control",
+                "mushroom-button:nth-child(1)",
+                ".button[title=\"\"][type=\"button\"]"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has an empty title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          },
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                ".native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-cover-card",
+                "mushroom-cover-buttons-control",
+                "mushroom-button:nth-child(2)",
+                ".button[title=\"\"][type=\"button\"]"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has an empty title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          },
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                ".native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-cover-card",
+                "mushroom-cover-buttons-control",
+                "mushroom-button:nth-child(3)",
+                ".button[title=\"\"][type=\"button\"]"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has an empty title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          },
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                ".native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-cover-card",
+                "mushroom-button",
+                ".button[title=\"\"][type=\"button\"]"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has an empty title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          },
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                ".native-card-host[data-span=\"normal\"]:nth-child(2) > mushroom-cover-card",
+                "mushroom-cover-buttons-control",
+                "mushroom-button:nth-child(1)",
+                ".button[title=\"\"][type=\"button\"]"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has an empty title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          },
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                ".native-card-host[data-span=\"normal\"]:nth-child(2) > mushroom-cover-card",
+                "mushroom-cover-buttons-control",
+                "mushroom-button:nth-child(2)",
+                ".button[title=\"\"][type=\"button\"]"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has an empty title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          },
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                ".native-card-host[data-span=\"normal\"]:nth-child(2) > mushroom-cover-card",
+                "mushroom-cover-buttons-control",
+                "mushroom-button:nth-child(3)",
+                ".button[title=\"\"][type=\"button\"]"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has an empty title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          },
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                ".native-card-host[data-span=\"normal\"]:nth-child(2) > mushroom-cover-card",
+                "mushroom-button",
+                ".button[title=\"\"][type=\"button\"]"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has an empty title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          },
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                ".hki-section[data-width=\"full\"]:nth-child(3) > .managed-grid[data-kind=\"light\"] > .native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-light-card",
+                "mushroom-button:nth-child(2)",
+                ".button[title=\"\"][type=\"button\"]"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has an empty title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          },
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                ".hki-section[data-width=\"full\"]:nth-child(3) > .managed-grid[data-kind=\"light\"] > .native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-light-card",
+                "mushroom-button:nth-child(3)",
+                ".button[title=\"\"][type=\"button\"]"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has an empty title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          },
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                ".native-card-host[data-span=\"normal\"]:nth-child(2) > mushroom-light-card",
+                "mushroom-button:nth-child(2)",
+                ".button[title=\"\"][type=\"button\"]"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has an empty title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          },
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                ".native-card-host[data-span=\"normal\"]:nth-child(2) > mushroom-light-card",
+                "mushroom-button:nth-child(3)",
+                ".button[title=\"\"][type=\"button\"]"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has an empty title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          },
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                ".native-card-host[data-span=\"normal\"]:nth-child(3) > mushroom-light-card",
+                "mushroom-button:nth-child(2)",
+                ".button[title=\"\"][type=\"button\"]"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has an empty title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          },
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                ".native-card-host[data-span=\"normal\"]:nth-child(3) > mushroom-light-card",
+                "mushroom-button:nth-child(3)",
+                ".button[title=\"\"][type=\"button\"]"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has an empty title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          },
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                ".native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-media-player-card",
+                "mushroom-media-player-media-control",
+                "mushroom-button:nth-child(1)",
+                ".button[title=\"\"][type=\"button\"]"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has an empty title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          },
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                ".native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-media-player-card",
+                "mushroom-media-player-media-control",
+                "mushroom-button:nth-child(2)",
+                ".button[title=\"\"][type=\"button\"]"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has an empty title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          },
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                ".native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-media-player-card",
+                "mushroom-button",
+                ".button[title=\"\"][type=\"button\"]"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has an empty title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          },
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                "mushroom-vacuum-card",
+                "mushroom-vacuum-commands-control",
+                "mushroom-button:nth-child(1)",
+                ".button[title=\"\"][type=\"button\"]"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has an empty title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          },
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                "mushroom-vacuum-card",
+                "mushroom-vacuum-commands-control",
+                "mushroom-button:nth-child(2)",
+                ".button[title=\"\"][type=\"button\"]"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has an empty title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          },
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                "mushroom-vacuum-card",
+                "mushroom-vacuum-commands-control",
+                "mushroom-button:nth-child(3)",
+                ".button[title=\"\"][type=\"button\"]"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has an empty title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          },
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                "mushroom-vacuum-card",
+                "mushroom-vacuum-commands-control",
+                "mushroom-button:nth-child(4)",
+                ".button[title=\"\"][type=\"button\"]"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has an empty title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          },
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                ".hki-section[data-width=\"full\"]:nth-child(19) > .managed-grid[data-kind=\"light\"] > .native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-light-card",
+                "mushroom-button:nth-child(2)",
+                ".button[title=\"\"][type=\"button\"]"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has an empty title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          },
+          {
+            "target": [
+              [
+                "home-assistant",
+                "home-assistant-main",
+                "ha-panel-lovelace",
+                "hui-root",
+                "hui-panel-view",
+                "hki-lab-card",
+                ".hki-section[data-width=\"full\"]:nth-child(19) > .managed-grid[data-kind=\"light\"] > .native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-light-card",
+                "mushroom-button:nth-child(3)",
+                ".button[title=\"\"][type=\"button\"]"
+              ]
+            ],
+            "failureSummary": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has an empty title attribute\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+          }
+        ]
+      }
+    ],
+    "rawAudits": "lab/test-results/beta-release/results.json"
+  },
+  "dependencies": {
+    "checkedAt": "2026-12-08T16:13:53.958Z",
+    "releases": [
+      {
+        "name": "Mushroom",
+        "repo": "piitaya/lovelace-mushroom",
+        "tag": "v5.4.0",
+        "published": "2026-12-04T14:11:40Z",
+        "url": "https://github.com/piitaya/lovelace-mushroom/releases/tag/v5.4.0",
+        "asset": "mushroom.js",
+        "officialDigest": "sha256:f8bf43b55625bdd9214c79436c337901349fe5cac247b53a87d183165b65c680",
+        "installedSha256": "f8bf43b55625bdd9214c79436c337901349fe5cac247b53a87d183165b65c680",
+        "matches": true,
+        "decision": "Keep current official stable release; no newer stable available at review."
+      },
+      {
+        "name": "Bubble",
+        "repo": "Clooos/Bubble-Card",
+        "tag": "v3.4.3",
+        "published": "2026-10-31T13:37:46Z",
+        "url": "https://github.com/Clooos/Bubble-Card/releases/tag/v3.4.3",
+        "asset": "bubble-card.js",
+        "officialDigest": "sha256:51b54894e51624d8a4596a576ad82b084df69cc7c9473aeaa167f255e01fb396",
+        "installedSha256": "51b54894e51624d8a4596a576ad82b084df69cc7c9473aeaa167f255e01fb396",
+        "matches": true,
+        "decision": "Keep current official stable release; no newer stable available at review."
+      },
+      {
+        "name": "ApexCharts",
+        "repo": "RomRider/apexcharts-card",
+        "asset": "apexcharts-card.js",
+        "installedSha256": "34a904fb1bc672ea0f816971c920a8a431e7fa87cdb26240ae9a6f314802409d",
+        "matches": null,
+        "latestPointer": "v2.2.3",
+        "decision": "Retain installed bundle byte-for-byte as explicit optional renderer. Default energy uses native HA. Release webpage shows archived v2.2.4; API latest returns v2.2.3 and pinned API endpoint 404, so no new asset is installed or claimed independently verified.",
+        "tag": "v2.2.4",
+        "published": "2026-12-04",
+        "url": "https://github.com/RomRider/apexcharts-card/releases/tag/v2.2.4",
+        "officialDigest": null,
+        "apiPinnedStatus": 404
+      },
+      {
+        "name": "ButtonCard",
+        "repo": "custom-cards/button-card",
+        "tag": "v7.1.1",
+        "published": "2026-11-30T07:52:07Z",
+        "url": "https://github.com/custom-cards/button-card/releases/tag/v7.1.1",
+        "asset": "button-card.js",
+        "officialDigest": "sha256:c0a6266473621edb052170eb4a8793f634c568115e7ec0f9e928a64d3f290521",
+        "installedSha256": "c0a6266473621edb052170eb4a8793f634c568115e7ec0f9e928a64d3f290521",
+        "matches": true,
+        "decision": "Keep current official stable release; no newer stable available at review."
+      },
+      {
+        "name": "AdvancedCamera",
+        "repo": "dermotduffy/advanced-camera-card",
+        "tag": "v8.2.0",
+        "published": "2026-11-09T00:21:17Z",
+        "url": "https://github.com/dermotduffy/advanced-camera-card/releases/tag/v8.2.0",
+        "asset": "advanced-camera-card.js",
+        "officialDigest": "sha256:e67e0cc6ae7d53cad059b056f50b8952e9fc4a822b60f350f3da7bf9bd4691af",
+        "installedSha256": "e67e0cc6ae7d53cad059b056f50b8952e9fc4a822b60f350f3da7bf9bd4691af",
+        "matches": true,
+        "decision": "Keep current official stable release; no newer stable available at review."
+      }
+    ]
+  },
+  "cleanup": {
+    "testPages": 0,
+    "testQuickActions": 0,
+    "testSchedules": 0,
+    "testAreas": 0,
+    "journalEntries": 0
+  },
+  "isolatedInstallation": {
+    "status": "passed",
+    "instance": "http://localhost:8125",
+    "newIntegration": false,
+    "newDashboard": false,
+    "simulatedEntitiesOnly": true,
+    "duplicateIntegrationRejected": true,
+    "packagedFrontendSha256": "b23730f44e9ba63a782929c3998b394e746215afd31b630df0210eb66df0ddb2",
+    "wizardHomeCreated": false,
+    "homeRevision": 1,
+    "homePreservedOnRepeat": true,
+    "area": "collaudo_installazione_r36",
+    "entities": [
+      "light.bed_light",
+      "climate.hvac"
+    ],
+    "duplicatePages": false,
+    "firstIntegrationWitness": "lab/test-results/beta-install-attempt4/results.json",
+    "firstDashboardAndInitialHomeWitness": "lab/test-results/beta-install-attempt5/results.json",
+    "firstAttemptNote": "Those initial runs completed creation steps but failed on test selectors or the expected strategy prefix; the final full isolated suite passes and verifies preservation and idempotence."
+  },
+  "realNonAdminSession": {
+    "status": "passed",
+    "authenticated": true,
+    "distinctUsers": true,
+    "memberAdmin": false,
+    "viewports": [
+      1440,
+      820,
+      390
+    ],
+    "favoritesIsolated": true,
+    "personalLayoutPersists": true,
+    "sharedLayoutPreserved": true,
+    "serverDenials": 5
+  },
+  "isolatedSuite": {
+    "status": "passed",
+    "path": "lab/test-results/beta-install-verified/results.json",
+    "stats": {
+      "startTime": "2026-12-08T18:01:07.078Z",
+      "duration": 24802.399,
+      "expected": 3,
       "skipped": 0,
-      "performance": {
-        "before": {
-          "readyMs": 1149.4000000059605,
-          "nodes": 454,
-          "managed": 24
-        },
-        "after": {
-          "nodes": 454,
-          "managed": 24,
-          "performance": {
-            "longTasks": [
-              125,
-              74
-            ],
-            "cls": 0.04091976345486111,
-            "lcp": 1100
-          },
-          "heap": 48755974
-        }
-      },
-      "panels": [],
-      "finalBrowserErrors": [],
-      "finalHttpErrors": [],
-      "themes": [
-        {
-          "theme": "HKI Air",
-          "dark": false,
-          "text": "rgb(23, 38, 56)",
-          "radius": "30px",
-          "nativeRadii": [
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px"
-          ],
-          "background": "#ffffff",
-          "loadMs": 55.400000005960464,
-          "domNodes": 454,
-          "overflow": 0,
-          "violations": [
-            {
-              "id": "button-name",
-              "impact": "critical",
-              "count": 31,
-              "own": 0
-            },
-            {
-              "id": "color-contrast",
-              "impact": "serious",
-              "count": 3,
-              "own": 0
-            }
-          ]
-        },
-        {
-          "theme": "HKI Air",
-          "dark": true,
-          "text": "rgb(237, 244, 251)",
-          "radius": "30px",
-          "nativeRadii": [
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px"
-          ],
-          "background": "#1c2a3b",
-          "loadMs": 356.20000000298023,
-          "domNodes": 454,
-          "overflow": 0,
-          "violations": [
-            {
-              "id": "button-name",
-              "impact": "critical",
-              "count": 31,
-              "own": 0
-            },
-            {
-              "id": "color-contrast",
-              "impact": "serious",
-              "count": 1,
-              "own": 0
-            }
-          ]
-        },
-        {
-          "theme": "HKI Obsidian",
-          "dark": false,
-          "text": "rgb(40, 39, 34)",
-          "radius": "24px",
-          "nativeRadii": [
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px"
-          ],
-          "background": "#fdfcf9",
-          "loadMs": 55.5,
-          "domNodes": 454,
-          "overflow": 0,
-          "violations": [
-            {
-              "id": "button-name",
-              "impact": "critical",
-              "count": 31,
-              "own": 0
-            },
-            {
-              "id": "color-contrast",
-              "impact": "serious",
-              "count": 3,
-              "own": 0
-            }
-          ]
-        },
-        {
-          "theme": "HKI Obsidian",
-          "dark": true,
-          "text": "rgb(244, 241, 235)",
-          "radius": "24px",
-          "nativeRadii": [
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px"
-          ],
-          "background": "#222428",
-          "loadMs": 63.20000000298023,
-          "domNodes": 454,
-          "overflow": 0,
-          "violations": [
-            {
-              "id": "button-name",
-              "impact": "critical",
-              "count": 31,
-              "own": 0
-            }
-          ]
-        },
-        {
-          "theme": "HKI Glass",
-          "dark": false,
-          "text": "rgb(23, 36, 56)",
-          "radius": "32px",
-          "nativeRadii": [
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px"
-          ],
-          "background": "#f8faff",
-          "loadMs": 66.5,
-          "domNodes": 454,
-          "overflow": 0,
-          "violations": [
-            {
-              "id": "button-name",
-              "impact": "critical",
-              "count": 31,
-              "own": 0
-            }
-          ]
-        },
-        {
-          "theme": "HKI Glass",
-          "dark": true,
-          "text": "rgb(240, 245, 255)",
-          "radius": "32px",
-          "nativeRadii": [
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px"
-          ],
-          "background": "#243044",
-          "loadMs": 62.20000000298023,
-          "domNodes": 454,
-          "overflow": 0,
-          "violations": [
-            {
-              "id": "button-name",
-              "impact": "critical",
-              "count": 31,
-              "own": 0
-            }
-          ]
-        }
-      ],
-      "integratedAccessibility": [
-        {
-          "id": "button-name",
-          "impact": "critical",
-          "count": 31,
-          "components": [
-            ".native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-climate-card",
-            "mushroom-climate-temperature-control",
-            "mushroom-input-number:nth-child(1)",
-            "mushroom-input-number:nth-child(2)",
-            "mushroom-button",
-            ".native-card-host[data-span=\"normal\"]:nth-child(2) > mushroom-climate-card",
-            "mushroom-input-number",
-            ".native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-cover-card",
-            "mushroom-cover-buttons-control",
-            "mushroom-button:nth-child(1)",
-            "mushroom-button:nth-child(2)",
-            "mushroom-button:nth-child(3)",
-            ".native-card-host[data-span=\"normal\"]:nth-child(2) > mushroom-cover-card",
-            ".hki-section[data-width=\"full\"]:nth-child(3) > .managed-grid[data-kind=\"light\"] > .native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-light-card",
-            ".native-card-host[data-span=\"normal\"]:nth-child(2) > mushroom-light-card",
-            ".native-card-host[data-span=\"normal\"]:nth-child(3) > mushroom-light-card",
-            ".native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-media-player-card",
-            "mushroom-media-player-media-control",
-            "mushroom-vacuum-card",
-            "mushroom-vacuum-commands-control",
-            "mushroom-button:nth-child(4)",
-            ".hki-section[data-width=\"full\"]:nth-child(19) > .managed-grid[data-kind=\"light\"] > .native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-light-card"
-          ]
-        }
-      ]
+      "unexpected": 0,
+      "flaky": 0
     },
-    "tablet": {
-      "passed": 22,
-      "failed": 1,
-      "skipped": 1,
-      "performance": {
-        "before": {
-          "readyMs": 1108,
-          "nodes": 454,
-          "managed": 24
-        },
-        "after": {
-          "nodes": 454,
-          "managed": 24,
-          "performance": {
-            "longTasks": [
-              102,
-              71
-            ],
-            "cls": 0.06809599782968169,
-            "lcp": 1068
-          },
-          "heap": 41542483
-        }
+    "tests": [
+      {
+        "project": "isolated-install",
+        "title": "Installazione isolata: config flow, risorsa, dashboard e configurazione guidata reale",
+        "status": "passed",
+        "durationMs": 4266
       },
-      "panels": [],
-      "finalBrowserErrors": [],
-      "finalHttpErrors": [],
-      "themes": [
-        {
-          "theme": "HKI Air",
-          "dark": false,
-          "text": "rgb(23, 38, 56)",
-          "radius": "30px",
-          "nativeRadii": [
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px"
-          ],
-          "background": "#ffffff",
-          "loadMs": 60.29999999701977,
-          "domNodes": 454,
-          "overflow": 0,
-          "violations": [
-            {
-              "id": "button-name",
-              "impact": "critical",
-              "count": 31,
-              "own": 0
-            },
-            {
-              "id": "color-contrast",
-              "impact": "serious",
-              "count": 3,
-              "own": 0
-            }
-          ]
-        },
-        {
-          "theme": "HKI Air",
-          "dark": true,
-          "text": "rgb(237, 244, 251)",
-          "radius": "30px",
-          "nativeRadii": [
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px"
-          ],
-          "background": "#1c2a3b",
-          "loadMs": 44.900000005960464,
-          "domNodes": 454,
-          "overflow": 0,
-          "violations": [
-            {
-              "id": "button-name",
-              "impact": "critical",
-              "count": 31,
-              "own": 0
-            },
-            {
-              "id": "color-contrast",
-              "impact": "serious",
-              "count": 1,
-              "own": 0
-            }
-          ]
-        },
-        {
-          "theme": "HKI Obsidian",
-          "dark": false,
-          "text": "rgb(40, 39, 34)",
-          "radius": "24px",
-          "nativeRadii": [
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px"
-          ],
-          "background": "#fdfcf9",
-          "loadMs": 47.599999994039536,
-          "domNodes": 454,
-          "overflow": 0,
-          "violations": [
-            {
-              "id": "button-name",
-              "impact": "critical",
-              "count": 31,
-              "own": 0
-            },
-            {
-              "id": "color-contrast",
-              "impact": "serious",
-              "count": 3,
-              "own": 0
-            }
-          ]
-        },
-        {
-          "theme": "HKI Obsidian",
-          "dark": true,
-          "text": "rgb(244, 241, 235)",
-          "radius": "24px",
-          "nativeRadii": [
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px"
-          ],
-          "background": "#222428",
-          "loadMs": 47.599999994039536,
-          "domNodes": 454,
-          "overflow": 0,
-          "violations": [
-            {
-              "id": "button-name",
-              "impact": "critical",
-              "count": 31,
-              "own": 0
-            }
-          ]
-        },
-        {
-          "theme": "HKI Glass",
-          "dark": false,
-          "text": "rgb(23, 36, 56)",
-          "radius": "32px",
-          "nativeRadii": [
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px"
-          ],
-          "background": "#f8faff",
-          "loadMs": 108.1000000089407,
-          "domNodes": 454,
-          "overflow": 0,
-          "violations": [
-            {
-              "id": "button-name",
-              "impact": "critical",
-              "count": 31,
-              "own": 0
-            }
-          ]
-        },
-        {
-          "theme": "HKI Glass",
-          "dark": true,
-          "text": "rgb(240, 245, 255)",
-          "radius": "32px",
-          "nativeRadii": [
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px"
-          ],
-          "background": "#243044",
-          "loadMs": 74.70000000298023,
-          "domNodes": 454,
-          "overflow": 0,
-          "violations": [
-            {
-              "id": "button-name",
-              "impact": "critical",
-              "count": 31,
-              "own": 0
-            }
-          ]
-        }
-      ],
-      "integratedAccessibility": [
-        {
-          "id": "button-name",
-          "impact": "critical",
-          "count": 31,
-          "components": [
-            ".native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-climate-card",
-            "mushroom-climate-temperature-control",
-            "mushroom-input-number:nth-child(1)",
-            "mushroom-input-number:nth-child(2)",
-            "mushroom-button",
-            ".native-card-host[data-span=\"normal\"]:nth-child(2) > mushroom-climate-card",
-            "mushroom-input-number",
-            ".native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-cover-card",
-            "mushroom-cover-buttons-control",
-            "mushroom-button:nth-child(1)",
-            "mushroom-button:nth-child(2)",
-            "mushroom-button:nth-child(3)",
-            ".native-card-host[data-span=\"normal\"]:nth-child(2) > mushroom-cover-card",
-            ".hki-section[data-width=\"full\"]:nth-child(3) > .managed-grid[data-kind=\"light\"] > .native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-light-card",
-            ".native-card-host[data-span=\"normal\"]:nth-child(2) > mushroom-light-card",
-            ".native-card-host[data-span=\"normal\"]:nth-child(3) > mushroom-light-card",
-            ".native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-media-player-card",
-            "mushroom-media-player-media-control",
-            "mushroom-vacuum-card",
-            "mushroom-vacuum-commands-control",
-            "mushroom-button:nth-child(4)",
-            ".hki-section[data-width=\"full\"]:nth-child(19) > .managed-grid[data-kind=\"light\"] > .native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-light-card"
-          ]
-        }
-      ]
-    },
-    "phone": {
-      "passed": 22,
-      "failed": 1,
-      "skipped": 1,
-      "performance": {
-        "before": {
-          "readyMs": 1367,
-          "nodes": 454,
-          "managed": 24
-        },
-        "after": {
-          "nodes": 454,
-          "managed": 24,
-          "performance": {
-            "longTasks": [
-              125,
-              51,
-              65
-            ],
-            "cls": 0.022813982662460066,
-            "lcp": 392
-          },
-          "heap": 47986834
-        }
+      {
+        "project": "isolated-install",
+        "title": "Tema nativo HA chiaro e scuro: controlli accessibili e compatibilità",
+        "status": "passed",
+        "durationMs": 7879
       },
-      "panels": [],
-      "finalBrowserErrors": [],
-      "finalHttpErrors": [],
-      "themes": [
-        {
-          "theme": "HKI Air",
-          "dark": false,
-          "text": "rgb(23, 38, 56)",
-          "radius": "30px",
-          "nativeRadii": [
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px"
-          ],
-          "background": "#ffffff",
-          "loadMs": 67.5,
-          "domNodes": 454,
-          "overflow": 0,
-          "violations": [
-            {
-              "id": "button-name",
-              "impact": "critical",
-              "count": 31,
-              "own": 0
-            },
-            {
-              "id": "color-contrast",
-              "impact": "serious",
-              "count": 5,
-              "own": 0
-            }
-          ]
-        },
-        {
-          "theme": "HKI Air",
-          "dark": true,
-          "text": "rgb(237, 244, 251)",
-          "radius": "30px",
-          "nativeRadii": [
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px",
-            "30px"
-          ],
-          "background": "#1c2a3b",
-          "loadMs": 64.59999999403954,
-          "domNodes": 454,
-          "overflow": 0,
-          "violations": [
-            {
-              "id": "button-name",
-              "impact": "critical",
-              "count": 31,
-              "own": 0
-            },
-            {
-              "id": "color-contrast",
-              "impact": "serious",
-              "count": 1,
-              "own": 0
-            }
-          ]
-        },
-        {
-          "theme": "HKI Obsidian",
-          "dark": false,
-          "text": "rgb(40, 39, 34)",
-          "radius": "24px",
-          "nativeRadii": [
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px"
-          ],
-          "background": "#fdfcf9",
-          "loadMs": 46.6000000089407,
-          "domNodes": 454,
-          "overflow": 0,
-          "violations": [
-            {
-              "id": "button-name",
-              "impact": "critical",
-              "count": 31,
-              "own": 0
-            },
-            {
-              "id": "color-contrast",
-              "impact": "serious",
-              "count": 5,
-              "own": 0
-            }
-          ]
-        },
-        {
-          "theme": "HKI Obsidian",
-          "dark": true,
-          "text": "rgb(244, 241, 235)",
-          "radius": "24px",
-          "nativeRadii": [
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px",
-            "24px"
-          ],
-          "background": "#222428",
-          "loadMs": 56.29999999701977,
-          "domNodes": 454,
-          "overflow": 0,
-          "violations": [
-            {
-              "id": "button-name",
-              "impact": "critical",
-              "count": 31,
-              "own": 0
-            }
-          ]
-        },
-        {
-          "theme": "HKI Glass",
-          "dark": false,
-          "text": "rgb(23, 36, 56)",
-          "radius": "32px",
-          "nativeRadii": [
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px"
-          ],
-          "background": "#f8faff",
-          "loadMs": 66.6000000089407,
-          "domNodes": 454,
-          "overflow": 0,
-          "violations": [
-            {
-              "id": "button-name",
-              "impact": "critical",
-              "count": 31,
-              "own": 0
-            }
-          ]
-        },
-        {
-          "theme": "HKI Glass",
-          "dark": true,
-          "text": "rgb(240, 245, 255)",
-          "radius": "32px",
-          "nativeRadii": [
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px",
-            "32px"
-          ],
-          "background": "#243044",
-          "loadMs": 78.79999999701977,
-          "domNodes": 454,
-          "overflow": 0,
-          "violations": [
-            {
-              "id": "button-name",
-              "impact": "critical",
-              "count": 31,
-              "own": 0
-            }
-          ]
-        }
-      ],
-      "integratedAccessibility": [
-        {
-          "id": "button-name",
-          "impact": "critical",
-          "count": 31,
-          "components": [
-            ".native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-climate-card",
-            "mushroom-climate-temperature-control",
-            "mushroom-input-number:nth-child(1)",
-            "mushroom-input-number:nth-child(2)",
-            "mushroom-button",
-            ".native-card-host[data-span=\"normal\"]:nth-child(2) > mushroom-climate-card",
-            "mushroom-input-number",
-            ".native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-cover-card",
-            "mushroom-cover-buttons-control",
-            "mushroom-button:nth-child(1)",
-            "mushroom-button:nth-child(2)",
-            "mushroom-button:nth-child(3)",
-            ".native-card-host[data-span=\"normal\"]:nth-child(2) > mushroom-cover-card",
-            ".hki-section[data-width=\"full\"]:nth-child(3) > .managed-grid[data-kind=\"light\"] > .native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-light-card",
-            ".native-card-host[data-span=\"normal\"]:nth-child(2) > mushroom-light-card",
-            ".native-card-host[data-span=\"normal\"]:nth-child(3) > mushroom-light-card",
-            ".native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-media-player-card",
-            "mushroom-media-player-media-control",
-            "mushroom-vacuum-card",
-            "mushroom-vacuum-commands-control",
-            "mushroom-button:nth-child(4)",
-            ".hki-section[data-width=\"full\"]:nth-child(19) > .managed-grid[data-kind=\"light\"] > .native-card-host[data-span=\"normal\"]:nth-child(1) > mushroom-light-card"
-          ]
-        }
-      ]
-    }
+      {
+        "project": "isolated-install",
+        "title": "Due account autenticati: preferiti e layout personali isolati, persistenza e permessi reali",
+        "status": "passed",
+        "durationMs": 11221
+      }
+    ],
+    "nativeTheme": [
+      {
+        "theme": "default",
+        "dark": false,
+        "violations": []
+      },
+      {
+        "theme": "default",
+        "dark": true,
+        "violations": []
+      }
+    ]
   },
-  "tests": [
-    {
-      "project": "desktop",
-      "title": "Controlli simulati: toggle, stato live, slider e popup nativo",
-      "status": "passed",
-      "durationMs": 4230
-    },
-    {
-      "project": "desktop",
-      "title": "Card HKI dettagliate: luce, cover, clima, media e aspirapolvere",
-      "status": "passed",
-      "durationMs": 5293
-    },
-    {
-      "project": "desktop",
-      "title": "Popup dispositivo e sezione; camera statica senza richieste streaming",
-      "status": "passed",
-      "durationMs": 4372
-    },
-    {
-      "project": "desktop",
-      "title": "Preferiti personali: aggiunta, salvataggio, reload e ripristino",
-      "status": "passed",
-      "durationMs": 3046
-    },
-    {
-      "project": "desktop",
-      "title": "Gestione stanze/pagine, Studio con salvataggio e conflitto revisione",
-      "status": "passed",
-      "durationMs": 5943
-    },
-    {
-      "project": "desktop",
-      "title": "Energia: storico reale, tariffa e validazione contatori distinti",
-      "status": "passed",
-      "durationMs": 1932
-    },
-    {
-      "project": "desktop",
-      "title": "Backup JSON reale e rifiuto importazione invalida senza perdita dati",
-      "status": "passed",
-      "durationMs": 1790
-    },
-    {
-      "project": "desktop",
-      "title": "Demo: anteprime statiche caricate anche dopo lo scorrimento",
-      "status": "passed",
-      "durationMs": 3037
-    },
-    {
-      "project": "tablet",
-      "title": "Controlli simulati: toggle, stato live, slider e popup nativo",
-      "status": "passed",
-      "durationMs": 3986
-    },
-    {
-      "project": "tablet",
-      "title": "Card HKI dettagliate: luce, cover, clima, media e aspirapolvere",
-      "status": "passed",
-      "durationMs": 7054
-    },
-    {
-      "project": "tablet",
-      "title": "Popup dispositivo e sezione; camera statica senza richieste streaming",
-      "status": "passed",
-      "durationMs": 3966
-    },
-    {
-      "project": "tablet",
-      "title": "Preferiti personali: aggiunta, salvataggio, reload e ripristino",
-      "status": "passed",
-      "durationMs": 2876
-    },
-    {
-      "project": "tablet",
-      "title": "Gestione stanze/pagine, Studio con salvataggio e conflitto revisione",
-      "status": "passed",
-      "durationMs": 7502
-    },
-    {
-      "project": "tablet",
-      "title": "Energia: storico reale, tariffa e validazione contatori distinti",
-      "status": "passed",
-      "durationMs": 1881
-    },
-    {
-      "project": "tablet",
-      "title": "Backup JSON reale e rifiuto importazione invalida senza perdita dati",
-      "status": "passed",
-      "durationMs": 2160
-    },
-    {
-      "project": "tablet",
-      "title": "Demo: anteprime statiche caricate anche dopo lo scorrimento",
-      "status": "passed",
-      "durationMs": 3050
-    },
-    {
-      "project": "phone",
-      "title": "Controlli simulati: toggle, stato live, slider e popup nativo",
-      "status": "passed",
-      "durationMs": 3967
-    },
-    {
-      "project": "phone",
-      "title": "Card HKI dettagliate: luce, cover, clima, media e aspirapolvere",
-      "status": "passed",
-      "durationMs": 5125
-    },
-    {
-      "project": "phone",
-      "title": "Popup dispositivo e sezione; camera statica senza richieste streaming",
-      "status": "passed",
-      "durationMs": 3958
-    },
-    {
-      "project": "phone",
-      "title": "Preferiti personali: aggiunta, salvataggio, reload e ripristino",
-      "status": "passed",
-      "durationMs": 3391
-    },
-    {
-      "project": "phone",
-      "title": "Gestione stanze/pagine, Studio con salvataggio e conflitto revisione",
-      "status": "passed",
-      "durationMs": 5210
-    },
-    {
-      "project": "phone",
-      "title": "Energia: storico reale, tariffa e validazione contatori distinti",
-      "status": "passed",
-      "durationMs": 2636
-    },
-    {
-      "project": "phone",
-      "title": "Backup JSON reale e rifiuto importazione invalida senza perdita dati",
-      "status": "passed",
-      "durationMs": 1792
-    },
-    {
-      "project": "phone",
-      "title": "Demo: anteprime statiche caricate anche dopo lo scorrimento",
-      "status": "passed",
-      "durationMs": 3414
-    },
-    {
-      "project": "desktop",
-      "title": "Temi nativi HA: Air, Obsidian e Glass chiari/scuri, accessibilità e prestazioni",
-      "status": "passed",
-      "durationMs": 32532
-    },
-    {
-      "project": "desktop",
-      "title": "Accessibilità integrata Demo: nessuna violazione seria o critica nelle dipendenze",
-      "status": "failed",
-      "durationMs": 5488
-    },
-    {
-      "project": "desktop",
-      "title": "Home, Menu e Demo: navigazione, layout e assenza di overflow",
-      "status": "passed",
-      "durationMs": 5432
-    },
-    {
-      "project": "desktop",
-      "title": "Pannelli HKI: apertura, nome accessibile e chiusura da tastiera",
-      "status": "passed",
-      "durationMs": 2811
-    },
-    {
-      "project": "desktop",
-      "title": "Studio: modifica bozza, annulla/ripeti e chiusura senza salvare",
-      "status": "passed",
-      "durationMs": 1991
-    },
-    {
-      "project": "tablet",
-      "title": "Temi nativi HA: Air, Obsidian e Glass chiari/scuri, accessibilità e prestazioni",
-      "status": "passed",
-      "durationMs": 34787
-    },
-    {
-      "project": "tablet",
-      "title": "Accessibilità integrata Demo: nessuna violazione seria o critica nelle dipendenze",
-      "status": "failed",
-      "durationMs": 5198
-    },
-    {
-      "project": "tablet",
-      "title": "Home, Menu e Demo: navigazione, layout e assenza di overflow",
-      "status": "passed",
-      "durationMs": 5531
-    },
-    {
-      "project": "tablet",
-      "title": "Pannelli HKI: apertura, nome accessibile e chiusura da tastiera",
-      "status": "passed",
-      "durationMs": 2393
-    },
-    {
-      "project": "tablet",
-      "title": "Studio: modifica bozza, annulla/ripeti e chiusura senza salvare",
-      "status": "passed",
-      "durationMs": 2009
-    },
-    {
-      "project": "phone",
-      "title": "Temi nativi HA: Air, Obsidian e Glass chiari/scuri, accessibilità e prestazioni",
-      "status": "passed",
-      "durationMs": 31600
-    },
-    {
-      "project": "phone",
-      "title": "Accessibilità integrata Demo: nessuna violazione seria o critica nelle dipendenze",
-      "status": "failed",
-      "durationMs": 4339
-    },
-    {
-      "project": "phone",
-      "title": "Home, Menu e Demo: navigazione, layout e assenza di overflow",
-      "status": "passed",
-      "durationMs": 5353
-    },
-    {
-      "project": "phone",
-      "title": "Pannelli HKI: apertura, nome accessibile e chiusura da tastiera",
-      "status": "passed",
-      "durationMs": 2153
-    },
-    {
-      "project": "phone",
-      "title": "Studio: modifica bozza, annulla/ripeti e chiusura senza salvare",
-      "status": "passed",
-      "durationMs": 1940
-    },
-    {
-      "project": "desktop",
-      "title": "Accessibilità dei pannelli HKI e dei campi di configurazione",
-      "status": "passed",
-      "durationMs": 13863
-    },
-    {
-      "project": "desktop",
-      "title": "Prestazioni Demo: tempo card pronta, long task, CLS e stabilità del DOM",
-      "status": "passed",
-      "durationMs": 3178
-    },
-    {
-      "project": "tablet",
-      "title": "Accessibilità dei pannelli HKI e dei campi di configurazione",
-      "status": "passed",
-      "durationMs": 11812
-    },
-    {
-      "project": "tablet",
-      "title": "Prestazioni Demo: tempo card pronta, long task, CLS e stabilità del DOM",
-      "status": "passed",
-      "durationMs": 3095
-    },
-    {
-      "project": "phone",
-      "title": "Accessibilità dei pannelli HKI e dei campi di configurazione",
-      "status": "passed",
-      "durationMs": 11149
-    },
-    {
-      "project": "phone",
-      "title": "Prestazioni Demo: tempo card pronta, long task, CLS e stabilità del DOM",
-      "status": "passed",
-      "durationMs": 3636
-    },
-    {
-      "project": "desktop",
-      "title": "Aspetto: profilo tablet a parete, navigazione e persistenza locale",
-      "status": "passed",
-      "durationMs": 2784
-    },
-    {
-      "project": "desktop",
-      "title": "Segnalazioni: batteria e offline simulati, ricerca e ritorno focus",
-      "status": "passed",
-      "durationMs": 1920
-    },
-    {
-      "project": "desktop",
-      "title": "Scheduler precedente: form accessibile e validazione senza salvare",
-      "status": "passed",
-      "durationMs": 2109
-    },
-    {
-      "project": "desktop",
-      "title": "Telecamera Demo con flag STREAM ingannevole: snapshot e fallback sicuro",
-      "status": "passed",
-      "durationMs": 1646
-    },
-    {
-      "project": "desktop",
-      "title": "Renderer energia nativo rispettato anche con ApexCharts installata",
-      "status": "passed",
-      "durationMs": 1759
-    },
-    {
-      "project": "desktop",
-      "title": "Errori servizi: messaggio visibile e riabilitazione del controllo",
-      "status": "passed",
-      "durationMs": 1790
-    },
-    {
-      "project": "desktop",
-      "title": "Permessi frontend non amministratore (iniezione locale, nessuna modifica account)",
-      "status": "passed",
-      "durationMs": 1769
-    },
-    {
-      "project": "tablet",
-      "title": "Aspetto: profilo tablet a parete, navigazione e persistenza locale",
-      "status": "passed",
-      "durationMs": 2288
-    },
-    {
-      "project": "tablet",
-      "title": "Segnalazioni: batteria e offline simulati, ricerca e ritorno focus",
-      "status": "passed",
-      "durationMs": 2245
-    },
-    {
-      "project": "tablet",
-      "title": "Scheduler precedente: form accessibile e validazione senza salvare",
-      "status": "passed",
-      "durationMs": 1781
-    },
-    {
-      "project": "tablet",
-      "title": "Telecamera Demo con flag STREAM ingannevole: snapshot e fallback sicuro",
-      "status": "passed",
-      "durationMs": 2107
-    },
-    {
-      "project": "tablet",
-      "title": "Renderer energia nativo rispettato anche con ApexCharts installata",
-      "status": "passed",
-      "durationMs": 2168
-    },
-    {
-      "project": "tablet",
-      "title": "Errori servizi: messaggio visibile e riabilitazione del controllo",
-      "status": "passed",
-      "durationMs": 1833
-    },
-    {
-      "project": "tablet",
-      "title": "Permessi frontend non amministratore (iniezione locale, nessuna modifica account)",
-      "status": "passed",
-      "durationMs": 1717
-    },
-    {
-      "project": "phone",
-      "title": "Aspetto: profilo tablet a parete, navigazione e persistenza locale",
-      "status": "passed",
-      "durationMs": 2636
-    },
-    {
-      "project": "phone",
-      "title": "Segnalazioni: batteria e offline simulati, ricerca e ritorno focus",
-      "status": "passed",
-      "durationMs": 2624
-    },
-    {
-      "project": "phone",
-      "title": "Scheduler precedente: form accessibile e validazione senza salvare",
-      "status": "passed",
-      "durationMs": 1703
-    },
-    {
-      "project": "phone",
-      "title": "Telecamera Demo con flag STREAM ingannevole: snapshot e fallback sicuro",
-      "status": "passed",
-      "durationMs": 1703
-    },
-    {
-      "project": "phone",
-      "title": "Renderer energia nativo rispettato anche con ApexCharts installata",
-      "status": "passed",
-      "durationMs": 1678
-    },
-    {
-      "project": "phone",
-      "title": "Errori servizi: messaggio visibile e riabilitazione del controllo",
-      "status": "passed",
-      "durationMs": 1755
-    },
-    {
-      "project": "phone",
-      "title": "Permessi frontend non amministratore (iniezione locale, nessuna modifica account)",
-      "status": "passed",
-      "durationMs": 1663
-    },
-    {
-      "project": "desktop",
-      "title": "Azioni rapide: crea, esegui su booleano simulato e rimuovi solo il dato di test",
-      "status": "passed",
-      "durationMs": 2039
-    },
-    {
-      "project": "desktop",
-      "title": "Scheduler avanzato: evento reale a browser chiuso e ripristino",
-      "status": "passed",
-      "durationMs": 24807
-    },
-    {
-      "project": "tablet",
-      "title": "Azioni rapide: crea, esegui su booleano simulato e rimuovi solo il dato di test",
-      "status": "passed",
-      "durationMs": 1887
-    },
-    {
-      "project": "tablet",
-      "title": "Scheduler avanzato: evento reale a browser chiuso e ripristino",
-      "status": "skipped",
-      "durationMs": 1753
-    },
-    {
-      "project": "phone",
-      "title": "Azioni rapide: crea, esegui su booleano simulato e rimuovi solo il dato di test",
-      "status": "passed",
-      "durationMs": 2346
-    },
-    {
-      "project": "phone",
-      "title": "Scheduler avanzato: evento reale a browser chiuso e ripristino",
-      "status": "skipped",
-      "durationMs": 1550
-    }
-  ],
-  "notes": [
-    "Totals use the latest result for each project/title; initial full matrix 66 passed, 4 failed, 2 skipped.",
-    "One initial tablet setup was blocked by a stale frontend class hash; all 8 functional tablet scenarios passed on rerun.",
-    "Bubble optional registry 404 resolved; no browser/HTTP errors in final focused runs.",
-    "One native HA dynamic-module fetch error was observed during an intermediate tablet theme run; not reproduced on focused rerun.",
-    "The three remaining failures are integrated accessibility: 31 unnamed Mushroom buttons.",
-    "Two duplicated server-scheduler events skipped on tablet/phone; actual browser-closed execution passed on desktop."
-  ]
+  "betaApproval": {
+    "approved": true,
+    "scope": "Default accessible HKI renderer, HA 2026.12.0, simulated devices and Chromium only",
+    "blockingRequirements": [],
+    "optionalRendererExcludedFromConformance": "Mushroom 5.4.0 retains 31 unnamed controls; accessible renderer is the automatic default."
+  }
 }

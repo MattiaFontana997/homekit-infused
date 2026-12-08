@@ -48,7 +48,7 @@ test('Scheduler avanzato: evento reale a browser chiuso e ripristino',async({pag
     scheduleId=(await ws(page,{type:'hki_lab/schedules/get'})).schedules.find(s=>s.name===name)?.id;expect(scheduleId).toBeTruthy();
     remember('schedule',scheduleId,name);
     await info.attach('scheduled-event',{body:JSON.stringify({time,zone:'Europe/Rome',browserClosed:true}),contentType:'application/json'});
-    await context.close();
+    await context.unrouteAll({behavior:'wait'});await context.close();
     await new Promise(resolve=>setTimeout(resolve,Math.max(0,at.getTime()-Date.now()+4000)));
     await reopen();
     await expect.poll(()=>card(observer).evaluate((c,id)=>c._hass.states[id].state,entity)).toBe(original==='on'?'off':'on');

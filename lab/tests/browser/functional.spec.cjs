@@ -22,10 +22,11 @@ async function temporaryPage(page,sections,run){
     await expect.poll(()=>card(page).evaluate(c=>c._layoutLoaded&&c.layoutKey())).toBe(created.id);
     await run(created);
   }finally{
-    await ws(page,{type:'hki_lab/pages/manage',operation:'delete',page_id:created.id});
-    forget(created.id);
+    // Leave the page before deleting it, avoiding a race with HKI's deletion redirect.
     await page.goto(baseURL+'/hki-lab/home');
     await expect.poll(()=>card(page).evaluate(c=>c._layoutLoaded)).toBeTruthy();
+    await ws(page,{type:'hki_lab/pages/manage',operation:'delete',page_id:created.id});
+    forget(created.id);
     const after=await ws(page,{type:'hki_lab/layout/get',view:'menu'});
     expect(after.pages).toEqual(before.pages);
   }
@@ -66,7 +67,8 @@ test('Card HKI dettagliate: luce, cover, clima, media e aspirapolvere',async({pa
   const originals=Object.fromEntries(await Promise.all(Object.entries(ids).map(async([k,id])=>[k,await state(page,id)])));
   const section=kind=>card(page).locator('.hki-section').filter({has:page.getByRole('heading',{name:kind,exact:true})});
   try{
-    await temporaryPage(page,Object.entries(ids).map(([type,entity])=>({type,title:type,renderer:'hki',items:[{entity}]})),async()=>{
+    await temporaryPage(page,Object.entries(ids).map(([type,entity])=>({type,title:type,renderer:'auto',items:[{entity}]})),async()=>{
+      await expect(card(page).locator('[data-renderer="accessible"]')).toHaveCount(5);
       const light=section('light');
       if((await state(page,ids.light)).state==='off')await light.getByRole('button',{name:'Accendi',exact:true}).click();
       await setRange(light.getByRole('slider',{name:'Luminosità',exact:true}),55);
@@ -101,7 +103,7 @@ test('Popup dispositivo e sezione; camera statica senza richieste streaming',asy
     {type:'camera',title:'Camera statica',renderer:'advanced_camera',items:[{entity:'camera.demo_camera_without_stream',popup:true}]},
   ],async()=>{
     await card(page).locator('.device-launch').first().click();
-    await expect(card(page).locator('dialog[open] .native-card-host')).toBeVisible();await page.keyboard.press('Escape');
+    await expect(card(page).locator('dialog[open] [data-renderer="accessible"]')).toBeVisible();await page.keyboard.press('Escape');
     await card(page).getByRole('button',{name:'Sezione popup',exact:true}).click();
     await expect(card(page).getByRole('dialog',{name:'Sezione popup'}).locator('.info-value')).toContainText('W');await page.keyboard.press('Escape');
     await card(page).locator('.device-launch').last().click();

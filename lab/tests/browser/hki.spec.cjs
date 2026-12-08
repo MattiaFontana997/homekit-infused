@@ -1,15 +1,6 @@
 const {test,expect,card,ws,open,baseURL} = require('./fixtures.cjs');
 const AxeBuilder=require('@axe-core/playwright').default;
-
-async function chooseTheme(page,theme,dark){
-  await page.goto(baseURL+'/profile');
-  await page.getByRole('button',{name:/^Tema /}).click();
-  await page.getByRole('option',{name:theme,exact:true}).click();
-  await page.getByRole('radio',{name:dark?'Scuro':'Chiaro',exact:true}).click();
-  await page.goto(baseURL+'/hki-lab/demo');
-  await expect.poll(()=>card(page).evaluate(c=>c._layoutLoaded)).toBeTruthy();
-  await expect.poll(()=>card(page).evaluate(c=>c._hass.selectedTheme)).toEqual({theme,dark});
-}
+const {chooseTheme}=require('./theme-helpers.cjs');
 
 test('Temi nativi HA: Air, Obsidian e Glass chiari/scuri, accessibilità e prestazioni', async ({page},info) => {
   test.setTimeout(180000);
@@ -41,11 +32,13 @@ test('Temi nativi HA: Air, Obsidian e Glass chiari/scuri, accessibilità e prest
     await info.attach('theme-metrics',{body:JSON.stringify(metrics,null,2),contentType:'application/json'});
     await chooseTheme(page,original.theme,original.dark);
   }
-  expect(metrics.flatMap(m=>m.violations.filter(v=>['critical','serious'].includes(v.impact)&&v.own))).toEqual([]);
+  expect(metrics.flatMap(m=>m.violations.filter(v=>['critical','serious'].includes(v.impact)))).toEqual([]);
 });
 
 test('Accessibilità integrata Demo: nessuna violazione seria o critica nelle dipendenze',async({page},info)=>{
   await page.goto(baseURL+'/hki-lab/demo');await expect.poll(()=>card(page).evaluate(c=>c._layoutLoaded&&(c._nativeTiles||[]).every(t=>!!t.card||t.failed))).toBeTruthy();
+  await expect(card(page).locator('mushroom-climate-card,mushroom-cover-card,mushroom-light-card,mushroom-vacuum-card')).toHaveCount(0);
+  expect(await card(page).locator('[data-renderer="accessible"]').count()).toBeGreaterThan(0);
   const data=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
   const violations=data.violations.map(v=>({id:v.id,impact:v.impact,targets:v.nodes.filter(n=>JSON.stringify(n.target).includes('hki-lab-card')).map(n=>n.target)})).filter(v=>v.targets.length);
   await info.attach('integrated-a11y',{body:JSON.stringify(violations,null,2),contentType:'application/json'});
@@ -56,7 +49,7 @@ test('Home, Menu e Demo: navigazione, layout e assenza di overflow', async ({pag
   for(const view of ['home','menu','demo']) {
     await page.goto(baseURL+'/hki-lab/'+view);
     await expect.poll(() => card(page).evaluate(c => c._layoutLoaded)).toBeTruthy();
-    await expect(card(page).locator('h1')).not.toBeEmpty();
+    await expect(card(page).getByRole('heading',{level:1}).first()).not.toBeEmpty();
     const sizes = await card(page).evaluate(c => ({width:c.clientWidth,scroll:c.scrollWidth,sections:c.shadowRoot.querySelectorAll('.hki-section').length}));
     expect(sizes.scroll).toBeLessThanOrEqual(sizes.width+1);
     await page.screenshot({path:info.outputPath(view+'.png'),fullPage:true});

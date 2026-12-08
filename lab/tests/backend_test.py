@@ -82,6 +82,14 @@ class BackendTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValueError):
             hki.clean_card({'entity':'group.demo','picture':'/local/../secret'},'room')
 
+    def test_explicit_accessible_and_mushroom_renderers(self):
+        for renderer in ('accessible','mushroom'):
+            section={'type':'climate','renderer':renderer,'items':[{'entity':'climate.demo'}]}
+            self.assertEqual(hki.validate_sections([section])[0]['renderer'],renderer)
+            for kind in ('camera','energy'):
+                with self.assertRaises(ValueError):
+                    hki.validate_renderer(kind,renderer)
+
     async def test_admin_gates(self):
         for name in ('save_layout','manage_pages','header_save','backup_get','backup_restore',
                      'schedules_get','schedules_manage','quick_manage','pages_from_areas','setup_create'):

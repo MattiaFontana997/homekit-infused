@@ -91,8 +91,10 @@ def clean_card(value, kind):
 
 def validate_renderer(kind, renderer):
     managed = {"climate", "cover", "light", "media_player", "vacuum", "alarm_control_panel", "camera", "presence", "slider", "energy"}
-    if kind not in managed or renderer not in ("auto", "native", "hki", "thermostat", "bubble", "apex", "button", "advanced_camera"):
+    if kind not in managed or renderer not in ("auto", "accessible", "mushroom", "native", "hki", "thermostat", "bubble", "apex", "button", "advanced_camera"):
         raise ValueError("Invalid card renderer")
+    if renderer in ("accessible", "mushroom") and kind in {"camera", "energy"}:
+        raise ValueError("Unsupported accessible or Mushroom type")
     if renderer == "thermostat" and kind != "climate":
         raise ValueError("Thermostat requires climate")
     if renderer == "bubble" and kind not in {"climate", "cover", "light", "media_player", "slider"}:

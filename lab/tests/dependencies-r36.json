@@ -1,0 +1,67 @@
+{
+  "checkedAt": "2026-12-08T16:13:53.958Z",
+  "releases": [
+    {
+      "name": "Mushroom",
+      "repo": "piitaya/lovelace-mushroom",
+      "tag": "v5.4.0",
+      "published": "2026-12-04T14:11:40Z",
+      "url": "https://github.com/piitaya/lovelace-mushroom/releases/tag/v5.4.0",
+      "asset": "mushroom.js",
+      "officialDigest": "sha256:f8bf43b55625bdd9214c79436c337901349fe5cac247b53a87d183165b65c680",
+      "installedSha256": "f8bf43b55625bdd9214c79436c337901349fe5cac247b53a87d183165b65c680",
+      "matches": true,
+      "decision": "Keep current official stable release; no newer stable available at review."
+    },
+    {
+      "name": "Bubble",
+      "repo": "Clooos/Bubble-Card",
+      "tag": "v3.4.3",
+      "published": "2026-10-31T13:37:46Z",
+      "url": "https://github.com/Clooos/Bubble-Card/releases/tag/v3.4.3",
+      "asset": "bubble-card.js",
+      "officialDigest": "sha256:51b54894e51624d8a4596a576ad82b084df69cc7c9473aeaa167f255e01fb396",
+      "installedSha256": "51b54894e51624d8a4596a576ad82b084df69cc7c9473aeaa167f255e01fb396",
+      "matches": true,
+      "decision": "Keep current official stable release; no newer stable available at review."
+    },
+    {
+      "name": "ApexCharts",
+      "repo": "RomRider/apexcharts-card",
+      "asset": "apexcharts-card.js",
+      "installedSha256": "34a904fb1bc672ea0f816971c920a8a431e7fa87cdb26240ae9a6f314802409d",
+      "matches": null,
+      "latestPointer": "v2.2.3",
+      "decision": "Retain installed bundle byte-for-byte as explicit optional renderer. Default energy uses native HA. Release webpage shows archived v2.2.4; API latest returns v2.2.3 and pinned API endpoint 404, so no new asset is installed or claimed independently verified.",
+      "tag": "v2.2.4",
+      "published": "2026-12-04",
+      "url": "https://github.com/RomRider/apexcharts-card/releases/tag/v2.2.4",
+      "officialDigest": null,
+      "apiPinnedStatus": 404
+    },
+    {
+      "name": "ButtonCard",
+      "repo": "custom-cards/button-card",
+      "tag": "v7.1.1",
+      "published": "2026-11-30T07:52:07Z",
+      "url": "https://github.com/custom-cards/button-card/releases/tag/v7.1.1",
+      "asset": "button-card.js",
+      "officialDigest": "sha256:c0a6266473621edb052170eb4a8793f634c568115e7ec0f9e928a64d3f290521",
+      "installedSha256": "c0a6266473621edb052170eb4a8793f634c568115e7ec0f9e928a64d3f290521",
+      "matches": true,
+      "decision": "Keep current official stable release; no newer stable available at review."
+    },
+    {
+      "name": "AdvancedCamera",
+      "repo": "dermotduffy/advanced-camera-card",
+      "tag": "v8.2.0",
+      "published": "2026-11-09T00:21:17Z",
+      "url": "https://github.com/dermotduffy/advanced-camera-card/releases/tag/v8.2.0",
+      "asset": "advanced-camera-card.js",
+      "officialDigest": "sha256:e67e0cc6ae7d53cad059b056f50b8952e9fc4a822b60f350f3da7bf9bd4691af",
+      "installedSha256": "e67e0cc6ae7d53cad059b056f50b8952e9fc4a822b60f350f3da7bf9bd4691af",
+      "matches": true,
+      "decision": "Keep current official stable release; no newer stable available at review."
+    }
+  ]
+}

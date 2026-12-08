@@ -18,11 +18,14 @@ Si usa il Chrome già installato. `HKI_BROWSER_CHANNEL` può selezionare un altr
 ## Esecuzione
 
 ```powershell
-# Baseline frontend, configurazione HA e 17 regressioni backend isolate
+# Baseline frontend, configurazione HA e 18 regressioni backend isolate
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Test-Beta.ps1
 
 # Tutti i test browser: desktop, tablet touch, smartphone touch
 npm run test:browser
+
+# Tema predefinito HA: chiaro/scuro ai tre formati, dopo la matrice principale
+npm run test:native-theme
 
 # Un singolo dispositivo o gruppo di test
 npm run test:browser -- --project=phone
@@ -38,6 +41,8 @@ npm run test:report
 
 `HKI_RESULTS_DIR` permette di conservare separatamente una ripetizione mirata, senza sovrascrivere il report completo. `node tests/collect-evidence.cjs` raccoglie metriche e risultati in `test-results/evidence.json`; accetta anche destinazione e percorso del JSON Playwright come primo e secondo argomento.
 
+La verifica separata del tema predefinito usa Playwright e l'evento nativo HA `settheme`, senza sostituire colori o risultati dell'audit. Esegue sei controlli Demo (tre dimensioni × chiaro/scuro) e 14 pannelli desktop in entrambe le modalità; salva `native-theme.json` e ripristina il tema iniziale. I profili touch restano coperti dalla matrice principale. Anche qui i byte serviti da HA e la classe realmente caricata sono confrontati con il sorgente; una cache precedente blocca l'audit.
+
 ## Dati e ripristino
 
 I test creano pagine con prefisso `Collaudo automatico`, azioni `Collaudo rapido` e programmi `Collaudo scheduler`; rimuovono soltanto gli ID creati durante il test. Le configurazioni dell'utente non vengono cancellate. Preferiti, preferenze locali e stati simulati modificati vengono catturati e ripristinati nei blocchi `finally`. Il Recorder conserva normalmente gli eventi generati dalle prove.
@@ -52,8 +57,27 @@ Il recupero verifica sia ID sia nome prima di rimuovere un dato di collaudo; non
 
 ## Interpretazione degli esiti
 
-Il test `Accessibilità integrata Demo` è un controllo rigoroso anche sulle dipendenze: rimane rosso se Mushroom o altre card contengono pulsanti privi di nome accessibile. Non viene marcato come fallimento atteso né ignorato. I test dei temi controllano separatamente l'interfaccia HKI, i raggi effettivi delle card e registrano tutte le segnalazioni esterne. Bubble conserva il proprio disegno interno: non gli viene imposto il raggio delle altre card.
+Il test `Accessibilità integrata Demo` controlla tutto il DOM HKI, comprese le card annidate. Il renderer automatico usa HKI accessibile e l'energia usa il grafico nativo HA. Mushroom rimane una scelta esplicita: il test separato di compatibilità verifica il contrasto nei sei temi e salva integralmente le violazioni, con `conformant: false` se presenti. Il suo esito positivo significa contrasto corretto e inventario dei difetti invariato, non conformità WCAG di Mushroom. I 31 pulsanti senza nome del bundle originale sono ancora visibili agli audit; nessuna esclusione, `aria-hidden` o modifica ai bundle è applicata. Bubble conserva il proprio disegno interno.
 
-Lo Scheduler a browser chiuso viene eseguito una volta su desktop; le due ripetizioni su tablet e smartphone sono esplicitamente saltate. Le prove UI dello Scheduler vengono invece eseguite su tutti i viewport. Alba/tramonto, condizioni, deduplicazione e proprietario non amministratore sono coperti nei test backend isolati. Il test permessi frontend cambia soltanto la rappresentazione locale dell'utente: non equivale a una sessione reale con un secondo account.
+`node tests/check-optional-a11y.cjs test-results/evidence.json` applica anche il gate WCAG rigoroso al renderer opzionale: restituisce **exit code 1** finché Mushroom presenta violazioni serie/critiche. Questo risultato rimane distinto dal gate del renderer automatico accessibile.
+
+Lo Scheduler a browser chiuso viene eseguito una volta su desktop; le due ripetizioni su tablet e smartphone sono esplicitamente saltate. Le prove UI dello Scheduler vengono invece eseguite su tutti i viewport. Alba/tramonto, condizioni, deduplicazione e proprietario non amministratore sono coperti nei test backend isolati. Il test permessi frontend nella matrice principale cambia soltanto la rappresentazione locale dell'utente; la suite isolata usa invece due profili realmente autenticati.
+
+Il test `rooms-live` crea due aree live e assegna quattro entità della piattaforma Demo. HA 2026.12 richiede un nome esplicito per l'override dell'area dell'entità: nomi e aree originali vengono catturati e ripristinati. I record del journal includono queste sole informazioni di ripristino. Il test usa il generatore UI, controlla contenuti, idempotenza e conservazione della Home, quindi elimina soltanto aree e pagine create dalla prova.
+
+## Installazione isolata e account reale
+
+```powershell
+# Richiede prima il pacchetto prodotto da Build-Marketplace.py
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Start-Install-Lab.ps1
+node tests/login-install.cjs owner
+node tests/prepare-member.cjs
+node tests/login-install.cjs member
+npm run test:install
+```
+
+L'istanza `hki-beta-install-r36` usa esclusivamente localhost:8125 e `lab/isolated-r36`, esclusa da Git. Non copia configurazione, database o autenticazione da localhost:8124. Onboarding e password sono manuali. Creare un amministratore e un utente «HKI Collaudo» senza ruolo amministratore; autenticare il secondo profilo quando richiesto. I profili sono in `%TEMP%\hki-install-r36-owner` e `%TEMP%\hki-install-r36-member`. Le finestre visibili usano le dimensioni native e 1280×720 per evitare pulsanti fuori schermo. Chiuderle prima di eseguire le suite, senza cancellare i profili.
+
+La suite di installazione mantiene la dashboard creata come evidenza e può essere ripetuta: alla prima esecuzione verifica l'aggiunta dell'integrazione e la creazione guidata, alle successive la configurazione installata e il rifiuto dei duplicati. I dati personali temporanei vengono ripristinati; la seconda istanza non viene cancellata automaticamente.
 
 Importazione riuscita del backup e guasti del disco sono verificati in memoria, per non sostituire i dati del laboratorio. L'esportazione e il rifiuto di backup invalidi sono verificati anche contro HA reale. Non vengono provati dispositivi fisici, streaming reale, PIN reali, pubblicazione HACS, Safari/Firefox o ripristino completo dell'istanza HA.
