@@ -48,6 +48,14 @@ assert layout_entities([{"type":"light","items":[{"entity":"light.demo"}]},{"typ
 home = initial_home([{"entities":["light.demo","camera.demo","light.demo"]}])
 assert home[0]["type"] == "quick"
 assert next(s for s in home if s["type"] == "camera")["items"][0]["popup"]
+from custom_components.hki_lab import clean_favorites
+assert clean_favorites(["light.one","light.one","sensor.two"]) == ["light.one","sensor.two"]
+try:
+    clean_favorites(["invalid"])
+except ValueError:
+    pass
+else:
+    raise AssertionError("Invalid favorite accepted")
 print("HKI backend validation tests passed.")
 '@ | docker compose exec -T homeassistant python -
     if ($LASTEXITCODE -ne 0) { throw 'Backend tests failed.' }

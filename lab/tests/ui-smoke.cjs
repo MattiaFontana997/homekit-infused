@@ -76,4 +76,6 @@ assert.equal(o.energyNumber({state:'unknown',attributes:{unit_of_measurement:'kW
 assert.equal(o.normalizeEnergy({rate:'0.28',power:'switch.demo'}).rate,null);
 assert.equal(o.normalizeEnergy({rate:'0.28',power:'switch.demo'}).power,'');
 assert.equal(o.energySummary(o.normalizeEnergy({}),{}).monthlyCost,null);
+assert.ok(js.includes("hki_lab/personal/manage"));
+assert.ok(js.includes("this._personal.sections"));
 console.log('HKI frontend smoke tests passed.');

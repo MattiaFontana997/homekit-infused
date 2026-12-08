@@ -158,11 +158,14 @@ async def async_setup(hass, config):
         await hass.http.async_register_static_paths([StaticPathConfig("/hki_lab/static/hki-lab-card.js", str(frontend), False)])
     store = Store(hass, 1, "hki_lab.layouts")
     data = await store.async_load()
-    hass.data[DOMAIN] = {"store": store, "views": data if isinstance(data, dict) else {}, "lock": asyncio.Lock()}
+    personal_store = Store(hass, 1, "hki_lab.personal")
+    personal = await personal_store.async_load()
+    hass.data[DOMAIN] = {"store": store, "views": data if isinstance(data, dict) else {}, "lock": asyncio.Lock(),
+                         "personal_store": personal_store, "personal": personal if isinstance(personal, dict) else {}}
     websocket_api.async_register_command(hass, get_layout)
     websocket_api.async_register_command(hass, save_layout)
     websocket_api.async_register_command(hass, manage_pages)
-    for command in (header_save, backup_get, backup_restore, schedules_get, schedules_manage, quick_manage, pages_from_areas, setup_create):
+    for command in (header_save, backup_get, backup_restore, schedules_get, schedules_manage, quick_manage, pages_from_areas, setup_create, personal_manage):
         websocket_api.async_register_command(hass, command)
     async def tick(now):
         await run_schedules(hass, "time", dt_util.as_local(now))
@@ -198,6 +201,9 @@ async def get_layout(hass, connection, msg):
             connection.send_error(msg["id"], "not_found", "Page not found")
             return
         result = dict(state["views"].get(msg["view"], {"revision": 0, "sections": None}))
+        own = state["personal"].get(connection.user.id, {})
+        result["personal"] = own.get("layouts", {}).get(msg["view"], {"revision": 0, "sections": None})
+        result["favorites"] = own.get("favorites", [])
         result["pages"] = pages
         result["room_entities"] = {page["id"]: layout_entities(state["views"].get(page["id"], {}).get("sections")) for page in pages}
         result["header"] = state["views"].get("_header", {})
@@ -743,3 +749,54 @@ async def setup_create(hass, connection, msg):
         connection.send_result(msg["id"], {"pages": pages, "created": created, "home_created": home_created})
     except Exception as err:
         connection.send_error(msg["id"], "invalid_setup", str(err))
+
+
+def clean_favorites(values):
+    if not isinstance(values, list) or len(values) > 40 or any(not isinstance(i, str) or len(i) > 160 or not ENTITY.fullmatch(i) for i in values):
+        raise ValueError("Invalid favorites (maximum 40 entities)")
+    return list(dict.fromkeys(values))
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "hki_lab/personal/manage",
+    vol.Required("operation"): vol.In(["save", "reset", "favorites"]),
+    vol.Optional("view"): vol.Match(r"^(home|menu|demo|page_[a-f0-9]{12})$"),
+    vol.Optional("revision"): vol.All(int, vol.Range(min=0)),
+    vol.Optional("sections"): list,
+    vol.Optional("favorites"): list,
+})
+@websocket_api.async_response
+async def personal_manage(hass, connection, msg):
+    state = hass.data[DOMAIN]
+    owner = connection.user.id
+    try:
+        async with state["lock"]:
+            all_users = dict(state["personal"])
+            own = dict(all_users.get(owner, {}))
+            layouts = dict(own.get("layouts", {}))
+            if msg["operation"] == "favorites":
+                own["favorites"] = clean_favorites(msg.get("favorites"))
+            else:
+                view = msg.get("view")
+                valid = {"home", "menu", "demo"} | {p["id"] for p in state["views"].get("_pages", [])}
+                if view not in valid:
+                    raise ValueError("Page not found")
+                layouts = {k: v for k, v in layouts.items() if k in valid}
+                current = layouts.get(view, {"revision": 0, "sections": None})
+                if current["revision"] != msg.get("revision"):
+                    raise ValueError("Personal layout changed. Reopen editor.")
+                sections = None if msg["operation"] == "reset" else validate_sections(msg.get("sections"))
+                if sections is not None and not connection.user.is_admin and any(s["type"] == "native" for s in sections):
+                    raise ValueError("Custom Lovelace cards require an administrator")
+                layouts[view] = {"revision": current["revision"] + 1, "sections": sections}
+                own["layouts"] = layouts
+            if len(json.dumps(own)) > 1_000_000:
+                raise ValueError("Personal storage limit exceeded")
+            all_users[owner] = own
+            await state["personal_store"].async_save(all_users)
+            state["personal"] = all_users
+        connection.send_result(msg["id"], {"personal": own.get("layouts", {}).get(msg.get("view"), {"revision": 0, "sections": None}), "favorites": own.get("favorites", [])})
+    except (ValueError, TypeError) as err:
+        connection.send_error(msg["id"], "invalid_personal", str(err))
+    except Exception:
+        connection.send_error(msg["id"], "save_failed", "Unable to save personal preferences")
