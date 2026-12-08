@@ -63,6 +63,8 @@ def clean_card(value, kind):
         renderer = card["renderer"]
         validate_renderer(kind, renderer)
         result["renderer"] = renderer
+    if card.get("popup") is True and kind in {"climate", "cover", "light", "media_player", "vacuum", "alarm_control_panel", "camera", "presence", "slider", "energy"}:
+        result["popup"] = True
     if card.get("span") in ("normal", "wide"):
         result["span"] = card["span"]
     if kind == "native":
@@ -160,7 +162,7 @@ async def async_setup(hass, config):
     websocket_api.async_register_command(hass, get_layout)
     websocket_api.async_register_command(hass, save_layout)
     websocket_api.async_register_command(hass, manage_pages)
-    for command in (header_save, backup_get, backup_restore, schedules_get, schedules_manage, quick_manage, pages_from_areas):
+    for command in (header_save, backup_get, backup_restore, schedules_get, schedules_manage, quick_manage, pages_from_areas, setup_create):
         websocket_api.async_register_command(hass, command)
     async def tick(now):
         await run_schedules(hass, "time", dt_util.as_local(now))
@@ -197,6 +199,7 @@ async def get_layout(hass, connection, msg):
             return
         result = dict(state["views"].get(msg["view"], {"revision": 0, "sections": None}))
         result["pages"] = pages
+        result["room_entities"] = {page["id"]: layout_entities(state["views"].get(page["id"], {}).get("sections")) for page in pages}
         result["header"] = state["views"].get("_header", {})
         result["quick_actions"] = state["views"].get("_quick_actions", [])
         if connection.user.is_admin:
@@ -664,3 +667,79 @@ async def pages_from_areas(hass, connection, msg):
         connection.send_result(msg["id"], {"pages": pages})
     except Exception as err:
         connection.send_error(msg["id"], "invalid_areas", str(err))
+
+
+def layout_entities(sections):
+    ids = set()
+    for section in sections or []:
+        if section.get("hidden") or section.get("type") == "quick":
+            continue
+        cards = section.get("entities", []) if section.get("type") == "entities" else section.get("items", [])
+        for card in cards:
+            ident = card if isinstance(card, str) else card.get("entity")
+            if ident:
+                ids.add(ident)
+    return sorted(ids)
+
+
+def initial_home(areas):
+    ids = sorted({ident for area in areas for ident in area["entities"]})
+    sections = area_sections({"entities": ids})
+    # Limit the Home overview, leaving the full per-area layout on each room page.
+    for section in sections:
+        key = "entities" if section["type"] == "entities" else "items"
+        section[key] = section[key][:6]
+        if section["type"] == "camera":
+            for item in section[key]:
+                item["popup"] = True
+    return validate_sections([{"type": "quick", "title": "Azioni rapide", "width": "full", "icon": "mdi:flash-outline"}, *sections])
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({
+    vol.Required("type"): "hki_lab/setup/create",
+    vol.Required("areas"): [str],
+    vol.Required("create_home"): bool,
+})
+@websocket_api.async_response
+async def setup_create(hass, connection, msg):
+    state = hass.data[DOMAIN]
+    try:
+        ids = list(dict.fromkeys(msg["areas"]))
+        if not 1 <= len(ids) <= 20:
+            raise ValueError("Select 1 to 20 areas")
+        areas = {area["id"]: area for area in list_areas(hass)}
+        if any(ident not in areas for ident in ids):
+            raise ValueError("Area not found")
+        chosen = [areas[ident] for ident in ids]
+        async with state["lock"]:
+            updated = dict(state["views"])
+            pages = list(updated.get("_pages", []))
+            existing = {p.get("area_id") for p in pages}
+            created = 0
+            for area in chosen:
+                if area["id"] in existing:
+                    continue
+                sections = area_sections(area)
+                if not sections:
+                    continue
+                if len(pages) >= 20:
+                    raise ValueError("Maximum 20 custom pages")
+                page_id = "page_" + uuid.uuid4().hex[:12]
+                pages.append({"id": page_id, "name": area["name"][:60], "icon": "mdi:floor-plan", "area_id": area["id"]})
+                updated[page_id] = {"revision": 1, "sections": sections}
+                existing.add(area["id"])
+                created += 1
+            updated["_pages"] = pages
+            home = updated.get("home", {"revision": 0, "sections": None})
+            home_created = bool(msg["create_home"] and home.get("sections") is None)
+            if home_created:
+                sections = initial_home(chosen)
+                if len(sections) > 1:
+                    updated["home"] = {"revision": home["revision"] + 1, "sections": sections}
+                else:
+                    home_created = False
+            await store_update(state, updated)
+        connection.send_result(msg["id"], {"pages": pages, "created": created, "home_created": home_created})
+    except Exception as err:
+        connection.send_error(msg["id"], "invalid_setup", str(err))
