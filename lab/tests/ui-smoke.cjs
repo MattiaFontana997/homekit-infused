@@ -65,4 +65,7 @@ assert.equal(js.includes('--ha-card-border-radius:var(--hki-radius)'),false);
 const room=o.roomStatus(['light.one','light.one','cover.blind','binary_sensor.door','sensor.offline','sensor.hidden'],{'light.one':{state:'on'},'cover.blind':{state:'open'},'binary_sensor.door':{state:'on',attributes:{device_class:'door'}},'sensor.offline':{state:'unavailable'}});
 assert.equal(room.total,4);assert.equal(room.lights,1);assert.equal(room.open,2);assert.equal(room.offline,1);
 assert.equal(o.previewConfig({type:'light'},{entity:'light.one',popup:true}).type,'tile');
+assert.equal(o.normalizePreferences({deviceProfile:'wall'}).deviceProfile,'wall');
+assert.equal(o.normalizePreferences({deviceProfile:'invalid'}).deviceProfile,'auto');
+assert.equal(o.normalizePreferences({}).deviceProfile,'auto');
 console.log('HKI frontend smoke tests passed.');

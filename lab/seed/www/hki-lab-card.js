@@ -361,6 +361,20 @@ class HkiLabCard extends HTMLElement {
       @media(max-width:600px){.setup-card{flex-wrap:wrap}}
       .tile,.quick-row,.info-tile,.advanced-card,.setup-card,.room-overview a,.device-launch{backdrop-filter:var(--hki-glass);-webkit-backdrop-filter:var(--hki-glass)}
       @media(prefers-reduced-transparency:reduce){.tile,.quick-row,.info-tile,.advanced-card,.setup-card,.room-overview a,.device-launch,.nav,.header{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--card-background-color,var(--primary-background-color))}}
+      .settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(255px,100%),1fr));gap:12px;margin:12px 0}
+      .settings-group{padding:14px;border:1px solid var(--hki-line);border-radius:var(--hki-radius);min-width:0;background:var(--hki-soft)}
+      .settings-group-title{display:flex;align-items:center;gap:8px;font-weight:650;font-size:15px;margin-bottom:8px}
+      .settings-group-title ha-icon{color:var(--hki-accent)}
+      .settings-group .profile-item{background:var(--hki-panel);margin:5px 0;min-height:44px}
+      .settings-group .profile-item span{flex:1}
+      :host([data-device-profile="phone"]) .shell{max-width:680px;padding-inline:12px}
+      :host([data-device-profile="phone"]) .sections-layout>.hki-section{grid-column:1/-1}
+      :host([data-device-profile="wall"]) .header-actions .round{width:44px;height:44px;flex-basis:44px}
+      :host([data-device-profile="wall"]) .tile .toggle{min-height:132px;padding:18px}
+      :host([data-device-profile="wall"]) .info-tile{min-height:132px}
+      :host([data-device-profile="wall"]) .small-action,:host([data-device-profile="wall"]) .nav a{min-height:48px}
+      :host([data-device-profile="wall"]) .advanced-buttons button{min-height:48px}
+      :host([data-device-profile="wall"]) .section-title h2{font-size:20px}
       @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
     `;
     const shell=this.el('main','shell');
@@ -1149,9 +1163,53 @@ class HkiLabCard extends HTMLElement {
     dlg.addEventListener('close',()=>{this._renderHealth=null;this._healthDialog=null;},{once:true});
     dlg.append(summary,filter,note,list);render();dlg.showModal();
   }
+  settingsLink(label,icon,action){
+    const button=this.el('button','profile-item');button.type='button';
+    button.append(this.icon(icon),this.el('span','',label),this.icon('mdi:chevron-right'));
+    button.addEventListener('click',action);return button;
+  }
+  async toggleFullscreen(){
+    this.closeHeaderPanel();
+    try{if(this.matches(':fullscreen'))await document.exitFullscreen();else if(this.requestFullscreen&&document.fullscreenEnabled)await this.requestFullscreen();else throw Error('Schermo intero non supportato');}
+    catch(e){this.error.textContent=e.message || String(e);}
+  }
+  openSettingsCenter(){
+    if(!this._hass||this._settingsDialog?.open)return;
+    this.closeHeaderPanel();const admin=!!this._hass.user?.is_admin;
+    const dlg=this.dialog('layout-editor','Impostazioni HKI');this._settingsDialog=dlg;
+    const grid=this.el('div','settings-grid');
+    const groups=[
+      ['Dashboard','mdi:view-dashboard-outline',[
+        ['Personalizza dashboard','mdi:view-dashboard-edit-outline',()=>this.openLayoutEditor(),true],
+        ['Gestisci pagine','mdi:tab-plus',()=>this.openPageManager(),true],
+        ['Indicatori superiori','mdi:counter',()=>this.openHeaderSettings(),true]]],
+      ['Casa','mdi:home-outline',[
+        ['Configura la casa','mdi:auto-fix',()=>this.openFirstSetup(),true],
+        ['Cerca dispositivi','mdi:magnify',()=>this.openDeviceSearch(),false]]],
+      ['Automazioni','mdi:calendar-clock',[
+        ['Scheduler avanzato','mdi:calendar-clock',()=>this.openAdvancedScheduler(),true],
+        ['Scheduler precedente (demo)','mdi:calendar-outline',()=>this.openScheduler(),true]]],
+      ['Aspetto e dispositivo','mdi:palette-outline',[
+        ['Aspetto e navigazione','mdi:monitor-cellphone',()=>this.openPreferences(),false],
+        [this.matches(':fullscreen')?'Esci da schermo intero':'Schermo intero','mdi:fullscreen',()=>this.toggleFullscreen(),false]]],
+      ['Segnalazioni','mdi:bell-outline',[
+        ['Stato della casa','mdi:home-heart',()=>this.openHealthCenter(),false]]],
+      ['Sistema','mdi:cog-outline',[
+        ['Card e dipendenze','mdi:puzzle-outline',()=>this.openDependencies(),false],
+        ['Backup e ripristino','mdi:backup-restore',()=>this.openBackup(),true]]]
+    ];
+    for(const [name,icon,items] of groups){
+      const visible=items.filter(x=>!x[3]||admin);if(!visible.length)continue;
+      const group=this.el('section','settings-group'),head=this.el('div','settings-group-title');head.append(this.icon(icon),this.el('span','',name));group.append(head);
+      for(const [label,glyph,action] of visible)group.append(this.settingsLink(label,glyph,()=>{dlg.close();action();}));
+      grid.append(group);
+    }
+    dlg.append(this.el('p','hero-sub','Gestisci HKI da un unico pannello. I colori e il tema seguono Home Assistant.'),grid);
+    dlg.addEventListener('close',()=>{if(this._settingsDialog===dlg)this._settingsDialog=null;},{once:true});dlg.showModal();
+  }
   normalizePreferences(raw){
     const p=raw&&typeof raw==='object'?raw:{};
-    return {density:['compact','comfortable'].includes(p.density)?p.density:'comfortable',nav:['bottom','top','hidden'].includes(p.nav)?p.nav:'hidden',batteryThreshold:[10,15,20,25,30].includes(p.batteryThreshold)?p.batteryThreshold:20};
+    return {density:['compact','comfortable'].includes(p.density)?p.density:'comfortable',nav:['bottom','top','hidden'].includes(p.nav)?p.nav:'hidden',batteryThreshold:[10,15,20,25,30].includes(p.batteryThreshold)?p.batteryThreshold:20,deviceProfile:['auto','phone','wall','desktop'].includes(p.deviceProfile)?p.deviceProfile:'auto'};
   }
   preferences(){
     const key='hki-ui-v1:'+ (this._hass?.user?.id || 'anonymous');
@@ -1160,20 +1218,21 @@ class HkiLabCard extends HTMLElement {
   }
   applyPreferences(){
     const p=this.preferences();
-    this.dataset.density=p.density;
+    this.dataset.density=p.density;this.dataset.deviceProfile=p.deviceProfile;
     // Ignore legacy standalone theme preferences. Theme CSS variables inherit from HA.
     delete this.dataset.palette;delete this.dataset.style;
-    if(this._nav){this._nav.dataset.placement=p.nav;if(p.nav==='top')this._shell.prepend(this._nav);else this._shell.append(this._nav);}
+    if(this._nav){const placement=p.deviceProfile==='wall'&&p.nav==='hidden'?'bottom':p.nav;this._nav.dataset.placement=placement;if(placement==='top')this._shell.prepend(this._nav);else this._shell.append(this._nav);}
   }
   openPreferences(){
     this.closeHeaderPanel();
     const p=this.preferences(),dlg=this.dialog('layout-subeditor','Aspetto e navigazione'),form=this.el('form');
+    const profile=this.selectOptions([['auto','Automatico (responsive)'],['phone','Smartphone'],['wall','Tablet a parete'],['desktop','PC']],p.deviceProfile);this.field(form,'Profilo di questo dispositivo',profile);
     const density=this.selectOptions([['comfortable','Comoda'],['compact','Compatta']],p.density);this.field(form,'Densità',density);
     const nav=this.selectOptions([['hidden','Solo navigazione Home Assistant'],['top','Navigazione HKI in alto'],['bottom','Navigazione HKI in basso']],p.nav);this.field(form,'Navigazione',nav);
     const threshold=this.selectOptions([10,15,20,25,30].map(n=>[String(n),n+'%']),String(p.batteryThreshold));this.field(form,'Avviso batteria a',threshold);
     const save=this.el('button','save','Salva preferenze');save.type='submit';const error=this.el('div','editor-error');
-    form.append(this.el('p','hero-sub','HKI segue automaticamente il tema attivo di Home Assistant. Densità, navigazione e soglia batteria sono preferenze personali di questo browser.'),error,save);
-    form.addEventListener('submit',e=>{e.preventDefault();try{localStorage.setItem('hki-ui-v1:'+ (this._hass?.user?.id || 'anonymous'),JSON.stringify(this.normalizePreferences({density:density.value,nav:nav.value,batteryThreshold:Number(threshold.value)})));this.applyPreferences();this.refreshHealth();dlg.close();}catch(err){error.textContent=err.message || String(err);}});
+    form.append(this.el('p','hero-sub','HKI segue automaticamente il tema attivo di Home Assistant. Profilo dispositivo, densità, navigazione e soglia batteria sono preferenze personali di questo browser. Tablet a parete aumenta i controlli touch e mantiene la navigazione HKI visibile.'),error,save);
+    form.addEventListener('submit',e=>{e.preventDefault();try{localStorage.setItem('hki-ui-v1:'+ (this._hass?.user?.id || 'anonymous'),JSON.stringify(this.normalizePreferences({density:density.value,nav:nav.value,batteryThreshold:Number(threshold.value),deviceProfile:profile.value})));this.applyPreferences();this.refreshHealth();dlg.close();}catch(err){error.textContent=err.message || String(err);}});
     dlg.append(form);dlg.showModal();
   }
   async openPageManager(){
@@ -2183,25 +2242,12 @@ class HkiLabCard extends HTMLElement {
     top.append(label,close);
     if(entry.profile){
       this._headerPanel.append(top,this.el('p','',this.date.textContent));
-      const link=this.el('button','profile-item');
-      link.type='button';
-      link.append(this.icon('mdi:calendar-clock'),this.el('span','','Scheduler'),this.icon('mdi:chevron-right'));
-      link.addEventListener('click',()=>this.openScheduler());
-      this._headerPanel.append(link);
-      if(this.config.navigation?.some(n=>n.path==='/hki-lab/demo') && this.layoutKey()!=='demo'){
-        const demo=this.el('button','profile-item');demo.type='button';
-        demo.append(this.icon('mdi:flask-outline'),this.el('span','','Esempi e test'),this.icon('mdi:chevron-right'));
-        demo.addEventListener('click',()=>{location.href='/hki-lab/demo';});this._headerPanel.append(demo);
+      const items=[['Scheduler','mdi:calendar-clock',()=>this.openAdvancedScheduler(),true],['Personalizza dashboard','mdi:view-dashboard-edit-outline',()=>this.openLayoutEditor(),true],['Impostazioni HKI','mdi:cog-outline',()=>this.openSettingsCenter(),false]];
+      for(const [name,icon,fn,admin] of items){
+        if(admin&&!this._hass.user?.is_admin)continue;
+        this._headerPanel.append(this.settingsLink(name,icon,fn));
       }
-      const prefs=this.el('button','profile-item');prefs.type='button';prefs.append(this.icon('mdi:palette-outline'),this.el('span','','Aspetto e navigazione'),this.icon('mdi:chevron-right'));prefs.addEventListener('click',()=>this.openPreferences());this._headerPanel.append(prefs);
-      const pages=this.el('button','profile-item');pages.type='button';pages.disabled=!this._hass.user?.is_admin;pages.append(this.icon('mdi:tab-plus'),this.el('span','','Gestisci pagine'),this.icon('mdi:chevron-right'));pages.addEventListener('click',()=>this.openPageManager());this._headerPanel.append(pages);
-      const kiosk=this.el('button','profile-item');kiosk.type='button';kiosk.disabled=!this.requestFullscreen || !document.fullscreenEnabled;
-      kiosk.append(this.icon('mdi:fullscreen'),this.el('span','',this.matches(':fullscreen')?'Esci da schermo intero':'Modalità schermo intero'),this.icon('mdi:chevron-right'));
-      kiosk.addEventListener('click',async()=>{this.closeHeaderPanel();try{if(this.matches(':fullscreen'))await document.exitFullscreen();else await this.requestFullscreen();}catch(e){this.error.textContent=e.message || String(e);}});this._headerPanel.append(kiosk);
-      for(const [label,icon,fn] of [['Indicatori superiori','mdi:counter',()=>this.openHeaderSettings()],['Backup e ripristino','mdi:backup-restore',()=>this.openBackup()],['Scheduler avanzato','mdi:calendar-clock',()=>this.openAdvancedScheduler()],['Card e dipendenze','mdi:puzzle-outline',()=>this.openDependencies()],['Configura la casa','mdi:auto-fix',()=>this.openFirstSetup()]]){const btn=this.el('button','profile-item');btn.type='button';btn.disabled=!this._hass.user?.is_admin;btn.append(this.icon(icon),this.el('span','',label),this.icon('mdi:chevron-right'));btn.addEventListener('click',fn);this._headerPanel.append(btn);}
-      const edit=this.el('button','profile-item');edit.type='button';edit.disabled=!this._hass.user?.is_admin;
-      edit.append(this.icon('mdi:view-dashboard-edit-outline'),this.el('span','','Personalizza dashboard'),this.icon('mdi:chevron-right'));
-      edit.addEventListener('click',()=>this.openLayoutEditor());this._headerPanel.append(edit);
+      if(this.config.navigation?.some(n=>n.path==='/hki-lab/demo')&&this.layoutKey()!=='demo')this._headerPanel.append(this.settingsLink('Esempi e test','mdi:flask-outline',()=>{location.href='/hki-lab/demo';}));
       return;
     }
     const {active,unavailable,total}=this.activeDetails(entry);
