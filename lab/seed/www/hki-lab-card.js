@@ -914,7 +914,8 @@ class HkiLabCard extends HTMLElement {
       const candidate=new URL(path,location.origin);
       if(path.startsWith('/api/camera_proxy/') && candidate.origin===location.origin && candidate.pathname==='/api/camera_proxy/'+t.entry.entity)url=candidate;
     }catch{}
-    t.live.disabled=!available;t.refresh.disabled=!available||!url;
+    const streaming=this.cameraSupportsStream(e);t.live.hidden=!streaming;t.more.hidden=!streaming;t.live.disabled=!available||!streaming;t.refresh.disabled=!available||!url;
+    t.stamp.textContent=streaming?'Snapshot · ogni 10 s':'Solo immagine · ogni 10 s';
     if(!available||!url){t.img.removeAttribute('src');t.img.hidden=true;t.placeholder.hidden=false;t.imagePath='';return;}
     const now=Date.now();
     if(force||path!==t.imagePath||now-t.lastImage>=10000){
@@ -1544,11 +1545,13 @@ class HkiLabCard extends HTMLElement {
     }
     return window.__hkiMushroomLoad;
   }
+  cameraSupportsStream(entity){return (Number(entity?.attributes?.supported_features || 0)&2)===2;}
   managedConfig(kind,entry,renderer,entity){
     const a=entity?.attributes || {},f=n=>this.advancedFeature(a,n),cap=this.lightCaps(a);
     const common={entity:entry.entity,...(entry.name?{name:entry.name}:{})};
     const info={action:'more-info'};
     const type=this.mushroomType(kind);
+    if(kind==='camera'&&!this.cameraSupportsStream(entity))return {...common,type:'picture-entity',camera_view:'auto',show_state:true,show_name:true,tap_action:{action:'none'},hold_action:{action:'none'},double_tap_action:{action:'none'}};
     if(renderer==='advanced_camera'&&kind==='camera')return {type:'custom:advanced-camera-card',cameras:[{camera_entity:entry.entity,...(entry.name?{title:entry.name}:{})}]};
     if(renderer==='button')return {...common,type:'custom:button-card',...(entry.icon?{icon:entry.icon}:{}),show_state:true,show_name:true,color_type:'icon',tap_action:info,hold_action:info,styles:{card:[{padding:'14px'},{'border-radius':'var(--ha-card-border-radius, 16px)'}],grid:[{'grid-template-areas':'"i n" "i s"'},{'grid-template-columns':'42px 1fr'}],name:[{'justify-self':'start'},{'font-weight':'600'}],state:[{'justify-self':'start'},{'font-size':'12px'}],icon:[{width:'28px'}]}};
     if(renderer==='apex'&&kind==='energy')return {type:'custom:apexcharts-card',graph_span:'24h',header:{show:true,title:entry.name || entity?.attributes?.friendly_name || entry.entity,show_states:true,colorize_states:true},series:[{entity:entry.entity,type:'area'}]};
@@ -1617,6 +1620,7 @@ class HkiLabCard extends HTMLElement {
     const details=this.smallAction('Dettagli Home Assistant','mdi:information-outline',()=>{
       dlg.close();this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:entry.entity},bubbles:true,composed:true}));
     });
+    if(kind==='camera'&&!this.cameraSupportsStream(this._hass.states[entry.entity]))details.hidden=true;
     dlg.append(grid,details);dlg.addEventListener('close',()=>{
       this._nativeTiles=(this._nativeTiles || []).filter(t=>t!==tile);
       if(this._deviceDialog===dlg)this._deviceDialog=null;
@@ -1653,7 +1657,7 @@ class HkiLabCard extends HTMLElement {
       if(t.renderer==='bubble'&&await this.loadCommunity('bubble-card','/local/hki-vendor/bubble-card.js'))renderer='bubble';
       if(t.kind==='energy'&&await this.loadCommunity('apexcharts-card','/local/hki-vendor/apexcharts-card.js'))renderer='apex';
       if(t.renderer==='button'&&await this.loadCommunity('button-card','/local/hki-vendor/button-card.js'))renderer='button';
-      if(t.renderer==='advanced_camera'&&await this.loadCommunity('advanced-camera-card','/local/hki-vendor/advanced-camera-card/advanced-camera-card.js'))renderer='advanced_camera';
+      if(t.renderer==='advanced_camera'&&this.cameraSupportsStream(this._hass.states[t.entry.entity])&&await this.loadCommunity('advanced-camera-card','/local/hki-vendor/advanced-camera-card/advanced-camera-card.js'))renderer='advanced_camera';
       const helpers=typeof window.loadCardHelpers==='function'?await window.loadCardHelpers():null;
       if(!helpers?.createCardElement)throw Error('Helper Lovelace non disponibile');
       const entity=this._hass.states[t.entry.entity];
