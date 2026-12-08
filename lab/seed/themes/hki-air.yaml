@@ -1,6 +1,7 @@
 # HKI native Home Assistant theme. Both modes follow the user's HA preference.
 HKI Air:
-  ha-card-border-radius: "22px"
+  ha-card-border-radius: "30px"
+  hki-card-radius: "30px"
   ha-card-border-width: "1px"
   ha-color-primary-05: "#091a2b"
   ha-color-primary-10: "#102a43"
@@ -15,6 +16,8 @@ HKI Air:
   ha-color-primary-95: "#eff6fc"
   modes:
     light:
+      ha-card-border-radius: "30px"
+      hki-card-radius: "30px"
       primary-color: "#285b88"
       accent-color: "#08796f"
       primary-background-color: "#f2f5f9"
@@ -45,6 +48,8 @@ HKI Air:
       hki-header-background: "#ffffff"
       hki-header-text-color: "#172638"
     dark:
+      ha-card-border-radius: "30px"
+      hki-card-radius: "30px"
       primary-color: "#9bbce0"
       accent-color: "#77d6c6"
       primary-background-color: "#111b28"

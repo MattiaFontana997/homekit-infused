@@ -1,6 +1,7 @@
 # HKI native Home Assistant theme. Both modes follow the user's HA preference.
 HKI Obsidian:
-  ha-card-border-radius: "14px"
+  ha-card-border-radius: "24px"
+  hki-card-radius: "24px"
   ha-card-border-width: "1px"
   ha-color-primary-05: "#21180b"
   ha-color-primary-10: "#362711"
@@ -15,6 +16,8 @@ HKI Obsidian:
   ha-color-primary-95: "#fbf3e5"
   modes:
     light:
+      ha-card-border-radius: "24px"
+      hki-card-radius: "24px"
       primary-color: "#705023"
       accent-color: "#706039"
       primary-background-color: "#f5f3ef"
@@ -45,6 +48,8 @@ HKI Obsidian:
       hki-header-background: "#fdfcf9"
       hki-header-text-color: "#282722"
     dark:
+      ha-card-border-radius: "24px"
+      hki-card-radius: "24px"
       primary-color: "#dbb77e"
       accent-color: "#ebd1a5"
       primary-background-color: "#121315"

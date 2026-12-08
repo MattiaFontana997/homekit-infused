@@ -6,7 +6,7 @@ try {
     $os = docker info --format '{{.OSType}}'
     if ($os -ne 'linux') { throw 'Switch Docker Desktop to Linux containers.' }
     New-Item -ItemType Directory -Force -Path './runtime' | Out-Null
-    foreach ($file in @('configuration.yaml', 'dashboard.yaml', 'hki-user/views.yaml', 'www/hki-lab-card.js', 'custom_components/hki_lab/__init__.py', 'custom_components/hki_lab/manifest.json', 'themes/hki-air.yaml', 'themes/hki-obsidian.yaml')) {
+    foreach ($file in @('configuration.yaml', 'dashboard.yaml', 'hki-user/views.yaml', 'www/hki-lab-card.js', 'custom_components/hki_lab/__init__.py', 'custom_components/hki_lab/manifest.json', 'themes/hki-air.yaml', 'themes/hki-obsidian.yaml', 'themes/hki-glass.yaml')) {
         $target = Join-Path './runtime' $file
         if (-not (Test-Path $target)) {
             New-Item -ItemType Directory -Force -Path (Split-Path $target) | Out-Null

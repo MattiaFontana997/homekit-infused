@@ -52,6 +52,10 @@ class HkiLabCard extends HTMLElement {
         --hki-accent:var(--primary-color);
         --hki-line:var(--ha-card-border-color,var(--divider-color,color-mix(in srgb,var(--primary-text-color) 11%,transparent)));
         --hki-radius:var(--hki-card-radius,var(--ha-card-border-radius,18px));
+        --hki-panel:var(--hki-panel-background,var(--hki-surface));
+        --hki-control:var(--hki-control-radius,13px);
+        --hki-glass:var(--hki-glass-filter,none);
+        background:var(--hki-canvas-background,transparent);
         --hki-alert:var(--error-color,#d32f2f);
         --hki-success:var(--success-color,#238b45);
         --hki-muted:var(--secondary-text-color);
@@ -65,7 +69,7 @@ class HkiLabCard extends HTMLElement {
       button, a{-webkit-tap-highlight-color:transparent}
       [hidden]{display:none!important}
       h1,h2,p{margin:0}
-      .header{position:relative;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 22px;min-height:60px;background:var(--hki-header);color:var(--hki-header-text);border-bottom:1px solid var(--hki-line)}
+      .header{position:relative;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 22px;min-height:60px;background:var(--hki-header);backdrop-filter:var(--hki-glass);-webkit-backdrop-filter:var(--hki-glass);color:var(--hki-header-text);border-bottom:1px solid var(--hki-line)}
       .header h1{font-size:21px;letter-spacing:-.035em;font-weight:650;line-height:1.15}
       .header .date{font-size:11px;opacity:.68;margin-top:3px;text-transform:capitalize}
       .header-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
@@ -78,7 +82,7 @@ class HkiLabCard extends HTMLElement {
       .header-actions .round.security-secure{color:var(--hki-success);background:color-mix(in srgb,var(--hki-success) 14%,var(--hki-header))}
       .header-actions .round.security-alert{color:var(--hki-alert);background:color-mix(in srgb,var(--hki-alert) 14%,var(--hki-header))}
       .header-actions .round.security-pending{color:var(--warning-color,#b87b00);background:color-mix(in srgb,var(--warning-color,#b87b00) 14%,var(--hki-header))}
-      .header-panel{position:absolute;z-index:3;top:calc(100% + 8px);right:18px;width:min(385px,calc(100% - 24px));max-height:min(65vh,480px);overflow:auto;background:var(--hki-surface);color:var(--primary-text-color);padding:17px;border:1px solid var(--hki-line);border-radius:var(--hki-radius);box-shadow:0 14px 40px rgb(0 0 0 / 17%);animation:reveal .16s ease-out}
+      .header-panel{position:absolute;z-index:3;top:calc(100% + 8px);right:18px;width:min(385px,calc(100% - 24px));max-height:min(65vh,480px);overflow:auto;background:var(--hki-panel);color:var(--primary-text-color);padding:17px;border:1px solid var(--hki-line);border-radius:var(--hki-radius);box-shadow:0 14px 40px rgb(0 0 0 / 17%);animation:reveal .16s ease-out}
       .panel-top,.widget-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
       .panel-top strong{font-size:17px;letter-spacing:-.02em}
       .panel-close{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--hki-soft)}
@@ -110,7 +114,7 @@ class HkiLabCard extends HTMLElement {
       .tile{position:relative;min-width:0;border-radius:var(--hki-radius);background:var(--hki-surface);border:1px solid var(--hki-line);box-shadow:var(--hki-shadow);transition:background .18s,border-color .18s,transform .18s}
       .tile.on{background:color-mix(in srgb,var(--tile-accent,var(--hki-accent)) 9%,var(--hki-surface));border-color:color-mix(in srgb,var(--tile-accent,var(--hki-accent)) 36%,var(--hki-line))}
       .tile .toggle{width:100%;min-height:125px;padding:14px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:14px}
-      .toggle ha-icon{--mdc-icon-size:23px;color:var(--hki-muted);width:40px;height:40px;display:grid;place-items:center;background:var(--hki-soft);border-radius:13px;transition:background .18s,color .18s}
+      .toggle ha-icon{--mdc-icon-size:23px;color:var(--hki-muted);width:40px;height:40px;display:grid;place-items:center;background:var(--hki-soft);border-radius:var(--hki-control);transition:background .18s,color .18s}
       .on .toggle ha-icon{color:var(--tile-accent,var(--hki-accent));background:color-mix(in srgb,var(--tile-accent,var(--hki-accent)) 17%,transparent)}
       .labels{display:grid;gap:4px;width:100%;overflow-wrap:anywhere}
       .name{font-size:14px;font-weight:650;line-height:1.25}
@@ -148,7 +152,7 @@ class HkiLabCard extends HTMLElement {
       .schedule-desc{font-size:12px;color:var(--hki-muted);margin-top:4px;overflow-wrap:anywhere}
       .schedule-toggle{border-radius:20px;padding:6px 9px;border:1px solid var(--hki-line);font-size:11px;color:var(--hki-muted)}
       .schedule-toggle[aria-pressed=true]{color:var(--hki-accent);background:color-mix(in srgb,var(--hki-accent) 13%,var(--hki-surface));border-color:transparent}
-      .editor{color:var(--primary-text-color);background:var(--hki-surface);border:1px solid var(--hki-line);border-radius:22px;padding:22px;width:min(460px,calc(100vw - 28px));max-height:85dvh;overflow:auto;box-shadow:0 20px 70px rgb(0 0 0 / 24%)}
+      .editor{color:var(--primary-text-color);background:var(--hki-panel);border:1px solid var(--hki-line);border-radius:var(--hki-radius);padding:22px;width:min(460px,calc(100vw - 28px));max-height:85dvh;overflow:auto;box-shadow:0 20px 70px rgb(0 0 0 / 24%)}
       .editor::backdrop{background:rgb(0 0 0 / 42%);backdrop-filter:blur(4px)}
       .editor form{display:grid;gap:14px}
       .editor h2{font-size:20px;font-weight:680;letter-spacing:-.02em}
@@ -245,7 +249,7 @@ class HkiLabCard extends HTMLElement {
       .demo-banner-copy strong{font-size:14px}
       .demo-banner-copy span{font-size:12px;color:var(--hki-muted);line-height:1.4}
       .demo-missing{grid-column:span 12;padding:12px;border:1px dashed var(--hki-line);border-radius:12px;color:var(--hki-muted);font-size:13px}
-      .nav{display:flex;position:sticky;bottom:10px;z-index:2;max-width:510px;margin:26px auto 0;padding:5px;gap:4px;border:1px solid var(--hki-line);border-radius:18px;background:var(--hki-surface);box-shadow:var(--hki-shadow)}
+      .nav{display:flex;position:sticky;bottom:10px;z-index:2;max-width:510px;margin:26px auto 0;padding:5px;gap:4px;border:1px solid var(--hki-line);border-radius:var(--hki-nav-radius,18px);background:var(--hki-nav-background,var(--hki-surface));backdrop-filter:var(--hki-glass);-webkit-backdrop-filter:var(--hki-glass);box-shadow:var(--hki-shadow)}
       .nav a{display:flex;align-items:center;justify-content:center;flex:1;min-width:0;gap:7px;padding:11px 8px;border-radius:12px;color:var(--hki-muted);text-decoration:none;font-size:12px;font-weight:650}
       .nav a.active{background:var(--hki-soft);color:var(--hki-accent)}
       .nav ha-icon{--mdc-icon-size:19px;flex-shrink:0}
@@ -355,6 +359,8 @@ class HkiLabCard extends HTMLElement {
       .setup-card>div{flex:1;min-width:0}
       .setup-card p{color:var(--hki-muted);font-size:12px;margin-top:4px}
       @media(max-width:600px){.setup-card{flex-wrap:wrap}}
+      .tile,.quick-row,.info-tile,.advanced-card,.setup-card,.room-overview a,.device-launch{backdrop-filter:var(--hki-glass);-webkit-backdrop-filter:var(--hki-glass)}
+      @media(prefers-reduced-transparency:reduce){.tile,.quick-row,.info-tile,.advanced-card,.setup-card,.room-overview a,.device-launch,.nav,.header{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--card-background-color,var(--primary-background-color))}}
       @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
     `;
     const shell=this.el('main','shell');
