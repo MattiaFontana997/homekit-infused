@@ -128,3 +128,7 @@ Version 25: Demo defaults add a four-style comparison on the same simulated ligh
 powershell -NoProfile -ExecutionPolicy Bypass -File .\lab\Install-CommunityCards.ps1 -Cards ButtonCard
 powershell -NoProfile -ExecutionPolicy Bypass -File .\lab\Install-CommunityCards.ps1 -Cards AdvancedCamera
 ```
+
+## Alpha 0.8 first appearance and health pass (v26)
+
+Header bell opens a real-time health panel for triggered alarm entities, explicitly unavailable entities, low-battery binary sensors and numeric battery percentages (threshold 10–30%). Unknown states are not treated as offline. Counts refer to entities, not deduplicated physical devices. No push notification, background monitoring, event history or HA persistent notification synchronization. Click an alert to open native more-info. Preferences add three scoped HKI palettes (Graphite, Porcelain, Ocean) plus HA theme; stored per user in the current browser. Third-party cards may retain their own styling. Demo provides a simulated battery level and an offline toggle; these appear in the generated Demo layout if not customized. No production config changes.

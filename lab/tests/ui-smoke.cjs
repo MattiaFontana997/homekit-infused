@@ -33,4 +33,18 @@ assert.equal(demo.find(s=>s.title==='Confronto stili illuminazione').items.lengt
 assert.ok(demo.some(s=>s.renderer==='advanced_camera'));
 assert.equal(o.previewConfig({type:'camera'},{entity:'camera.demo',renderer:'advanced_camera'}).type,'tile');
 assert.equal(o.previewConfig({type:'native'},{entity:'light.one',native_type:'custom:untrusted'}).type,'tile');
+const alerts=o.healthAlerts({
+ 'alarm_control_panel.home':{state:'triggered',attributes:{}},
+ 'sensor.battery':{state:'15',attributes:{device_class:'battery',unit_of_measurement:'%'}},
+ 'sensor.voltage':{state:'3',attributes:{device_class:'battery',unit_of_measurement:'V'}},
+ 'sensor.unknown':{state:'unknown',attributes:{}},
+ 'sensor.offline':{state:'unavailable',attributes:{}},
+ 'binary_sensor.battery':{state:'on',attributes:{device_class:'battery'}},
+ 'vacuum.demo':{state:'docked',attributes:{battery_level:10}},
+ 'sensor.empty':{state:'on',attributes:{battery_level:''}}
+},20);
+assert.equal(alerts.length,5);
+assert.equal(alerts[0].kind,'alarm');
+assert.equal(alerts.filter(a=>a.kind==='battery').length,3);
+assert.equal(o.healthAlerts({'sensor.battery':{state:'15',attributes:{device_class:'battery',unit_of_measurement:'%'}}},10).length,0);
 console.log('HKI frontend smoke tests passed.');

@@ -327,6 +327,23 @@ class HkiLabCard extends HTMLElement {
       .studio-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
       .studio-canvas .layout-preview-cell strong{display:block}
       @media(max-width:850px){.studio-workspace{grid-template-columns:1fr}.studio-canvas{position:static;max-height:none}}
+      :host([data-palette="graphite"]){color-scheme:dark;--primary-background-color:#15171c;--secondary-background-color:#1d2027;--primary-text-color:#f1f3f6;--secondary-text-color:#aab2bf;--primary-color:#a4bcff;--ha-card-background:#242830;--card-background-color:#242830;--hki-header-background:#1c2027;--hki-header-text-color:#f1f3f6;--ha-card-border-color:#363d49;--ha-card-border-radius:var(--hki-radius);background:var(--primary-background-color)}
+      :host([data-palette="porcelain"]){color-scheme:light;--primary-background-color:#f5f4f0;--secondary-background-color:#edeae4;--primary-text-color:#242b33;--secondary-text-color:#58636e;--primary-color:#345d8d;--ha-card-background:#ffffff;--card-background-color:#ffffff;--hki-header-background:#ffffff;--hki-header-text-color:#242b33;--ha-card-border-color:#deded9;--ha-card-border-radius:var(--hki-radius);background:var(--primary-background-color)}
+      :host([data-palette="ocean"]){color-scheme:dark;--primary-background-color:#101e29;--secondary-background-color:#172c3a;--primary-text-color:#edf6fb;--secondary-text-color:#a6bac9;--primary-color:#7ed7d2;--ha-card-background:#1c3443;--card-background-color:#1c3443;--hki-header-background:#142936;--hki-header-text-color:#edf6fb;--ha-card-border-color:#35505e;--ha-card-border-radius:var(--hki-radius);background:var(--primary-background-color)}
+      .health-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+      .health-stat{display:grid;gap:4px;padding:12px;border:1px solid var(--hki-line);border-radius:12px;background:var(--hki-soft);min-width:0;font-size:12px}
+      .health-stat strong{font-size:23px;font-variant-numeric:tabular-nums}
+      .health-list{display:grid;gap:7px;max-height:48vh;overflow:auto;margin-top:12px}
+      .health-item{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid var(--hki-line);border-radius:12px;width:100%}
+      .health-item .advanced-labels{flex:1}
+      .health-item[data-kind="alarm"]>ha-icon{color:var(--hki-alert)}
+      .health-item[data-kind="battery"]>ha-icon{color:var(--warning-color,#b87b00)}
+      .health-item[data-kind="offline"]>ha-icon{color:var(--hki-muted)}
+      .health-empty{padding:18px;border:1px solid var(--hki-line);border-radius:12px;text-align:center;color:var(--hki-muted)}
+      .palette-samples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:6px 0 12px}
+      .palette-sample{display:grid;gap:4px;border:1px solid var(--hki-line);border-radius:12px;padding:8px;text-align:center;font-size:11px}
+      .palette-swatch{display:flex;height:27px;border-radius:6px;overflow:hidden}
+      .palette-swatch span{flex:1}
       @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
     `;
     const shell=this.el('main','shell');
@@ -356,6 +373,9 @@ class HkiLabCard extends HTMLElement {
       this._headerBadges.push(item);
     }
     const search=this.el('button','round');search.type='button';search.title='Cerca dispositivi';search.setAttribute('aria-label','Cerca dispositivi');search.append(this.icon('mdi:magnify'));search.addEventListener('click',()=>this.openDeviceSearch());actions.append(search);
+    const health=this.el('button','round');health.type='button';health.title='Stato della casa';health.setAttribute('aria-label','Stato della casa');
+    health.append(this.icon('mdi:bell-outline'));this._healthBadge=this.el('span','bubble');this._healthBadge.hidden=true;health.append(this._healthBadge);
+    health.addEventListener('click',()=>this.openHealthCenter());this._healthBtn=health;actions.append(health);
     const profile=this.el('button','round profile-round');
     profile.type='button';
     this._profileInitial=this.el('span','','?');
@@ -435,6 +455,9 @@ class HkiLabCard extends HTMLElement {
     if(button)defaults.push({type:'light',title:'Confronto stili illuminazione',icon:'mdi:lightbulb-group-outline',width:'full',items:[{entity:button.entity_id,renderer:'auto',name:'Automatico / Mushroom'},{entity:button.entity_id,renderer:'button',name:'Button Card'},{entity:button.entity_id,renderer:'bubble',name:'Bubble Card'},{entity:button.entity_id,renderer:'native',name:'Tile nativa'}]});
     const camera=this.demoCandidates('camera')[0];
     if(camera)defaults.push({type:'camera',title:'Advanced Camera Card',icon:'mdi:cctv',width:'half',renderer:'advanced_camera',items:[{entity:camera.entity_id,span:'wide'}]});
+    if(this._hass?.states['sensor.hki_lab_battery'])defaults.push({type:'info',title:'Test segnalazioni',icon:'mdi:battery-alert-outline',width:'half',items:[{entity:'sensor.hki_lab_battery',name:'Batteria virtuale'},{entity:'sensor.hki_lab_connection',name:'Connessione virtuale'}]});
+    if(this._hass?.states['input_number.lab_battery'])defaults.push({type:'slider',title:'Simula livello batteria',icon:'mdi:battery',width:'half',items:[{entity:'input_number.lab_battery'}]});
+    if(this._hass?.states['input_boolean.lab_offline'])defaults.push({type:'entities',title:'Simula dispositivo offline',icon:'mdi:lan-disconnect',width:'half',entities:['input_boolean.lab_offline']});
     defaults.push({type:'native',title:'Card Lovelace',icon:'mdi:cards-outline',width:'half',items:[{entity:'input_number.lab_temperature',native_type:'gauge',name:'Temperatura demo'}]});
     return [...advanced,...defaults];
   }
@@ -1007,14 +1030,80 @@ class HkiLabCard extends HTMLElement {
       a.append(this.icon(page.icon || 'mdi:view-dashboard-outline'),this.el('span','',page.name));this._pageLinks.append(a);
     }
   }
+  healthAlerts(states,threshold=20){
+    const alerts=[];
+    for(const [id,e] of Object.entries(states || {})){
+      const a=e.attributes || {},domain=id.split('.')[0];
+      if(!['light','switch','cover','climate','camera','media_player','vacuum','alarm_control_panel','lock','sensor','binary_sensor','fan','humidifier','water_heater','device_tracker'].includes(domain))continue;
+      const name=a.friendly_name || id;
+      if(domain==='alarm_control_panel'&&e.state==='triggered'){
+        alerts.push({id,name,kind:'alarm',detail:'Allarme scattato',icon:'mdi:shield-alert-outline'});continue;
+      }
+      if(e.state==='unavailable'){
+        alerts.push({id,name,kind:'offline',detail:'Entità non disponibile',icon:'mdi:lan-disconnect'});continue;
+      }
+      if(e.state==='unknown')continue;
+      if(domain==='binary_sensor'&&a.device_class==='battery'&&e.state==='on'){
+        alerts.push({id,name,kind:'battery',detail:'Batteria scarica',icon:'mdi:battery-alert-variant-outline'});continue;
+      }
+      const raw=a.device_class==='battery'&&domain==='sensor'&&a.unit_of_measurement==='%'?e.state:a.battery_level;
+      if(raw===undefined||raw===null||typeof raw==='boolean'||String(raw).trim()==='')continue;
+      const level=Number(raw);
+      if(Number.isFinite(level)&&level>=0&&level<=threshold)alerts.push({id,name,kind:'battery',detail:'Batteria '+level.toLocaleString('it-IT')+'%',icon:'mdi:battery-alert-variant-outline',level});
+    }
+    const priority={alarm:0,offline:1,battery:2};
+    return alerts.sort((a,b)=>priority[a.kind]-priority[b.kind]||(a.kind==='battery'?(a.level??100)-(b.level??100):0)||a.name.localeCompare(b.name,'it'));
+  }
+  refreshHealth(){
+    if(!this._healthBtn||!this._hass)return;
+    const p=this.preferences();
+    if(this._healthStates!==this._hass.states||this._healthThreshold!==p.batteryThreshold){
+      this._healthStates=this._hass.states;this._healthThreshold=p.batteryThreshold;
+      this._healthAlerts=this.healthAlerts(this._hass.states,p.batteryThreshold);
+    }
+    const alerts=this._healthAlerts || [],count=alerts.length;
+    this._healthBadge.hidden=!count;this._healthBadge.textContent=count>99?'99+':String(count);
+    this._healthBtn.classList.toggle('has-count',count>0);
+    this._healthBtn.title='Stato della casa: '+count+' segnalazioni';
+    this._healthBtn.setAttribute('aria-label',this._healthBtn.title);
+    if(this._healthDialog?.open)this._renderHealth?.();
+  }
+  openHealthCenter(){
+    if(!this._hass||this._healthDialog?.open)return;
+    this.closeHeaderPanel();this.refreshHealth();
+    const dlg=this.dialog('layout-editor','Stato della casa');this._healthDialog=dlg;
+    const summary=this.el('div','health-summary'),filter=this.selectOptions([['all','Tutte le segnalazioni'],['alarm','Allarmi'],['offline','Entità offline'],['battery','Batterie scariche']],'all');
+    const list=this.el('div','health-list'),note=this.el('p','extra-note');let snapshot='';
+    const render=()=>{
+      const alerts=this._healthAlerts || [],key=JSON.stringify([alerts,filter.value,this._healthThreshold]);if(key===snapshot)return;snapshot=key;
+      summary.replaceChildren();
+      for(const [kind,label] of [['alarm','Allarmi'],['offline','Offline'],['battery','Batterie']]){
+        const item=this.el('div','health-stat');item.append(this.el('strong','',String(alerts.filter(a=>a.kind===kind).length)),this.el('span','',label));summary.append(item);
+      }
+      note.textContent='Soglia batteria: '+this._healthThreshold+'%. Segnalazioni ricavate dagli stati attuali, non dallo storico.';
+      list.replaceChildren();const visible=alerts.filter(a=>filter.value==='all'||a.kind===filter.value);
+      for(const a of visible.slice(0,150)){
+        const row=this.el('button','health-item');row.type='button';row.dataset.kind=a.kind;
+        const labels=this.el('div','advanced-labels');labels.append(this.el('strong','advanced-name',a.name),this.el('span','advanced-state',a.id+' · '+a.detail));
+        row.append(this.icon(a.icon),labels,this.icon('mdi:chevron-right'));
+        row.addEventListener('click',()=>{dlg.close();this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:a.id},bubbles:true,composed:true}));});
+        list.append(row);
+      }
+      if(!visible.length)list.append(this.el('div','health-empty','Nessuna segnalazione rilevata in questa categoria.'));
+      if(visible.length>150)list.append(this.el('p','extra-note','Mostrate le prime 150 segnalazioni.'));
+    };
+    this._renderHealth=render;filter.addEventListener('change',render);
+    dlg.addEventListener('close',()=>{this._renderHealth=null;this._healthDialog=null;},{once:true});
+    dlg.append(summary,filter,note,list);render();dlg.showModal();
+  }
   preferences(){
     const key='hki-ui-v1:'+ (this._hass?.user?.id || 'anonymous');
-    try{const p=JSON.parse(localStorage.getItem(key)||'{}');return {density:['compact','comfortable'].includes(p.density)?p.density:'comfortable',style:['theme','minimal','soft'].includes(p.style)?p.style:'theme',nav:['bottom','top','hidden'].includes(p.nav)?p.nav:'hidden'};}
-    catch{return {density:'comfortable',style:'theme',nav:'hidden'};}
+    try{const p=JSON.parse(localStorage.getItem(key)||'{}');return {density:['compact','comfortable'].includes(p.density)?p.density:'comfortable',style:['theme','minimal','soft'].includes(p.style)?p.style:'theme',nav:['bottom','top','hidden'].includes(p.nav)?p.nav:'hidden',palette:['ha','graphite','porcelain','ocean'].includes(p.palette)?p.palette:'ha',batteryThreshold:[10,15,20,25,30].includes(p.batteryThreshold)?p.batteryThreshold:20};}
+    catch{return {density:'comfortable',style:'theme',nav:'hidden',palette:'ha',batteryThreshold:20};}
   }
   applyPreferences(){
     const p=this.preferences();
-    this.dataset.density=p.density;this.dataset.style=p.style;
+    this.dataset.density=p.density;this.dataset.style=p.style;this.dataset.palette=p.palette;
     if(this._nav){this._nav.dataset.placement=p.nav;if(p.nav==='top')this._shell.prepend(this._nav);else this._shell.append(this._nav);}
   }
   openPreferences(){
@@ -1023,9 +1112,16 @@ class HkiLabCard extends HTMLElement {
     const density=this.selectOptions([['comfortable','Comoda'],['compact','Compatta']],p.density);this.field(form,'Densità',density);
     const style=this.selectOptions([['theme','Tema Home Assistant'],['minimal','Minimal'],['soft','Soft']],p.style);this.field(form,'Stile card',style);
     const nav=this.selectOptions([['hidden','Solo navigazione Home Assistant'],['top','Navigazione HKI in alto'],['bottom','Navigazione HKI in basso']],p.nav);this.field(form,'Navigazione',nav);
+    const palette=this.selectOptions([['ha','Tema Home Assistant'],['graphite','Graphite'],['porcelain','Porcelain'],['ocean','Ocean']],p.palette);this.field(form,'Palette HKI',palette);
+    const samples=this.el('div','palette-samples');
+    for(const [name,colors] of [['Graphite',['#15171c','#242830','#a4bcff']],['Porcelain',['#f5f4f0','#ffffff','#345d8d']],['Ocean',['#101e29','#1c3443','#7ed7d2']]]){
+      const sample=this.el('div','palette-sample'),swatch=this.el('div','palette-swatch');
+      for(const color of colors){const span=this.el('span');span.style.background=color;swatch.append(span);}sample.append(swatch,this.el('span','',name));samples.append(sample);
+    }form.append(samples);
+    const threshold=this.selectOptions([10,15,20,25,30].map(n=>[String(n),n+'%']),String(p.batteryThreshold));this.field(form,'Avviso batteria a',threshold);
     const save=this.el('button','save','Salva preferenze');save.type='submit';const error=this.el('div','editor-error');
-    form.append(this.el('p','hero-sub','Preferenze personali salvate in questo browser. I colori seguono il tema attivo.'),error,save);
-    form.addEventListener('submit',e=>{e.preventDefault();try{localStorage.setItem('hki-ui-v1:'+ (this._hass?.user?.id || 'anonymous'),JSON.stringify({density:density.value,style:style.value,nav:nav.value}));this.applyPreferences();dlg.close();}catch(err){error.textContent=err.message || String(err);}});
+    form.append(this.el('p','hero-sub','Preferenze personali per utente, salvate in questo browser. Le palette HKI non modificano il tema globale di Home Assistant.'),error,save);
+    form.addEventListener('submit',e=>{e.preventDefault();try{localStorage.setItem('hki-ui-v1:'+ (this._hass?.user?.id || 'anonymous'),JSON.stringify({density:density.value,style:style.value,nav:nav.value,palette:palette.value,batteryThreshold:Number(threshold.value)}));this.applyPreferences();this.refreshHealth();dlg.close();}catch(err){error.textContent=err.message || String(err);}});
     dlg.append(form);dlg.showModal();
   }
   async openPageManager(){
@@ -2034,6 +2130,7 @@ class HkiLabCard extends HTMLElement {
       const snapshot=JSON.stringify([h.user?.name,this.date.textContent,entry.entity?h.states[entry.entity]?.state:null,(entry.details || []).map(id=>[h.states[id]?.state,h.states[id]?.attributes?.friendly_name,h.states[id]?.attributes?.hvac_action])]);
       if(this._openHeader.snapshot!==snapshot){this._openHeader.snapshot=snapshot;this.renderHeaderPanel();}
     }
+    this.refreshHealth();
     this.refreshInfo();
     this.refreshSpecial();
     this.refreshAdvanced();

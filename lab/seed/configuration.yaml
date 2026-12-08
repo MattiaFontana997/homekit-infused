@@ -39,11 +39,22 @@ input_boolean:
   lab_window:
     name: Finestra demo aperta
     icon: mdi:window-open
+  lab_offline:
+    name: Simula connessione interrotta
+    icon: mdi:lan-disconnect
   lab_plug:
     name: Presa demo
     icon: mdi:power-socket-eu
 
 input_number:
+  lab_battery:
+    name: Batteria virtuale
+    min: 0
+    max: 100
+    step: 1
+    initial: 15
+    unit_of_measurement: "%"
+    icon: mdi:battery
   lab_temperature:
     name: Temperatura demo
     min: 10
@@ -63,6 +74,17 @@ group:
 
 template:
   - sensor:
+      - name: HKI Lab Battery
+        unique_id: hki_lab_battery
+        device_class: battery
+        unit_of_measurement: "%"
+        state_class: measurement
+        state: "{{ states('input_number.lab_battery') }}"
+        availability: "{{ is_number(states('input_number.lab_battery')) }}"
+      - name: HKI Lab Connection
+        unique_id: hki_lab_connection
+        state: "Connesso"
+        availability: "{{ is_state('input_boolean.lab_offline', 'off') }}"
       - name: HKI Lab Power
         unique_id: hki_lab_power
         unit_of_measurement: W
@@ -141,7 +163,7 @@ automation:
 lovelace:
   resource_mode: yaml
   resources:
-    - url: /local/hki-lab-card.js?v=25
+    - url: /local/hki-lab-card.js?v=26
       type: module
   dashboards:
     hki-lab:
