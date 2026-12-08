@@ -53,4 +53,13 @@ history.undo();history.record([{title:'D'}]);assert.equal(history.canRedo(),fals
 assert.equal(history.undo()[0].title,'B');
 assert.equal(o.canDuplicate([{type:'quick'}],{type:'quick'}),false);
 assert.equal(o.canDuplicate([{type:'light',items:[{entity:'light.one'}]}],{type:'light',items:[{entity:'light.one'}]},true),true);
+const prefs=o.normalizePreferences({palette:'graphite',style:'soft',density:'compact',nav:'bottom',batteryThreshold:15});
+assert.equal(prefs.density,'compact');
+assert.equal(prefs.nav,'bottom');
+assert.equal(prefs.batteryThreshold,15);
+assert.equal('palette' in prefs,false);
+assert.equal('style' in prefs,false);
+assert.equal(o.normalizePreferences(null).batteryThreshold,20);
+assert.equal(js.includes(':host([data-palette='),false);
+assert.equal(js.includes('--ha-card-border-radius:var(--hki-radius)'),false);
 console.log('HKI frontend smoke tests passed.');

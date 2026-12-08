@@ -49,13 +49,13 @@ class HkiLabCard extends HTMLElement {
         --hki-header:var(--hki-header-background,var(--app-header-background-color,var(--hki-surface)));
         --hki-header-text:var(--hki-header-text-color,var(--app-header-text-color,var(--primary-text-color)));
         --hki-accent:var(--primary-color);
-        --hki-line:color-mix(in srgb,var(--primary-text-color) 11%,transparent);
-        --hki-radius:var(--hki-card-radius,18px);
+        --hki-line:var(--ha-card-border-color,var(--divider-color,color-mix(in srgb,var(--primary-text-color) 11%,transparent)));
+        --hki-radius:var(--hki-card-radius,var(--ha-card-border-radius,18px));
         --hki-alert:var(--error-color,#d32f2f);
         --hki-success:var(--success-color,#238b45);
         --hki-muted:var(--secondary-text-color);
         --hki-soft:color-mix(in srgb,var(--primary-text-color) 5%,var(--hki-surface));
-        --hki-shadow:0 2px 6px rgb(0 0 0 / 3%),0 8px 22px rgb(0 0 0 / 3%);
+        --hki-shadow:var(--ha-card-box-shadow,0 2px 6px rgb(0 0 0 / 3%),0 8px 22px rgb(0 0 0 / 3%));
       }
       *{box-sizing:border-box}
       button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;text-align:left}
@@ -72,7 +72,7 @@ class HkiLabCard extends HTMLElement {
       .header-actions .round ha-icon{--mdc-icon-size:18px}
       .header-actions .round.has-count{color:var(--hki-accent);background:color-mix(in srgb,var(--hki-accent) 12%,var(--hki-header))}
       .header-actions .round[aria-expanded=true]{outline:2px solid var(--hki-accent);outline-offset:2px}
-      .header-actions .bubble{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 3px;border:2px solid var(--hki-header);border-radius:999px;background:var(--hki-alert);color:white;font-size:9px;font-weight:700;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+      .header-actions .bubble{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 3px;border:2px solid var(--hki-header);border-radius:999px;background:var(--hki-alert);color:var(--text-primary-color,#fff);font-size:9px;font-weight:700;display:grid;place-items:center;font-variant-numeric:tabular-nums}
       .header-actions .profile-round{margin-left:5px;background:color-mix(in srgb,var(--hki-accent) 16%,var(--hki-header));font-size:14px;font-weight:700}
       .header-actions .round.security-secure{color:var(--hki-success);background:color-mix(in srgb,var(--hki-success) 14%,var(--hki-header))}
       .header-actions .round.security-alert{color:var(--hki-alert);background:color-mix(in srgb,var(--hki-alert) 14%,var(--hki-header))}
@@ -283,8 +283,6 @@ class HkiLabCard extends HTMLElement {
       :host([data-density="compact"]) .advanced-card{padding:12px;gap:10px}
       :host([data-density="compact"]) .sections-layout{gap:17px 12px}
       :host([data-density="compact"]) .info-tile{min-height:96px;padding:10px}
-      :host([data-style="minimal"]){--hki-radius:10px;--hki-shadow:none}
-      :host([data-style="soft"]){--hki-radius:26px}
       .page-manager-list{display:grid;gap:8px;margin:12px 0}
       .page-manager-row{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--hki-line);border-radius:11px}
       .page-manager-row strong{flex:1;overflow-wrap:anywhere}
@@ -295,7 +293,7 @@ class HkiLabCard extends HTMLElement {
       .native-card-host{min-width:0}
       .setup-summary{display:grid;gap:7px;max-height:300px;overflow:auto}
       .managed-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(265px,100%),1fr));gap:12px;align-items:start}
-      .managed-grid .native-card-host{min-width:0;align-self:start;--ha-card-border-radius:var(--hki-radius)}
+      .managed-grid .native-card-host{min-width:0;align-self:start}
       .managed-grid .native-card-host> *{display:block;width:100%}
       .managed-fallback{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border:1px solid var(--hki-line);border-radius:var(--hki-radius);background:var(--hki-surface)}
       .managed-fallback .advanced-labels{flex:1}
@@ -327,9 +325,6 @@ class HkiLabCard extends HTMLElement {
       .studio-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
       .studio-canvas .layout-preview-cell strong{display:block}
       @media(max-width:850px){.studio-workspace{grid-template-columns:1fr}.studio-canvas{position:static;max-height:none}}
-      :host([data-palette="graphite"]){color-scheme:dark;--primary-background-color:#15171c;--secondary-background-color:#1d2027;--primary-text-color:#f1f3f6;--secondary-text-color:#aab2bf;--primary-color:#a4bcff;--ha-card-background:#242830;--card-background-color:#242830;--hki-header-background:#1c2027;--hki-header-text-color:#f1f3f6;--ha-card-border-color:#363d49;--ha-card-border-radius:var(--hki-radius);background:var(--primary-background-color)}
-      :host([data-palette="porcelain"]){color-scheme:light;--primary-background-color:#f5f4f0;--secondary-background-color:#edeae4;--primary-text-color:#242b33;--secondary-text-color:#58636e;--primary-color:#345d8d;--ha-card-background:#ffffff;--card-background-color:#ffffff;--hki-header-background:#ffffff;--hki-header-text-color:#242b33;--ha-card-border-color:#deded9;--ha-card-border-radius:var(--hki-radius);background:var(--primary-background-color)}
-      :host([data-palette="ocean"]){color-scheme:dark;--primary-background-color:#101e29;--secondary-background-color:#172c3a;--primary-text-color:#edf6fb;--secondary-text-color:#a6bac9;--primary-color:#7ed7d2;--ha-card-background:#1c3443;--card-background-color:#1c3443;--hki-header-background:#142936;--hki-header-text-color:#edf6fb;--ha-card-border-color:#35505e;--ha-card-border-radius:var(--hki-radius);background:var(--primary-background-color)}
       .health-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
       .health-stat{display:grid;gap:4px;padding:12px;border:1px solid var(--hki-line);border-radius:12px;background:var(--hki-soft);min-width:0;font-size:12px}
       .health-stat strong{font-size:23px;font-variant-numeric:tabular-nums}
@@ -340,10 +335,6 @@ class HkiLabCard extends HTMLElement {
       .health-item[data-kind="battery"]>ha-icon{color:var(--warning-color,#b87b00)}
       .health-item[data-kind="offline"]>ha-icon{color:var(--hki-muted)}
       .health-empty{padding:18px;border:1px solid var(--hki-line);border-radius:12px;text-align:center;color:var(--hki-muted)}
-      .palette-samples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:6px 0 12px}
-      .palette-sample{display:grid;gap:4px;border:1px solid var(--hki-line);border-radius:12px;padding:8px;text-align:center;font-size:11px}
-      .palette-swatch{display:flex;height:27px;border-radius:6px;overflow:hidden}
-      .palette-swatch span{flex:1}
       .studio-section-head{display:flex;gap:4px;align-items:center;margin-bottom:5px}
       .studio-section-head strong{flex:1;min-width:0;overflow-wrap:anywhere}
       .studio-section-head select{max-width:90px;font-size:11px;padding:3px}
@@ -1101,32 +1092,31 @@ class HkiLabCard extends HTMLElement {
     dlg.addEventListener('close',()=>{this._renderHealth=null;this._healthDialog=null;},{once:true});
     dlg.append(summary,filter,note,list);render();dlg.showModal();
   }
+  normalizePreferences(raw){
+    const p=raw&&typeof raw==='object'?raw:{};
+    return {density:['compact','comfortable'].includes(p.density)?p.density:'comfortable',nav:['bottom','top','hidden'].includes(p.nav)?p.nav:'hidden',batteryThreshold:[10,15,20,25,30].includes(p.batteryThreshold)?p.batteryThreshold:20};
+  }
   preferences(){
     const key='hki-ui-v1:'+ (this._hass?.user?.id || 'anonymous');
-    try{const p=JSON.parse(localStorage.getItem(key)||'{}');return {density:['compact','comfortable'].includes(p.density)?p.density:'comfortable',style:['theme','minimal','soft'].includes(p.style)?p.style:'theme',nav:['bottom','top','hidden'].includes(p.nav)?p.nav:'hidden',palette:['ha','graphite','porcelain','ocean'].includes(p.palette)?p.palette:'ha',batteryThreshold:[10,15,20,25,30].includes(p.batteryThreshold)?p.batteryThreshold:20};}
-    catch{return {density:'comfortable',style:'theme',nav:'hidden',palette:'ha',batteryThreshold:20};}
+    try{return this.normalizePreferences(JSON.parse(localStorage.getItem(key)||'{}'));}
+    catch{return this.normalizePreferences({});}
   }
   applyPreferences(){
     const p=this.preferences();
-    this.dataset.density=p.density;this.dataset.style=p.style;this.dataset.palette=p.palette;
+    this.dataset.density=p.density;
+    // Ignore legacy standalone theme preferences. Theme CSS variables inherit from HA.
+    delete this.dataset.palette;delete this.dataset.style;
     if(this._nav){this._nav.dataset.placement=p.nav;if(p.nav==='top')this._shell.prepend(this._nav);else this._shell.append(this._nav);}
   }
   openPreferences(){
     this.closeHeaderPanel();
     const p=this.preferences(),dlg=this.dialog('layout-subeditor','Aspetto e navigazione'),form=this.el('form');
     const density=this.selectOptions([['comfortable','Comoda'],['compact','Compatta']],p.density);this.field(form,'Densità',density);
-    const style=this.selectOptions([['theme','Tema Home Assistant'],['minimal','Minimal'],['soft','Soft']],p.style);this.field(form,'Stile card',style);
     const nav=this.selectOptions([['hidden','Solo navigazione Home Assistant'],['top','Navigazione HKI in alto'],['bottom','Navigazione HKI in basso']],p.nav);this.field(form,'Navigazione',nav);
-    const palette=this.selectOptions([['ha','Tema Home Assistant'],['graphite','Graphite'],['porcelain','Porcelain'],['ocean','Ocean']],p.palette);this.field(form,'Palette HKI',palette);
-    const samples=this.el('div','palette-samples');
-    for(const [name,colors] of [['Graphite',['#15171c','#242830','#a4bcff']],['Porcelain',['#f5f4f0','#ffffff','#345d8d']],['Ocean',['#101e29','#1c3443','#7ed7d2']]]){
-      const sample=this.el('div','palette-sample'),swatch=this.el('div','palette-swatch');
-      for(const color of colors){const span=this.el('span');span.style.background=color;swatch.append(span);}sample.append(swatch,this.el('span','',name));samples.append(sample);
-    }form.append(samples);
     const threshold=this.selectOptions([10,15,20,25,30].map(n=>[String(n),n+'%']),String(p.batteryThreshold));this.field(form,'Avviso batteria a',threshold);
     const save=this.el('button','save','Salva preferenze');save.type='submit';const error=this.el('div','editor-error');
-    form.append(this.el('p','hero-sub','Preferenze personali per utente, salvate in questo browser. Le palette HKI non modificano il tema globale di Home Assistant.'),error,save);
-    form.addEventListener('submit',e=>{e.preventDefault();try{localStorage.setItem('hki-ui-v1:'+ (this._hass?.user?.id || 'anonymous'),JSON.stringify({density:density.value,style:style.value,nav:nav.value,palette:palette.value,batteryThreshold:Number(threshold.value)}));this.applyPreferences();this.refreshHealth();dlg.close();}catch(err){error.textContent=err.message || String(err);}});
+    form.append(this.el('p','hero-sub','HKI segue automaticamente il tema attivo di Home Assistant. Densità, navigazione e soglia batteria sono preferenze personali di questo browser.'),error,save);
+    form.addEventListener('submit',e=>{e.preventDefault();try{localStorage.setItem('hki-ui-v1:'+ (this._hass?.user?.id || 'anonymous'),JSON.stringify(this.normalizePreferences({density:density.value,nav:nav.value,batteryThreshold:Number(threshold.value)})));this.applyPreferences();this.refreshHealth();dlg.close();}catch(err){error.textContent=err.message || String(err);}});
     dlg.append(form);dlg.showModal();
   }
   async openPageManager(){
