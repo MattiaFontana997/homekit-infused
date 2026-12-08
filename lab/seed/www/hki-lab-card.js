@@ -259,7 +259,7 @@ class HkiLabCard extends HTMLElement {
       .editor textarea{width:100%;min-height:110px;font:inherit;color:var(--primary-text-color);background:var(--hki-soft);border:1px solid var(--hki-line);border-radius:10px;padding:10px}
       .layout-card-row{flex-wrap:wrap}
       .managed-grid{grid-auto-flow:row}
-      .native-card-host[data-span=wide]{grid-column:1/-1}
+      .native-card-host[data-span=wide],.managed-grid>[data-span=wide]{grid-column:1/-1}
       .layout-handle{cursor:grab;color:var(--hki-muted);padding:5px;display:grid;place-items:center;touch-action:none}
       .layout-handle:active{cursor:grabbing}
       .layout-drop{outline:2px dashed var(--hki-accent);outline-offset:2px}
@@ -312,6 +312,21 @@ class HkiLabCard extends HTMLElement {
       .quick-feedback{grid-column:1/-1;font-size:12px;color:var(--hki-muted);overflow-wrap:anywhere}
       .quick-feedback[data-error=true]{color:var(--hki-alert)}
       .quick-action-wrapper{display:grid;align-content:start;gap:5px;min-width:0}
+      .studio-workspace{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+      .studio-canvas{min-width:0;position:sticky;top:0;max-height:68vh;overflow:auto}
+      .studio-canvas .layout-preview-cell{display:block;min-width:0;padding:8px}
+      .studio-card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:7px;margin-top:8px}
+      .studio-card{position:relative;min-width:0;border:1px solid var(--hki-line);border-radius:11px;overflow:hidden}
+      .studio-card[data-span=wide]{grid-column:1/-1}
+      .studio-card-body{padding:5px;min-height:42px}
+      .studio-card-body[inert]{pointer-events:none}
+      .studio-card-head{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:5px 7px;font-size:11px;color:var(--hki-muted)}
+      .studio-card-head span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .studio-card-head button{padding:3px}
+      .studio-preview[data-device=phone] .studio-card-grid{grid-template-columns:1fr}
+      .studio-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+      .studio-canvas .layout-preview-cell strong{display:block}
+      @media(max-width:850px){.studio-workspace{grid-template-columns:1fr}.studio-canvas{position:static;max-height:none}}
       @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
     `;
     const shell=this.el('main','shell');
@@ -459,9 +474,18 @@ class HkiLabCard extends HTMLElement {
           grid.append(tile);this._infoTiles.push({entry,tile,value,sub,glyph,label});
         }
         panel.append(grid);
-      }else if(this.managedKind(section.type) && section.renderer!=='hki'){
+      }else if(this.managedKind(section.type) && (section.renderer!=='hki'||(section.items || []).some(e=>e.renderer && e.renderer!=='hki'))){
         const grid=this.el('div','managed-grid');grid.dataset.kind=section.type;
-        for(const entry of (section.items || []))if(this.accepts(section.type,entry.entity))this.buildManaged(grid,section.type,entry,section.renderer || 'auto');
+        for(const entry of (section.items || [])){
+          if(!this.accepts(section.type,entry.entity))continue;
+          const renderer=entry.renderer || section.renderer || 'auto';
+          if(renderer==='hki'){
+            if(['slider','presence'].includes(section.type))this.buildSpecial(grid,section.type,entry);
+            else if(['climate','cover','light','camera'].includes(section.type))this.buildAdvanced(grid,section.type,entry);
+            else this.buildExtra(grid,section.type,entry);
+            if(grid.lastElementChild)grid.lastElementChild.dataset.span=entry.span || 'normal';
+          }else this.buildManaged(grid,section.type,entry,renderer);
+        }
         panel.append(grid);
       }else if(section.type==='native'){
         const grid=this.el('div','advanced-grid');
@@ -1084,7 +1108,7 @@ class HkiLabCard extends HTMLElement {
   async openDependencies(){
     this.closeHeaderPanel();
     const dlg=this.dialog('layout-subeditor','Card e dipendenze'),list=this.el('div','layout-list');
-    const specs=[['Mushroom','mushroom-climate-card','/local/hki-vendor/mushroom-5.4.0.js','5.4.0'],['Bubble Card','bubble-card','/local/hki-vendor/bubble-card.js','3.4.3'],['ApexCharts','apexcharts-card','/local/hki-vendor/apexcharts-card.js','2.2.4']];
+    const specs=[['Mushroom','mushroom-climate-card','/local/hki-vendor/mushroom-5.4.0.js','5.4.0'],['Bubble Card','bubble-card','/local/hki-vendor/bubble-card.js','3.4.3'],['ApexCharts','apexcharts-card','/local/hki-vendor/apexcharts-card.js','2.2.4'],['Button Card','button-card','/local/hki-vendor/button-card.js','7.1.1'],['Advanced Camera Card','advanced-camera-card','/local/hki-vendor/advanced-camera-card/advanced-camera-card.js','8.2.0']];
     const scan=async()=>{list.replaceChildren();for(const [name,tag,path,version] of specs){
       const row=this.el('div','layout-section'),status=this.el('p','layout-description','Verifica…');row.append(this.el('strong','',name),status);list.append(row);
       try{const loaded=!!customElements.get(tag);const exists=(await fetch(path,{method:'HEAD',credentials:'same-origin',cache:'no-store'})).ok;status.textContent=loaded?'Registrata nel browser'+(exists?' · file locale presente':' · risorsa esterna'):(exists?'File locale presente · caricamento non ancora verificato':'Non rilevata · fallback nativo');status.textContent+=' · versione prevista lab '+version;}catch{status.textContent='Verifica file non riuscita';}
@@ -1098,6 +1122,8 @@ class HkiLabCard extends HTMLElement {
     if(kind==='energy')return [['auto','Automatico – ApexCharts'],['apex','ApexCharts'],['hki','HKI – storico']];
     if(['climate','cover','light','media_player','slider'].includes(kind))items.splice(1,0,['bubble','Bubble Card']);
     if(kind==='climate')items.splice(2,0,['thermostat','Home Assistant – termostato circolare']);
+    if(kind==='camera')items.splice(1,0,['advanced_camera','Advanced Camera Card']);
+    if(['light','cover','presence','media_player','vacuum','climate'].includes(kind))items.splice(1,0,['button','Button Card']);
     return items;
   }
   mushroomType(kind){
@@ -1133,6 +1159,8 @@ class HkiLabCard extends HTMLElement {
     const common={entity:entry.entity,...(entry.name?{name:entry.name}:{})};
     const info={action:'more-info'};
     const type=this.mushroomType(kind);
+    if(renderer==='advanced_camera'&&kind==='camera')return {type:'custom:advanced-camera-card',cameras:[{camera_entity:entry.entity,...(entry.name?{title:entry.name}:{})}]};
+    if(renderer==='button')return {...common,type:'custom:button-card',...(entry.icon?{icon:entry.icon}:{}),show_state:true,show_name:true,color_type:'icon',tap_action:info,hold_action:info,styles:{card:[{padding:'14px'},{'border-radius':'var(--ha-card-border-radius, 16px)'}],grid:[{'grid-template-areas':'"i n" "i s"'},{'grid-template-columns':'42px 1fr'}],name:[{'justify-self':'start'},{'font-weight':'600'}],state:[{'justify-self':'start'},{'font-size':'12px'}],icon:[{width:'28px'}]}};
     if(renderer==='apex'&&kind==='energy')return {type:'custom:apexcharts-card',graph_span:'24h',header:{show:true,title:entry.name || entity?.attributes?.friendly_name || entry.entity,show_states:true,colorize_states:true},series:[{entity:entry.entity,type:'area'}]};
     if(renderer==='bubble'){
       const card_type=({climate:'climate',cover:'cover',media_player:'media-player'})[kind] || 'button';
@@ -1201,6 +1229,8 @@ class HkiLabCard extends HTMLElement {
       let renderer=t.renderer==='auto'&&type&&customElements.get(type)?'mushroom':t.renderer==='thermostat'?'thermostat':'native';
       if(t.renderer==='bubble'&&await this.loadCommunity('bubble-card','/local/hki-vendor/bubble-card.js'))renderer='bubble';
       if(t.kind==='energy'&&await this.loadCommunity('apexcharts-card','/local/hki-vendor/apexcharts-card.js'))renderer='apex';
+      if(t.renderer==='button'&&await this.loadCommunity('button-card','/local/hki-vendor/button-card.js'))renderer='button';
+      if(t.renderer==='advanced_camera'&&await this.loadCommunity('advanced-camera-card','/local/hki-vendor/advanced-camera-card/advanced-camera-card.js'))renderer='advanced_camera';
       const helpers=typeof window.loadCardHelpers==='function'?await window.loadCardHelpers():null;
       if(!helpers?.createCardElement)throw Error('Helper Lovelace non disponibile');
       const entity=this._hass.states[t.entry.entity];
@@ -1401,11 +1431,47 @@ class HkiLabCard extends HTMLElement {
     node.addEventListener('drop',e=>{node.classList.remove('layout-drop');if(this._layoutDrag?.arr!==arr||this._layoutDrag.scope!==scope)return;e.preventDefault();e.stopPropagation();const from=this._layoutDrag.index;this._layoutDrag=null;if(from!==index){const [item]=arr.splice(from,1);arr.splice(index,0,item);changed();}});
     return handle;
   }
-  renderLayoutPreview(root,draft){
+  previewConfig(section,entry){
+    const entity=typeof entry==='string'?entry:entry.entity;
+    const item=typeof entry==='string'?{entity}:entry;
+    const state=this._hass?.states[entity];
+    if(!state)return null;
+    const selected=item.renderer || section.renderer || 'auto';
+    // Native read-only visual preview; no execution of arbitrary custom card templates or camera streams.
+    if(section.type==='native'||section.type==='camera'||section.type==='energy')return {type:'tile',entity,...(item.name?{name:item.name}:{}),tap_action:{action:'none'},icon_tap_action:{action:'none'}};
+    if(this.managedKind(section.type)){
+      const style=selected==='thermostat'?'thermostat':selected==='button'&&customElements.get('button-card')?'button':selected==='bubble'&&customElements.get('bubble-card')?'bubble':selected==='auto'&&customElements.get(this.mushroomType(section.type))?'mushroom':'native';
+      return this.managedConfig(section.type,item,style,state);
+    }
+    return {type:'tile',entity,...(item.name?{name:item.name}:{}),...(item.icon?{icon:item.icon}:{}),tap_action:{action:'none'},icon_tap_action:{action:'none'}};
+  }
+  async mountStudioPreview(holder,section,entry,epoch){
+    try{
+      const config=this.previewConfig(section,entry);if(!config)return;
+      const helpers=typeof window.loadCardHelpers==='function'?await window.loadCardHelpers():null;
+      if(!helpers?.createCardElement)return;
+      const card=await helpers.createCardElement(config);
+      if(!card||card.localName==='hui-error-card'||this._previewEpoch!==epoch)return;
+      card.hass=this._hass;holder.replaceChildren(card);
+    }catch{}
+  }
+  renderLayoutPreview(root,draft,changed,visual=false){
+    const epoch=this._previewEpoch=(this._previewEpoch || 0)+1;
     root.replaceChildren();
     for(const section of draft.filter(s=>!s.hidden)){
       const cell=this.el('div','layout-preview-cell');cell.dataset.width=section.width || 'full';
-      cell.append(this.el('strong','',section.title || 'Sezione'),this.el('small','',section.type==='quick'?'Azioni rapide':this.sectionCards(section).map(c=>this.cardName(c)).join(' · ') || 'Vuota'));root.append(cell);
+      cell.append(this.el('strong','',section.title || 'Sezione'));
+      if(!visual||section.type==='quick'||section.popup){cell.append(this.el('small','',section.popup?'Apertura in popup':section.type==='quick'?'Azioni rapide':this.sectionCards(section).map(c=>this.cardName(c)).join(' · ') || 'Vuota'));root.append(cell);continue;}
+      const grid=this.el('div','studio-card-grid');const cards=this.sectionCards(section);
+      for(const [index,entry] of cards.entries()){
+        const shell=this.el('div','studio-card');shell.dataset.span=entry.span || 'normal';
+        const head=this.el('div','studio-card-head');
+        head.append(this.el('span','',this.cardName(entry)),this.mini('Modifica card','mdi:pencil-outline',()=>this.editLayoutCard(section,index,changed)));
+        const body=this.el('div','studio-card-body');body.inert=true;body.append(this.el('span','extra-note',this.cardName(entry)));
+        shell.append(head,body);grid.append(shell);this.mountStudioPreview(body,section,entry,epoch);
+      }
+      if(!cards.length)grid.append(this.el('small','','Sezione vuota'));
+      cell.append(grid);root.append(cell);
     }
     if(!root.children.length)root.append(this.el('small','','Nessuna sezione visibile'));
   }
@@ -1419,11 +1485,11 @@ class HkiLabCard extends HTMLElement {
     const revision=this._layoutRevision;
     const toolbar=this.el('div','layout-toolbar'),list=this.el('div','layout-list'),error=this.el('div','editor-error'),preview=this.el('div','layout-preview');
     error.setAttribute('role','alert');error.textContent=this._layoutError || '';
-    preview.classList.add('studio-preview');const devices=this.selectOptions([['desktop','Desktop'],['tablet','Tablet'],['phone','Smartphone']],'desktop');devices.setAttribute('aria-label','Dimensione anteprima');devices.addEventListener('change',()=>preview.dataset.device=devices.value);
+    preview.classList.add('studio-preview');let visual=true;const devices=this.selectOptions([['desktop','Desktop'],['tablet','Tablet'],['phone','Smartphone']],'desktop');devices.setAttribute('aria-label','Dimensione anteprima');devices.addEventListener('change',()=>preview.dataset.device=devices.value);
     const footer=this.el('div','editor-footer'),save=this.el('button','save','Salva dashboard');save.type='button';save.disabled=!!this._layoutError;
     const reorder=(arr,i,d)=>{[arr[i],arr[i+d]]=[arr[i+d],arr[i]];render();};
     const render=()=>{
-      list.replaceChildren();this.renderLayoutPreview(preview,draft);
+      list.replaceChildren();this.renderLayoutPreview(preview,draft,render,visual);
       draft.forEach((section,i)=>{
         const kind=this.catalog().find(x=>x.type===section.type),row=this.el('div','layout-section'),head=this.el('div','layout-heading');
         head.append(this.dragHandle(draft,i,row,render,'section'),this.icon(section.icon || kind?.icon || 'mdi:view-dashboard'),this.el('strong','',section.title || kind?.name || 'Sezione'));
@@ -1460,8 +1526,12 @@ class HkiLabCard extends HTMLElement {
       }catch(e){error.textContent=e.message || String(e);save.disabled=false;}
     });
     footer.append(this.smallAction('Annulla','mdi:close',()=>dlg.close()),save);
-    dlg.append(this.el('p','hero-sub','Organizza le sezioni, scegli le card e salva le modifiche.'),toolbar,this.el('p','extra-note','Anteprima disposizione'),devices,preview,list,error,footer);
-    dlg.addEventListener('close',()=>{this._layoutDialog=null;this._profileBtn.focus();},{once:true});render();dlg.showModal();
+    const mode=this.selectOptions([['visual','Anteprima visuale'],['schema','Schema leggero']],'visual');mode.setAttribute('aria-label','Tipo anteprima');mode.addEventListener('change',()=>{visual=mode.value==='visual';this.renderLayoutPreview(preview,draft,render,visual);});
+    const canvas=this.el('div','studio-canvas'),tools=this.el('div','studio-toolbar');tools.append(devices,mode);
+    canvas.append(tools,this.el('p','extra-note','Anteprima non interattiva · telecamere, grafici e custom generiche rappresentati con Tile'),preview);
+    const workspace=this.el('div','studio-workspace');workspace.append(canvas,list);
+    dlg.append(this.el('p','hero-sub','HKI Studio · Organizza le sezioni e scegli le card.'),toolbar,workspace,error,footer);
+    dlg.addEventListener('close',()=>{this._previewEpoch++;this._layoutDialog=null;this._profileBtn.focus();},{once:true});render();dlg.showModal();
   }
   openCatalog(draft,changed){
     const dlg=this.dialog('layout-subeditor','Catalogo sezioni'),grid=this.el('div','catalog'),search=this.el('input','catalog-search');search.type='search';search.placeholder='Cerca una card…';search.setAttribute('aria-label','Cerca una card');
@@ -1499,11 +1569,12 @@ class HkiLabCard extends HTMLElement {
     const nativeType=this.el('input');nativeType.value=base.native_type || 'tile';nativeType.placeholder='tile, gauge, custom:...';nativeType.maxLength=80;if(section.type==='native')this.field(form,'Tipo Lovelace (già installato)',nativeType);
     const extra=this.el('textarea');extra.value=JSON.stringify(base.native_options || {},null,2);if(section.type==='native')this.field(form,'Opzioni Lovelace (JSON)',extra);
     const span=this.selectOptions([['normal','Normale'],['wide','Intera sezione']],base.span || 'normal');if(section.type==='native'||this.managedKind(section.type))this.field(form,'Larghezza card',span);
+    const providers=this.managedRenderers(section.type);const provider=this.selectOptions([['','Eredita dalla sezione'],...providers],base.renderer || '');if(providers.length)this.field(form,'Stile di questa card',provider);
     const picture=this.el('input');picture.value=base.picture || '';picture.placeholder='/local/stanza.jpg';picture.maxLength=160;if(section.type==='room')this.field(form,'Foto locale facoltativa',picture);
     const tone=this.selectOptions([['','Tema'],['light','Luci'],['comfort','Comfort'],['security','Sicurezza'],['opening','Aperture']],base.tone);if(section.type==='entities')this.field(form,'Colore stato attivo',tone);
     if(!ids.length)form.append(this.el('p','empty-note','Nessuna entità compatibile. Creane una in Home Assistant.'));
     const save=this.el('button','save','Applica');save.type='submit';save.disabled=!ids.length;form.append(save);
-    form.addEventListener('submit',e=>{e.preventDefault();if(!this.accepts(section.type,entity.value))return;const item={...(entity.value===oldId?base:{}),entity:entity.value};if(name.value.trim())item.name=name.value.trim();else delete item.name;if(icon.value.trim())item.icon=icon.value.trim();else delete item.icon;if(section.type==='entities'){if(tone.value)item.tone=tone.value;else delete item.tone;}if(section.type==='native'){const type=nativeType.value.trim();if(!this.nativeType(type)){nativeType.setCustomValidity('Tipo Lovelace non valido');nativeType.reportValidity();nativeType.setCustomValidity('');return;}item.native_type=type;try{const options=JSON.parse(extra.value || '{}');if(!options||Array.isArray(options)||typeof options!=='object'||JSON.stringify(options).length>12000)throw Error();item.native_options=options;}catch{extra.setCustomValidity('Oggetto JSON non valido o troppo grande');extra.reportValidity();extra.setCustomValidity('');return;}}if(section.type==='native'||this.managedKind(section.type))item.span=span.value;if(section.type==='room'){const path=picture.value.trim();if(path){if(!/^\/local\/[a-zA-Z0-9_./ -]+$/.test(path)||path.includes('..')){picture.setCustomValidity('Usa un percorso /local/ valido');picture.reportValidity();picture.setCustomValidity('');return;}item.picture=path;}else delete item.picture;}if(index<0)cards.push(item);else cards[index]=item;dlg.close();changed();});
+    form.addEventListener('submit',e=>{e.preventDefault();if(!this.accepts(section.type,entity.value))return;const item={...(entity.value===oldId?base:{}),entity:entity.value};if(name.value.trim())item.name=name.value.trim();else delete item.name;if(icon.value.trim())item.icon=icon.value.trim();else delete item.icon;if(section.type==='entities'){if(tone.value)item.tone=tone.value;else delete item.tone;}if(section.type==='native'){const type=nativeType.value.trim();if(!this.nativeType(type)){nativeType.setCustomValidity('Tipo Lovelace non valido');nativeType.reportValidity();nativeType.setCustomValidity('');return;}item.native_type=type;try{const options=JSON.parse(extra.value || '{}');if(!options||Array.isArray(options)||typeof options!=='object'||JSON.stringify(options).length>12000)throw Error();item.native_options=options;}catch{extra.setCustomValidity('Oggetto JSON non valido o troppo grande');extra.reportValidity();extra.setCustomValidity('');return;}}if(section.type==='native'||this.managedKind(section.type))item.span=span.value;if(providers.length){if(provider.value)item.renderer=provider.value;else delete item.renderer;}if(section.type==='room'){const path=picture.value.trim();if(path){if(!/^\/local\/[a-zA-Z0-9_./ -]+$/.test(path)||path.includes('..')){picture.setCustomValidity('Usa un percorso /local/ valido');picture.reportValidity();picture.setCustomValidity('');return;}item.picture=path;}else delete item.picture;}if(index<0)cards.push(item);else cards[index]=item;dlg.close();changed();});
     dlg.append(form);dlg.showModal();
   }
   smallAction(label,glyph,callback){

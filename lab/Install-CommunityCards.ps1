@@ -1,5 +1,5 @@
 # Install unmodified official release assets into local runtime only.
-param([string[]]$Cards = @('Mushroom','Bubble','ApexCharts'))
+param([string[]]$Cards = @('Mushroom','Bubble','ApexCharts','ButtonCard','AdvancedCamera'))
 $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
@@ -9,7 +9,9 @@ try {
     $specs = @(
         @{ Name='Mushroom'; Repo='piitaya/lovelace-mushroom'; Version='v5.4.0'; Asset='mushroom.js'; File='mushroom-5.4.0.js' },
         @{ Name='Bubble'; Repo='Clooos/Bubble-Card'; Version='v3.4.3'; Asset='bubble-card.js'; File='bubble-card.js'; Extra=@('bubble-card-it.json','bubble-card.js.LICENSE.txt') },
-        @{ Name='ApexCharts'; Repo='RomRider/apexcharts-card'; Version='v2.2.4'; Asset='apexcharts-card.js'; File='apexcharts-card.js' }
+        @{ Name='ApexCharts'; Repo='RomRider/apexcharts-card'; Version='v2.2.4'; Asset='apexcharts-card.js'; File='apexcharts-card.js' },
+        @{ Name='ButtonCard'; Repo='custom-cards/button-card'; Version='v7.1.1'; Asset='button-card.js'; File='button-card.js' },
+        @{ Name='AdvancedCamera'; Repo='dermotduffy/advanced-camera-card'; Version='v8.2.0'; Asset='advanced-camera-card.zip'; File='advanced-camera-card.zip'; Archive=$true }
     )
     $failed = @()
     foreach ($spec in $specs) {
@@ -27,7 +29,22 @@ try {
             if ($asset.digest -and $asset.digest.StartsWith('sha256:')) {
                 if ((Get-FileHash -Algorithm SHA256 $temp).Hash.ToLowerInvariant() -ne $asset.digest.Substring(7).ToLowerInvariant()) { throw 'SHA256 mismatch.' }
             }
-            Move-Item -Force $temp $target
+            if ($spec.Archive) {
+                $stage = Join-Path $folder ('camera-stage-' + [guid]::NewGuid().ToString('N'))
+                $zip = $stage + '.zip'
+                try {
+                    Move-Item -Force $temp $zip
+                    Expand-Archive -LiteralPath $zip -DestinationPath $stage -Force
+                    $entry = Get-ChildItem -LiteralPath $stage -Recurse -File -Filter 'advanced-camera-card.js' | Select-Object -First 1
+                    if (-not $entry) { throw 'Camera archive entrypoint missing.' }
+                    $dest = Join-Path $folder 'advanced-camera-card'
+                    New-Item -ItemType Directory -Force -Path $dest | Out-Null
+                    Copy-Item -Path (Join-Path $entry.Directory.FullName '*') -Destination $dest -Recurse -Force
+                } finally {
+                    if (Test-Path $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
+                    if (Test-Path $zip) { Remove-Item -LiteralPath $zip -Force }
+                }
+            } else { Move-Item -Force $temp $target }
             foreach ($name in $spec.Extra) {
                 $extraAsset = $release.assets | Where-Object { $_.name -eq $name } | Select-Object -First 1
                 if (-not $extraAsset) { throw "Official supplementary asset not found: $name" }

@@ -21,4 +21,8 @@ o._hass.states['sensor.temp']={state:'unavailable',attributes:{friendly_name:'Te
 assert.equal(o.searchDevices('cucina','sensor','offline').length,1);
 assert.equal(o.searchDevices('','light').length,2);
 assert.equal(o.searchDevices('missing').length,0);
+assert.equal(o.managedConfig('camera',{entity:'camera.test'},'advanced_camera',{}).cameras[0].camera_entity,'camera.test');
+assert.equal(o.managedConfig('light',{entity:'light.one'},'button',{}).type,'custom:button-card');
+assert.ok(o.managedRenderers('camera').some(([k])=>k==='advanced_camera'));
+assert.ok(!o.managedRenderers('camera').some(([k])=>k==='button'));
 console.log('HKI frontend smoke tests passed.');

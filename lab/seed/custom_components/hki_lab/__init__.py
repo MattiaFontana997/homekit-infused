@@ -59,6 +59,10 @@ def clean_card(value, kind):
     for key in ("name", "icon", "on_label", "off_label", "unit", "description"):
         if key in card:
             result[key] = clean_text(card[key], 160 if key == "description" else 80)
+    if "renderer" in card:
+        renderer = card["renderer"]
+        validate_renderer(kind, renderer)
+        result["renderer"] = renderer
     if card.get("span") in ("normal", "wide"):
         result["span"] = card["span"]
     if kind == "native":
@@ -83,6 +87,22 @@ def clean_card(value, kind):
     return result
 
 
+def validate_renderer(kind, renderer):
+    managed = {"climate", "cover", "light", "media_player", "vacuum", "alarm_control_panel", "camera", "presence", "slider", "energy"}
+    if kind not in managed or renderer not in ("auto", "native", "hki", "thermostat", "bubble", "apex", "button", "advanced_camera"):
+        raise ValueError("Invalid card renderer")
+    if renderer == "thermostat" and kind != "climate":
+        raise ValueError("Thermostat requires climate")
+    if renderer == "bubble" and kind not in {"climate", "cover", "light", "media_player", "slider"}:
+        raise ValueError("Unsupported Bubble type")
+    if renderer == "apex" and kind != "energy":
+        raise ValueError("ApexCharts requires energy")
+    if renderer == "button" and kind not in {"light", "cover", "presence", "media_player", "vacuum", "climate"}:
+        raise ValueError("Unsupported Button Card type")
+    if renderer == "advanced_camera" and kind != "camera":
+        raise ValueError("Advanced Camera Card requires camera")
+
+
 def validate_sections(sections):
     if not isinstance(sections, list) or len(sections) > 30:
         raise ValueError("Maximum 30 sections")
@@ -104,13 +124,7 @@ def validate_sections(sections):
             result["popup"] = True
         if "renderer" in section:
             renderer = section["renderer"]
-            managed = {"climate", "cover", "light", "media_player", "vacuum", "alarm_control_panel", "camera", "presence", "slider", "energy"}
-            if kind not in managed or renderer not in ("auto", "native", "hki", "thermostat", "bubble", "apex") or (renderer == "thermostat" and kind != "climate"):
-                raise ValueError("Invalid card renderer")
-            if renderer == "bubble" and kind not in {"climate", "cover", "light", "media_player", "slider"}:
-                raise ValueError("Unsupported Bubble type")
-            if renderer == "apex" and kind != "energy":
-                raise ValueError("ApexCharts requires energy")
+            validate_renderer(kind, renderer)
             result["renderer"] = renderer
         if kind == "quick":
             if quick:
