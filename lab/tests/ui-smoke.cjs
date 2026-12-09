@@ -142,4 +142,8 @@ const nativeClimate=o.managedConfig('climate',{entity:'climate.demo'},'native',{
 assert.ok(nativeClimate.features.some(f=>f.type==='climate-fan-modes'));
 assert.ok(nativeClimate.features.some(f=>f.type==='climate-preset-modes'));
 assert.ok(nativeClimate.features.some(f=>f.type==='climate-swing-modes'));
+const themeVars=o.themeVariables({'ha-card-border-radius':'30px',modes:{dark:{'primary-color':'#fff'}}},'dark');
+assert.equal(themeVars['ha-card-border-radius'],'30px');
+assert.equal(themeVars['primary-color'],'#fff');
+assert.equal(themeVars.modes,undefined);
 console.log('HKI frontend smoke tests passed.');

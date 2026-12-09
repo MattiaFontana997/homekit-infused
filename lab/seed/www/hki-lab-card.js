@@ -1,6 +1,6 @@
 // Independently implemented HKI-style development prototype.
 class HkiLabCard extends HTMLElement {
-  static resourceRevision = 45;
+  static resourceRevision = 46;
   constructor() {
     super();
     this.attachShadow({mode: 'open'});
@@ -12,6 +12,7 @@ class HkiLabCard extends HTMLElement {
     this._layoutEpoch=(this._layoutEpoch || 0)+1;
     this._layoutTask=null;
     this._dependencyTask=null;this._dependencyInventory=null;
+    this._themeCatalog=null;this._themeTask=null;
     this._layoutLoaded=false;
     this._layoutRevision=0;
     this._savedSections=null;
@@ -30,6 +31,7 @@ class HkiLabCard extends HTMLElement {
     this._hass = value;
     this.refresh();
     this.loadLayout();
+    this.applyLocalTheme();
   }
   getCardSize() { return 7; }
   static defaultHeaderBadges(){
@@ -1303,6 +1305,7 @@ class HkiLabCard extends HTMLElement {
         ['Scheduler precedente (demo)','mdi:calendar-outline',()=>this.openScheduler(),true]]],
       ['Aspetto e dispositivo','mdi:palette-outline',[
         ['Aspetto e navigazione','mdi:monitor-cellphone',()=>this.openPreferences(),false],
+        ['Temi HKI','mdi:palette-outline',()=>this.openThemes(),false],
         ['Personalizza header','mdi:format-list-bulleted',()=>this.openHeaderPresentation(),false],
         ['Barre Home Assistant','mdi:monitor-dashboard',()=>this.openChromeSettings(),false],
         [this.matches(':fullscreen')?'Esci da schermo intero':'Schermo intero','mdi:fullscreen',()=>this.toggleFullscreen(),false]]],
@@ -1506,6 +1509,62 @@ class HkiLabCard extends HTMLElement {
     const dependency=this.el('p','picker-summary','Verifica Kiosk Mode…');dependency.setAttribute('role','status');
     this.dependencyStatus(true).then(data=>{const s=data?.providers?.kiosk;dependency.textContent=s?.registered?'Kiosk Mode: risorsa registrata. Verifica visivamente il risultato.':s?.installed?'Kiosk Mode: file rilevato, da registrare nelle risorse.':'Kiosk Mode non rilevata tra le risorse note.';});
     dlg.append(dependency,this.smallAction('Gestisci estensioni','mdi:puzzle-outline',()=>this.openDependencies()),this.el('p','hero-sub','Per nascondere le barre separatamente è necessario installare Kiosk Mode come risorsa Home Assistant compatibile. HKI passa le opzioni documentate nell’URL, senza nascondere elementi HA con CSS fragile. Le opzioni si mantengono nei link HKI, non vengono memorizzate nella cache globale e non sono una protezione dei permessi.'),doc,form,this.smallAction('Schermo intero HKI','mdi:fullscreen',()=>{dlg.close();this.toggleFullscreen();}));dlg.showModal();
+  }
+  themePreference(){
+    try{const p=JSON.parse(localStorage.getItem('hki-theme-v1:'+(this._hass?.user?.id||'anonymous'))||'{}');return {theme:['air','obsidian','glass'].includes(p.theme)?p.theme:'inherit',mode:['light','dark'].includes(p.mode)?p.mode:'auto'};}catch{return {theme:'inherit',mode:'auto'};}
+  }
+  themeVariables(theme,mode){
+    const values={...theme,...theme?.modes?.[mode]};delete values.modes;
+    return Object.fromEntries(Object.entries(values).filter(([k,v])=>/^[a-z][a-z0-9-]*$/.test(k)&&(typeof v==='string'||typeof v==='number')));
+  }
+  async loadThemeCatalog(){
+    if(this._themeCatalog)return this._themeCatalog;
+    if(!this._themeTask)this._themeTask=this._hass.callWS({type:'hki_lab/themes/get'}).then(data=>{this._themeCatalog=data;return data;}).finally(()=>{this._themeTask=null;});
+    return this._themeTask;
+  }
+  applyLocalTheme(){
+    if(!this._hass)return;
+    const p=this.themePreference(),mode=p.mode==='auto'?(this._hass.themes?.darkMode?'dark':'light'):p.mode;
+    const key=this._hass.user?.id+':'+p.theme+':'+mode;
+    if(p.theme!=='inherit'&&!this._themeCatalog){
+      if(!this._themeTask&&!this._themeLoadFailed)this.loadThemeCatalog().then(()=>this.applyLocalTheme()).catch(()=>{this._themeLoadFailed=true;});
+      return;
+    }
+    if(this._appliedThemeKey===key)return;
+    for(const k of this._localThemeKeys||[])this.style.removeProperty(k);
+    this._localThemeKeys=[];
+    const theme=this._themeCatalog?.[p.theme];
+    if(theme&&p.theme!=='inherit'){
+      for(const [k,v] of Object.entries(this.themeVariables(theme,mode))){const prop='--'+k;this.style.setProperty(prop,String(v));this._localThemeKeys.push(prop);}
+      this.style.colorScheme=mode;
+    }else this.style.removeProperty('color-scheme');
+    this._appliedThemeKey=key;
+  }
+  async openThemes(){
+    this.closeHeaderPanel();
+    const dlg=this.dialog('layout-subeditor','Temi HKI'),form=this.el('form'),p=this.themePreference(),error=this.el('p','editor-error');
+    error.setAttribute('role','alert');dlg.append(this.el('p','hero-sub','Scegli un tema locale per HKI oppure mantieni il tema attivo di Home Assistant. Non modifica YAML, altre dashboard o il tema globale.'),form,error);dlg.showModal();
+    try{
+      this._themeLoadFailed=false;const themes=await this.loadThemeCatalog();if(!dlg.open)return;
+      const theme=this.selectOptions([['inherit','Tema Home Assistant'],...Object.keys(themes).map(k=>[k,'HKI '+k[0].toUpperCase()+k.slice(1)])],p.theme);
+      const mode=this.selectOptions([['auto','Segui Home Assistant'],['light','Chiara'],['dark','Scura']],p.mode);
+      this.field(form,'Tema',theme);this.field(form,'Modalità',mode);
+      const preview=this.el('div','wizard-preview-card');preview.style.padding='18px';
+      const render=()=>{
+        mode.disabled=theme.value==='inherit';preview.replaceChildren();preview.removeAttribute('style');preview.style.padding='18px';
+        const chosen=themes[theme.value],m=mode.value==='auto'?(this._hass.themes?.darkMode?'dark':'light'):mode.value;
+        if(chosen)for(const [k,v] of Object.entries(this.themeVariables(chosen,m)))preview.style.setProperty('--'+k,String(v));
+        preview.style.background='var(--primary-background-color)';preview.style.color='var(--primary-text-color)';
+        preview.append(this.el('strong','','Anteprima · La mia casa'));
+        const grid=this.el('div','wizard-preview-grid');
+        for(const [name,icon] of [['Luci','mdi:lightbulb'],['Clima','mdi:thermometer'],['Tapparelle','mdi:blinds'],['Sicurezza','mdi:lock']]){
+          const tile=this.el('div','wizard-preview-card');tile.style.background='var(--ha-card-background,var(--card-background-color))';tile.style.borderRadius='var(--ha-card-border-radius,16px)';tile.style.color='var(--primary-text-color)';tile.append(this.icon(icon),this.el('strong','',name));grid.append(tile);
+        }preview.append(grid);
+      };
+      theme.addEventListener('change',render);mode.addEventListener('change',render);render();
+      const save=this.el('button','save','Salva tema');save.type='submit';form.append(preview,save);
+      form.addEventListener('submit',e=>{e.preventDefault();try{localStorage.setItem('hki-theme-v1:'+(this._hass.user?.id||'anonymous'),JSON.stringify({theme:theme.value,mode:mode.value}));this.applyLocalTheme();dlg.close();}catch(e){error.textContent=e.message||String(e);}});
+    }catch(e){error.textContent='Temi non disponibili: '+(e.message||String(e));}
   }
   normalizePreferences(raw){
     const p=raw&&typeof raw==='object'?raw:{};

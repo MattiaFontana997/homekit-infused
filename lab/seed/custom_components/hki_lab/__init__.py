@@ -14,6 +14,7 @@ from homeassistant.helpers.event import async_track_time_change, async_track_sun
 from homeassistant.util import dt as dt_util
 from homeassistant.helpers import area_registry as ar, device_registry as dr, floor_registry as fr
 import voluptuous as vol
+import yaml
 from homeassistant.components import websocket_api
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers import entity_registry as er
@@ -186,6 +187,29 @@ async def async_setup_entry(hass, entry):
     return True
 
 
+def read_hki_themes(config_dir):
+    """Load fixed bundled theme files; no global HA theme registry mutation."""
+    root = Path(config_dir) / "themes"
+    result = {}
+    for slug, name in (("air", "HKI Air"), ("obsidian", "HKI Obsidian"), ("glass", "HKI Glass")):
+        path = root / f"hki-{slug}.yaml"
+        if path.is_file():
+            with path.open(encoding="utf-8") as handle:
+                data = yaml.safe_load(handle)
+            if isinstance(data, dict) and isinstance(data.get(name), dict):
+                result[slug] = data[name]
+    return result
+
+
+@websocket_api.websocket_command({vol.Required("type"): "hki_lab/themes/get"})
+@websocket_api.async_response
+async def themes_get(hass, connection, msg):
+    try:
+        connection.send_result(msg["id"], await hass.async_add_executor_job(read_hki_themes, hass.config.config_dir))
+    except Exception:
+        connection.send_error(msg["id"], "themes_failed", "Unable to load HKI themes")
+
+
 def resource_path(url):
     """Match only same-origin resource paths, never remote URLs."""
     if not isinstance(url, str):
@@ -332,7 +356,7 @@ async def async_initialize(hass):
     websocket_api.async_register_command(hass, get_layout)
     websocket_api.async_register_command(hass, save_layout)
     websocket_api.async_register_command(hass, manage_pages)
-    for command in (header_save, backup_get, backup_restore, schedules_get, schedules_manage, quick_manage, pages_from_areas, setup_create, setup_inventory, setup_assign, setup_preview, header_suggest, personal_manage, install_status, install_register):
+    for command in (header_save, backup_get, backup_restore, schedules_get, schedules_manage, quick_manage, pages_from_areas, setup_create, setup_inventory, setup_assign, setup_preview, header_suggest, personal_manage, install_status, install_register, themes_get):
         websocket_api.async_register_command(hass, command)
     async def tick(now):
         await run_schedules(hass, "time", dt_util.as_local(now))
