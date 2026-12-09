@@ -68,8 +68,10 @@ Il test `rooms-live` crea due aree live e assegna quattro entità della piattafo
 ## Installazione isolata e account reale
 
 ```powershell
-# Richiede prima il pacchetto prodotto da Build-Marketplace.py
+# Ricostruisce sempre il pacchetto dai sorgenti correnti e aggiorna solo i file gestiti
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Start-Install-Lab.ps1
+# Sola verifica di tutti i file installati, senza build o riavvio
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Start-Install-Lab.ps1 -VerifyOnly
 node tests/login-install.cjs owner
 node tests/prepare-member.cjs
 node tests/login-install.cjs member
@@ -79,5 +81,25 @@ npm run test:install
 L'istanza `hki-beta-install-r36` usa esclusivamente localhost:8125 e `lab/isolated-r36`, esclusa da Git. Non copia configurazione, database o autenticazione da localhost:8124. Onboarding e password sono manuali. Creare un amministratore e un utente «HKI Collaudo» senza ruolo amministratore; autenticare il secondo profilo quando richiesto. I profili sono in `%TEMP%\hki-install-r36-owner` e `%TEMP%\hki-install-r36-member`. Le finestre visibili usano le dimensioni native e 1280×720 per evitare pulsanti fuori schermo. Chiuderle prima di eseguire le suite, senza cancellare i profili.
 
 La suite di installazione mantiene la dashboard creata come evidenza e può essere ripetuta: alla prima esecuzione verifica l'aggiunta dell'integrazione e la creazione guidata, alle successive la configurazione installata e il rifiuto dei duplicati. I dati personali temporanei vengono ripristinati; la seconda istanza non viene cancellata automaticamente.
+
+## Aggiornamenti e gate rigorosi — risorsa 37
+
+`package-files.json` elenca i dieci file gestiti. La build produce `package-manifest.json` con SHA-256 e revisione della risorsa; l'installer confronta sia il pacchetto sia l'installazione con i sorgenti correnti, anche al termine dell'aggiornamento. Non si fida di un `dist` precedente. Usa Python dell'immagine Docker fissata, con rete disabilitata e soli sorgenti montati in lettura: non richiede Python sul PC. L'immagine HA 2026.12.0 deve essere già disponibile localmente.
+
+Gli aggiornamenti salvano i precedenti file gestiti in `isolated-r36/lab-backup/install-*`, non copiano autenticazione, `.storage`, configurazione o database e riavviano HA solo se cambiano file del pacchetto. In caso di errore ripristinano i file precedenti; se il riavvio era già stato tentato, provano a riavviare il pacchetto precedente. Un errore resta comunque un esito negativo. Le configurazioni iniziali vengono create soltanto se mancanti.
+
+La URL attuale è `/hki_lab/static/hki-lab-card.js?v=37` (nel laboratorio YAML: `/local/hki-lab-card.js?v=37`). Per un'installazione storage già esistente aggiornare la risorsa HKI, senza aggiungerne una seconda. La suite isolata lo fa tramite API HA e controlla la URL registrata, i dieci file installati, i byte serviti e la classe realmente eseguita, senza intercettare il modulo. Non modifica direttamente gli archivi Lovelace su disco.
+
+```powershell
+npm run test:diagnostics
+npm run test:installer-update
+npm run test:resource-version
+```
+
+Il primo comando verifica il gate anche con errori JS/console e HTTP 503 reali in un browser isolato. Il secondo altera esclusivamente due file gestiti di collaudo, verifica rifiuto e ricostruzione, confronta configurazione/account/dashboard e storico Recorder, quindi controlla l'idempotenza senza riavvio. Non eseguirlo contemporaneamente alla suite isolata, che modifica legittimamente i dati personali. I risultati numerici sono in `installer-update.json`, senza contenuti o hash delle credenziali.
+
+Il terzo controlla entrambe le istanze con profili già autenticati: URL registrata `v=37`, byte HTTP e classe eseguita devono corrispondere al sorgente senza route, cancellazione/disabilitazione della cache o reload automatici. Salva `resource-version.json`. Eseguirlo dopo la prima configurazione della suite isolata. Il numero di revisione è letto dal modulo, non duplicato nei test.
+
+Tutti i contesti di test (matrice principale, osservatore Scheduler, account amministratore/non-admin, verifica tema nativo) applicano `browser-diagnostics.cjs`. Qualsiasi `pageerror`, `console.error`, HTTP >=400 o richiesta fallita inattesa produce un fallimento, compresi frontend HA e dipendenze esterne. Non esiste un filtro limitato al file HKI né un elenco di HTTP ignorati. Sono ammesse e registrate separatamente solo cancellazioni `ERR_ABORTED` di richieste appartenenti alla vecchia pagina durante una navigazione esplicita o alla chiusura del contesto; un abort senza quella causa resta bloccante. Query URL, bearer e JWT sono redatti prima di salvare la diagnostica. `HKI_INSTALL_RESULTS_DIR` separa le ripetizioni isolate.
 
 Importazione riuscita del backup e guasti del disco sono verificati in memoria, per non sostituire i dati del laboratorio. L'esportazione e il rifiuto di backup invalidi sono verificati anche contro HA reale. Non vengono provati dispositivi fisici, streaming reale, PIN reali, pubblicazione HACS, Safari/Firefox o ripristino completo dell'istanza HA.

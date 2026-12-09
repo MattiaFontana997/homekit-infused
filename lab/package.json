@@ -7,9 +7,12 @@
     "test:login": "node tests/browser-login.cjs",
     "test:report": "playwright show-report",
     "test:recover": "node tests/recover-owned-data.cjs",
+    "test:diagnostics": "node --test tests/diagnostics.test.cjs",
+    "test:installer-update": "node --test tests/installer-update.test.cjs",
+    "test:resource-version": "node tests/check-resource-version.cjs",
     "test:install": "playwright test -c playwright.install.config.cjs",
     "test:native-theme": "node tests/check-native-theme.cjs",
-    "test:all": "npm run test:browser && npm run test:native-theme && npm run test:install"
+    "test:all": "npm run test:diagnostics && npm run test:browser && npm run test:native-theme && npm run test:install && npm run test:resource-version"
   },
   "devDependencies": {
     "@playwright/test": "1.58.2",

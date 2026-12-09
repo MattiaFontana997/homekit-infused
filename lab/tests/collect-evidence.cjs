@@ -6,7 +6,7 @@ function walk(suites){for(const suite of suites){for(const spec of suite.specs||
  project[result.status==='passed'?'passed':result.status==='skipped'?'skipped':'failed']++;
  evidence.tests.push({project:name,title:spec.title,status:result.status,durationMs:result.duration});
  for(const a of result.attachments||[]){if(!a.body)continue;let value;try{value=JSON.parse(Buffer.from(a.body,'base64').toString('utf8'));}catch{continue;}
-  if(a.name==='browser-diagnostics'){project.errors.push(...value.errors);project.httpErrors.push(...(value.httpErrors||[]));}
+  if(a.name==='browser-diagnostics'){project.errors.push(...value.errors);project.httpErrors.push(...(value.httpErrors||[]));(project.failedRequests||=[]).push(...(value.failedRequests||[]));(project.expectedCancellations||=[]).push(...(value.expectedCancellations||[]));}
   if(a.name==='theme-metrics')project.themes=value;
   if(a.name==='performance-metrics')project.performance=value;
   if(a.name==='integrated-a11y'){project.integratedAccessibility=value;project.defaultAccessibilityAudited=true;}

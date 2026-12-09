@@ -1,11 +1,12 @@
 const {test,expect}=require('@playwright/test');
 const {session,ws}=require('../ha-session.cjs');
 const AxeBuilder=require('@axe-core/playwright').default;
+const {revision,moduleURL:versionedURL,assertRenderedCard,assertInstalledPackage}=require('../package-state.cjs');
 const card=page=>page.locator('hki-lab-card');
 const api=(page,method,path,data)=>page.evaluate(({method,path,data})=>document.querySelector('home-assistant').hass.callApi(method,path,data),{method,path,data});
 
 test('Installazione isolata: config flow, risorsa, dashboard e configurazione guidata reale',async({},info)=>{
- const {context,page}=await session();
+ const {context,page}=await session({info});
  const evidence={instance:'http://localhost:8125',newIntegration:false,newDashboard:false,simulatedEntitiesOnly:true};
  try{
   expect(await page.evaluate(()=>document.querySelector('home-assistant').hass.user.is_admin)).toBe(true);
@@ -33,7 +34,12 @@ test('Installazione isolata: config flow, risorsa, dashboard e configurazione gu
   expect(response.ok()).toBe(true);
   evidence.packagedFrontendSha256=hash(await response.text());
   expect(evidence.packagedFrontendSha256).toBe(hash(fs.readFileSync(path.join(__dirname,'../../seed/www/hki-lab-card.js'),'utf8')));
-  if(!resources.some(r=>r.url.split('?')[0]===moduleURL))await ws(page,{type:'lovelace/resources/create',url:moduleURL+'?v=36-beta',res_type:'module'});
+  const existingResource=resources.find(r=>r.url.split('?')[0]===moduleURL);
+  if(!existingResource)await ws(page,{type:'lovelace/resources/create',url:versionedURL,res_type:'module'});
+  else if(existingResource.url!==versionedURL)await ws(page,{type:'lovelace/resources/update',resource_id:existingResource.id,url:versionedURL,res_type:'module'});
+  const currentResources=await ws(page,{type:'lovelace/resources'});
+  expect(currentResources.filter(r=>r.url.split('?')[0]===moduleURL).map(r=>r.url)).toEqual([versionedURL]);
+  evidence.resourceRevision=revision;evidence.installedPackage=assertInstalledPackage();
   // The native dashboard chooser loads Lovelace resources; configuration pages
   // alone do not guarantee that optional dashboard strategies are imported.
   const dashboards=await ws(page,{type:'lovelace/dashboards/list'});
@@ -48,6 +54,7 @@ test('Installazione isolata: config flow, risorsa, dashboard e configurazione gu
   }
   await page.goto('http://localhost:8125/hki-beta-r36/home');
   await expect.poll(()=>card(page).evaluate(c=>c._layoutLoaded)).toBeTruthy();
+  await assertRenderedCard(page);
   expect(await page.evaluate(()=>!!customElements.get('ll-strategy-dashboard-hki-lab'))).toBe(true);
   const registry=await ws(page,{type:'config/entity_registry/list'});
   let areas=await ws(page,{type:'config/area_registry/list'});
@@ -81,7 +88,7 @@ test('Installazione isolata: config flow, risorsa, dashboard e configurazione gu
 });
 
 test('Tema nativo HA chiaro e scuro: controlli accessibili e compatibilità',async({},info)=>{
- const {context,page}=await session();const audits=[];
+ const {context,page}=await session({info});const audits=[];
  const original=await page.evaluate(()=>document.querySelector('home-assistant').hass.selectedTheme);
  try{
   for(const dark of [false,true]){
@@ -90,6 +97,7 @@ test('Tema nativo HA chiaro e scuro: controlli accessibili e compatibilità',asy
    await page.getByRole('option',{name:'Home Assistant',exact:true}).click();
    await page.getByRole('radio',{name:dark?'Scuro':'Chiaro',exact:true}).click();
    await page.goto('http://localhost:8125/hki-beta-r36/home');await expect.poll(()=>card(page).evaluate(c=>c._layoutLoaded)).toBeTruthy();
+   await assertRenderedCard(page);
    expect(await card(page).evaluate(c=>c._hass.selectedTheme.theme)).toBe('default');
    const data=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
    const violations=data.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.filter(n=>JSON.stringify(n.target).includes('hki-lab-card')).map(n=>n.target)})).filter(v=>v.nodes.length);

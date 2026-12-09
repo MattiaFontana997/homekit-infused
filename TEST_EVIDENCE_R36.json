@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-08T18:02:29.643Z",
+  "generatedAt": "2026-12-09T07:24:16.602Z",
   "branch": "codex/hki-alpha09-r36-collaudo",
   "baseCommit": "f3cc7ed09bb980fd3cf8e2472f352d0beb406ba2",
   "previousCollaudoCommit": "f245dc4",
   "sources": {
-    "frontendSha256": "b23730f44e9ba63a782929c3998b394e746215afd31b630df0210eb66df0ddb2",
+    "frontendSha256": "4cdbe05ae56f2a5e43914d90879f3ba952ada6e02075c826fa08dabc79590cce",
     "backendSha256": "6a44790da2d2489a9fcd528d35bed137baaa2aba1c20c1f3cc06de6cc5503610",
-    "packagedFrontendSha256": "b23730f44e9ba63a782929c3998b394e746215afd31b630df0210eb66df0ddb2",
-    "deployedFrontendSha256": "b23730f44e9ba63a782929c3998b394e746215afd31b630df0210eb66df0ddb2",
+    "packagedFrontendSha256": "4cdbe05ae56f2a5e43914d90879f3ba952ada6e02075c826fa08dabc79590cce",
+    "deployedFrontendSha256": "4cdbe05ae56f2a5e43914d90879f3ba952ada6e02075c826fa08dabc79590cce",
     "browserClassVerifiedByFixtures": true
   },
   "environment": {
@@ -26,13 +26,13 @@
     "passed": 18,
     "failed": 0,
     "mode": "Real HA validators and decorators; in-memory stores and simulated services",
-    "log": "lab/test-results/backend-beta-final.txt"
+    "log": "lab/test-results/beta-r37/backend.txt"
   },
   "authoritativeRun": {
-    "path": "lab/test-results/beta-release/results.json",
+    "path": "lab/test-results/beta-r37/browser/results.json",
     "stats": {
-      "startTime": "2026-12-08T17:09:18.426Z",
-      "duration": 529980.8470000001,
+      "startTime": "2026-12-09T07:03:58.042Z",
+      "duration": 494294.665,
       "expected": 79,
       "skipped": 2,
       "unexpected": 0,
@@ -45,6 +45,8 @@
         "skipped": 0,
         "errors": [],
         "httpErrors": [],
+        "failedRequests": [],
+        "expectedCancellations": [],
         "integratedAccessibility": [],
         "panelAccessibility": [],
         "defaultAccessibilityConformant": true,
@@ -64,7 +66,7 @@
               "30px"
             ],
             "background": "#ffffff",
-            "loadMs": 62.5,
+            "loadMs": 76.89999999850988,
             "domNodes": 906,
             "overflow": 0,
             "violations": []
@@ -84,7 +86,7 @@
               "30px"
             ],
             "background": "#1c2a3b",
-            "loadMs": 57.20000000298023,
+            "loadMs": 85.60000000149012,
             "domNodes": 906,
             "overflow": 0,
             "violations": []
@@ -104,7 +106,7 @@
               "24px"
             ],
             "background": "#fdfcf9",
-            "loadMs": 49.099999994039536,
+            "loadMs": 264.69999999925494,
             "domNodes": 906,
             "overflow": 0,
             "violations": []
@@ -124,7 +126,7 @@
               "24px"
             ],
             "background": "#222428",
-            "loadMs": 48.900000005960464,
+            "loadMs": 81.80000000074506,
             "domNodes": 906,
             "overflow": 0,
             "violations": []
@@ -144,7 +146,7 @@
               "32px"
             ],
             "background": "#f8faff",
-            "loadMs": 46.79999999701977,
+            "loadMs": 56.600000001490116,
             "domNodes": 906,
             "overflow": 0,
             "violations": []
@@ -164,7 +166,7 @@
               "32px"
             ],
             "background": "#243044",
-            "loadMs": 61.6000000089407,
+            "loadMs": 91.89999999850988,
             "domNodes": 906,
             "overflow": 0,
             "violations": []
@@ -172,7 +174,7 @@
         ],
         "performance": {
           "before": {
-            "readyMs": 1025.4000000059605,
+            "readyMs": 1129.199999999255,
             "nodes": 906,
             "managed": 9
           },
@@ -181,13 +183,14 @@
             "managed": 9,
             "performance": {
               "longTasks": [
-                103,
-                79
+                55,
+                125,
+                80
               ],
-              "cls": 0,
-              "lcp": 52
+              "cls": 0.0007139409722222223,
+              "lcp": 72
             },
-            "heap": 39804925
+            "heap": 38737989
           }
         },
         "liveRoomGeneration": {
@@ -286,6 +289,8 @@
         "skipped": 1,
         "errors": [],
         "httpErrors": [],
+        "failedRequests": [],
+        "expectedCancellations": [],
         "integratedAccessibility": [],
         "panelAccessibility": [],
         "defaultAccessibilityConformant": true,
@@ -305,7 +310,7 @@
               "30px"
             ],
             "background": "#ffffff",
-            "loadMs": 58.5,
+            "loadMs": 83.39999999850988,
             "domNodes": 906,
             "overflow": 0,
             "violations": []
@@ -325,7 +330,7 @@
               "30px"
             ],
             "background": "#1c2a3b",
-            "loadMs": 50.8999999910593,
+            "loadMs": 56.099999997764826,
             "domNodes": 906,
             "overflow": 0,
             "violations": []
@@ -345,7 +350,7 @@
               "24px"
             ],
             "background": "#fdfcf9",
-            "loadMs": 51.20000000298023,
+            "loadMs": 42.100000001490116,
             "domNodes": 906,
             "overflow": 0,
             "violations": []
@@ -365,7 +370,7 @@
               "24px"
             ],
             "background": "#222428",
-            "loadMs": 50.900000005960464,
+            "loadMs": 964,
             "domNodes": 906,
             "overflow": 0,
             "violations": []
@@ -385,7 +390,7 @@
               "32px"
             ],
             "background": "#f8faff",
-            "loadMs": 66.5,
+            "loadMs": 345.9000000022352,
             "domNodes": 906,
             "overflow": 0,
             "violations": []
@@ -405,7 +410,7 @@
               "32px"
             ],
             "background": "#243044",
-            "loadMs": 48.70000000298023,
+            "loadMs": 50,
             "domNodes": 906,
             "overflow": 0,
             "violations": []
@@ -413,7 +418,7 @@
         ],
         "performance": {
           "before": {
-            "readyMs": 972.5,
+            "readyMs": 945,
             "nodes": 906,
             "managed": 9
           },
@@ -422,13 +427,13 @@
             "managed": 9,
             "performance": {
               "longTasks": [
-                81,
-                63
+                77,
+                55
               ],
               "cls": 0,
-              "lcp": 72
+              "lcp": 64
             },
-            "heap": 32064734
+            "heap": 31163404
           }
         },
         "liveRoomGeneration": {
@@ -527,6 +532,8 @@
         "skipped": 1,
         "errors": [],
         "httpErrors": [],
+        "failedRequests": [],
+        "expectedCancellations": [],
         "integratedAccessibility": [],
         "panelAccessibility": [],
         "defaultAccessibilityConformant": true,
@@ -546,7 +553,7 @@
               "30px"
             ],
             "background": "#ffffff",
-            "loadMs": 49.20000000298023,
+            "loadMs": 90.5,
             "domNodes": 906,
             "overflow": 0,
             "violations": []
@@ -566,7 +573,7 @@
               "30px"
             ],
             "background": "#1c2a3b",
-            "loadMs": 49.599999994039536,
+            "loadMs": 116.39999999850988,
             "domNodes": 906,
             "overflow": 0,
             "violations": []
@@ -586,7 +593,7 @@
               "24px"
             ],
             "background": "#fdfcf9",
-            "loadMs": 46.20000000298023,
+            "loadMs": 58,
             "domNodes": 906,
             "overflow": 0,
             "violations": []
@@ -606,7 +613,7 @@
               "24px"
             ],
             "background": "#222428",
-            "loadMs": 43.099999994039536,
+            "loadMs": 93.19999999925494,
             "domNodes": 906,
             "overflow": 0,
             "violations": []
@@ -626,7 +633,7 @@
               "32px"
             ],
             "background": "#f8faff",
-            "loadMs": 47.5,
+            "loadMs": 67.79999999701977,
             "domNodes": 906,
             "overflow": 0,
             "violations": []
@@ -646,7 +653,7 @@
               "32px"
             ],
             "background": "#243044",
-            "loadMs": 48.5,
+            "loadMs": 68.90000000223517,
             "domNodes": 906,
             "overflow": 0,
             "violations": []
@@ -654,7 +661,7 @@
         ],
         "performance": {
           "before": {
-            "readyMs": 966,
+            "readyMs": 926.6999999992549,
             "nodes": 906,
             "managed": 9
           },
@@ -663,13 +670,13 @@
             "managed": 9,
             "performance": {
               "longTasks": [
-                94,
-                67
+                69,
+                71
               ],
               "cls": 0,
-              "lcp": 60
+              "lcp": 64
             },
-            "heap": 31454786
+            "heap": 30591559
           }
         },
         "liveRoomGeneration": {
@@ -768,487 +775,487 @@
         "project": "desktop",
         "title": "Mushroom esplicita: contrasto nei sei temi e audit integrale della compatibilità",
         "status": "passed",
-        "durationMs": 30359
+        "durationMs": 31708
       },
       {
         "project": "desktop",
         "title": "Popup accessibile: controlli semantici, tastiera e rilascio riferimenti",
         "status": "passed",
-        "durationMs": 1914
+        "durationMs": 2525
       },
       {
         "project": "tablet",
         "title": "Mushroom esplicita: contrasto nei sei temi e audit integrale della compatibilità",
         "status": "passed",
-        "durationMs": 31804
+        "durationMs": 34222
       },
       {
         "project": "tablet",
         "title": "Popup accessibile: controlli semantici, tastiera e rilascio riferimenti",
         "status": "passed",
-        "durationMs": 1818
+        "durationMs": 2702
       },
       {
         "project": "phone",
         "title": "Mushroom esplicita: contrasto nei sei temi e audit integrale della compatibilità",
         "status": "passed",
-        "durationMs": 31675
+        "durationMs": 30289
       },
       {
         "project": "phone",
         "title": "Popup accessibile: controlli semantici, tastiera e rilascio riferimenti",
         "status": "passed",
-        "durationMs": 1783
+        "durationMs": 1814
       },
       {
         "project": "desktop",
         "title": "Controlli simulati: toggle, stato live, slider e popup nativo",
         "status": "passed",
-        "durationMs": 6771
+        "durationMs": 4566
       },
       {
         "project": "desktop",
         "title": "Card HKI dettagliate: luce, cover, clima, media e aspirapolvere",
         "status": "passed",
-        "durationMs": 5117
+        "durationMs": 5126
       },
       {
         "project": "desktop",
         "title": "Popup dispositivo e sezione; camera statica senza richieste streaming",
         "status": "passed",
-        "durationMs": 3925
+        "durationMs": 3934
       },
       {
         "project": "desktop",
         "title": "Preferiti personali: aggiunta, salvataggio, reload e ripristino",
         "status": "passed",
-        "durationMs": 2922
+        "durationMs": 2994
       },
       {
         "project": "desktop",
         "title": "Gestione stanze/pagine, Studio con salvataggio e conflitto revisione",
         "status": "passed",
-        "durationMs": 5855
+        "durationMs": 6046
       },
       {
         "project": "desktop",
         "title": "Energia: storico reale, tariffa e validazione contatori distinti",
         "status": "passed",
-        "durationMs": 1984
+        "durationMs": 2814
       },
       {
         "project": "desktop",
         "title": "Backup JSON reale e rifiuto importazione invalida senza perdita dati",
         "status": "passed",
-        "durationMs": 1864
+        "durationMs": 2339
       },
       {
         "project": "desktop",
         "title": "Demo: anteprime statiche caricate anche dopo lo scorrimento",
         "status": "passed",
-        "durationMs": 3024
+        "durationMs": 4089
       },
       {
         "project": "tablet",
         "title": "Controlli simulati: toggle, stato live, slider e popup nativo",
         "status": "passed",
-        "durationMs": 4077
+        "durationMs": 4600
       },
       {
         "project": "tablet",
         "title": "Card HKI dettagliate: luce, cover, clima, media e aspirapolvere",
         "status": "passed",
-        "durationMs": 5077
+        "durationMs": 5497
       },
       {
         "project": "tablet",
         "title": "Popup dispositivo e sezione; camera statica senza richieste streaming",
         "status": "passed",
-        "durationMs": 3818
+        "durationMs": 3915
       },
       {
         "project": "tablet",
         "title": "Preferiti personali: aggiunta, salvataggio, reload e ripristino",
         "status": "passed",
-        "durationMs": 2933
+        "durationMs": 3387
       },
       {
         "project": "tablet",
         "title": "Gestione stanze/pagine, Studio con salvataggio e conflitto revisione",
         "status": "passed",
-        "durationMs": 5867
+        "durationMs": 5441
       },
       {
         "project": "tablet",
         "title": "Energia: storico reale, tariffa e validazione contatori distinti",
         "status": "passed",
-        "durationMs": 2050
+        "durationMs": 2405
       },
       {
         "project": "tablet",
         "title": "Backup JSON reale e rifiuto importazione invalida senza perdita dati",
         "status": "passed",
-        "durationMs": 1922
+        "durationMs": 2013
       },
       {
         "project": "tablet",
         "title": "Demo: anteprime statiche caricate anche dopo lo scorrimento",
         "status": "passed",
-        "durationMs": 5099
+        "durationMs": 3426
       },
       {
         "project": "phone",
         "title": "Controlli simulati: toggle, stato live, slider e popup nativo",
         "status": "passed",
-        "durationMs": 3800
+        "durationMs": 3916
       },
       {
         "project": "phone",
         "title": "Card HKI dettagliate: luce, cover, clima, media e aspirapolvere",
         "status": "passed",
-        "durationMs": 4956
+        "durationMs": 5479
       },
       {
         "project": "phone",
         "title": "Popup dispositivo e sezione; camera statica senza richieste streaming",
         "status": "passed",
-        "durationMs": 3776
+        "durationMs": 3742
       },
       {
         "project": "phone",
         "title": "Preferiti personali: aggiunta, salvataggio, reload e ripristino",
         "status": "passed",
-        "durationMs": 2805
+        "durationMs": 3929
       },
       {
         "project": "phone",
         "title": "Gestione stanze/pagine, Studio con salvataggio e conflitto revisione",
         "status": "passed",
-        "durationMs": 5371
+        "durationMs": 5927
       },
       {
         "project": "phone",
         "title": "Energia: storico reale, tariffa e validazione contatori distinti",
         "status": "passed",
-        "durationMs": 1907
+        "durationMs": 2709
       },
       {
         "project": "phone",
         "title": "Backup JSON reale e rifiuto importazione invalida senza perdita dati",
         "status": "passed",
-        "durationMs": 1874
+        "durationMs": 2271
       },
       {
         "project": "phone",
         "title": "Demo: anteprime statiche caricate anche dopo lo scorrimento",
         "status": "passed",
-        "durationMs": 3015
+        "durationMs": 2999
       },
       {
         "project": "desktop",
         "title": "Temi nativi HA: Air, Obsidian e Glass chiari/scuri, accessibilità e prestazioni",
         "status": "passed",
-        "durationMs": 35530
+        "durationMs": 39523
       },
       {
         "project": "desktop",
         "title": "Accessibilità integrata Demo: nessuna violazione seria o critica nelle dipendenze",
         "status": "passed",
-        "durationMs": 4874
+        "durationMs": 4824
       },
       {
         "project": "desktop",
         "title": "Home, Menu e Demo: navigazione, layout e assenza di overflow",
         "status": "passed",
-        "durationMs": 5204
+        "durationMs": 5093
       },
       {
         "project": "desktop",
         "title": "Pannelli HKI: apertura, nome accessibile e chiusura da tastiera",
         "status": "passed",
-        "durationMs": 2302
+        "durationMs": 2797
       },
       {
         "project": "desktop",
         "title": "Studio: modifica bozza, annulla/ripeti e chiusura senza salvare",
         "status": "passed",
-        "durationMs": 2136
+        "durationMs": 2284
       },
       {
         "project": "tablet",
         "title": "Temi nativi HA: Air, Obsidian e Glass chiari/scuri, accessibilità e prestazioni",
         "status": "passed",
-        "durationMs": 35214
+        "durationMs": 36227
       },
       {
         "project": "tablet",
         "title": "Accessibilità integrata Demo: nessuna violazione seria o critica nelle dipendenze",
         "status": "passed",
-        "durationMs": 4837
+        "durationMs": 4233
       },
       {
         "project": "tablet",
         "title": "Home, Menu e Demo: navigazione, layout e assenza di overflow",
         "status": "passed",
-        "durationMs": 5202
+        "durationMs": 4812
       },
       {
         "project": "tablet",
         "title": "Pannelli HKI: apertura, nome accessibile e chiusura da tastiera",
         "status": "passed",
-        "durationMs": 2297
+        "durationMs": 2106
       },
       {
         "project": "tablet",
         "title": "Studio: modifica bozza, annulla/ripeti e chiusura senza salvare",
         "status": "passed",
-        "durationMs": 1999
+        "durationMs": 1952
       },
       {
         "project": "phone",
         "title": "Temi nativi HA: Air, Obsidian e Glass chiari/scuri, accessibilità e prestazioni",
         "status": "passed",
-        "durationMs": 35071
+        "durationMs": 37005
       },
       {
         "project": "phone",
         "title": "Accessibilità integrata Demo: nessuna violazione seria o critica nelle dipendenze",
         "status": "passed",
-        "durationMs": 4451
+        "durationMs": 5322
       },
       {
         "project": "phone",
         "title": "Home, Menu e Demo: navigazione, layout e assenza di overflow",
         "status": "passed",
-        "durationMs": 5326
+        "durationMs": 5757
       },
       {
         "project": "phone",
         "title": "Pannelli HKI: apertura, nome accessibile e chiusura da tastiera",
         "status": "passed",
-        "durationMs": 2154
+        "durationMs": 2289
       },
       {
         "project": "phone",
         "title": "Studio: modifica bozza, annulla/ripeti e chiusura senza salvare",
         "status": "passed",
-        "durationMs": 1909
+        "durationMs": 1940
       },
       {
         "project": "desktop",
         "title": "Accessibilità dei pannelli HKI e dei campi di configurazione",
         "status": "passed",
-        "durationMs": 14926
+        "durationMs": 13247
       },
       {
         "project": "desktop",
         "title": "Prestazioni Demo: tempo card pronta, long task, CLS e stabilità del DOM",
         "status": "passed",
-        "durationMs": 3538
+        "durationMs": 3092
       },
       {
         "project": "tablet",
         "title": "Accessibilità dei pannelli HKI e dei campi di configurazione",
         "status": "passed",
-        "durationMs": 12283
+        "durationMs": 10708
       },
       {
         "project": "tablet",
         "title": "Prestazioni Demo: tempo card pronta, long task, CLS e stabilità del DOM",
         "status": "passed",
-        "durationMs": 3337
+        "durationMs": 2778
       },
       {
         "project": "phone",
         "title": "Accessibilità dei pannelli HKI e dei campi di configurazione",
         "status": "passed",
-        "durationMs": 11459
+        "durationMs": 10512
       },
       {
         "project": "phone",
         "title": "Prestazioni Demo: tempo card pronta, long task, CLS e stabilità del DOM",
         "status": "passed",
-        "durationMs": 2841
+        "durationMs": 2748
       },
       {
         "project": "desktop",
         "title": "Aspetto: profilo tablet a parete, navigazione e persistenza locale",
         "status": "passed",
-        "durationMs": 2854
+        "durationMs": 2825
       },
       {
         "project": "desktop",
         "title": "Segnalazioni: batteria e offline simulati, ricerca e ritorno focus",
         "status": "passed",
-        "durationMs": 2062
+        "durationMs": 1901
       },
       {
         "project": "desktop",
         "title": "Scheduler precedente: form accessibile e validazione senza salvare",
         "status": "passed",
-        "durationMs": 1922
+        "durationMs": 2203
       },
       {
         "project": "desktop",
         "title": "Telecamera Demo con flag STREAM ingannevole: snapshot e fallback sicuro",
         "status": "passed",
-        "durationMs": 1852
+        "durationMs": 1715
       },
       {
         "project": "desktop",
         "title": "Renderer energia nativo rispettato anche con ApexCharts installata",
         "status": "passed",
-        "durationMs": 1751
+        "durationMs": 1714
       },
       {
         "project": "desktop",
         "title": "Errori servizi: messaggio visibile e riabilitazione del controllo",
         "status": "passed",
-        "durationMs": 2076
+        "durationMs": 1786
       },
       {
         "project": "desktop",
         "title": "Permessi frontend non amministratore (iniezione locale, nessuna modifica account)",
         "status": "passed",
-        "durationMs": 1799
+        "durationMs": 1727
       },
       {
         "project": "tablet",
         "title": "Aspetto: profilo tablet a parete, navigazione e persistenza locale",
         "status": "passed",
-        "durationMs": 2800
+        "durationMs": 2180
       },
       {
         "project": "tablet",
         "title": "Segnalazioni: batteria e offline simulati, ricerca e ritorno focus",
         "status": "passed",
-        "durationMs": 2049
+        "durationMs": 1942
       },
       {
         "project": "tablet",
         "title": "Scheduler precedente: form accessibile e validazione senza salvare",
         "status": "passed",
-        "durationMs": 1861
+        "durationMs": 2066
       },
       {
         "project": "tablet",
         "title": "Telecamera Demo con flag STREAM ingannevole: snapshot e fallback sicuro",
         "status": "passed",
-        "durationMs": 1735
+        "durationMs": 1642
       },
       {
         "project": "tablet",
         "title": "Renderer energia nativo rispettato anche con ApexCharts installata",
         "status": "passed",
-        "durationMs": 3555
+        "durationMs": 1582
       },
       {
         "project": "tablet",
         "title": "Errori servizi: messaggio visibile e riabilitazione del controllo",
         "status": "passed",
-        "durationMs": 2277
+        "durationMs": 1781
       },
       {
         "project": "tablet",
         "title": "Permessi frontend non amministratore (iniezione locale, nessuna modifica account)",
         "status": "passed",
-        "durationMs": 1760
+        "durationMs": 1636
       },
       {
         "project": "phone",
         "title": "Aspetto: profilo tablet a parete, navigazione e persistenza locale",
         "status": "passed",
-        "durationMs": 2757
+        "durationMs": 2148
       },
       {
         "project": "phone",
         "title": "Segnalazioni: batteria e offline simulati, ricerca e ritorno focus",
         "status": "passed",
-        "durationMs": 1989
+        "durationMs": 2620
       },
       {
         "project": "phone",
         "title": "Scheduler precedente: form accessibile e validazione senza salvare",
         "status": "passed",
-        "durationMs": 1810
+        "durationMs": 1666
       },
       {
         "project": "phone",
         "title": "Telecamera Demo con flag STREAM ingannevole: snapshot e fallback sicuro",
         "status": "passed",
-        "durationMs": 1851
+        "durationMs": 1583
       },
       {
         "project": "phone",
         "title": "Renderer energia nativo rispettato anche con ApexCharts installata",
         "status": "passed",
-        "durationMs": 2173
+        "durationMs": 1612
       },
       {
         "project": "phone",
         "title": "Errori servizi: messaggio visibile e riabilitazione del controllo",
         "status": "passed",
-        "durationMs": 1839
+        "durationMs": 1845
       },
       {
         "project": "phone",
         "title": "Permessi frontend non amministratore (iniezione locale, nessuna modifica account)",
         "status": "passed",
-        "durationMs": 1685
+        "durationMs": 2244
       },
       {
         "project": "desktop",
         "title": "Stanze reali HA: aree con entità Demo assegnate, generazione UI e ripristino",
         "status": "passed",
-        "durationMs": 4227
+        "durationMs": 4209
       },
       {
         "project": "tablet",
         "title": "Stanze reali HA: aree con entità Demo assegnate, generazione UI e ripristino",
         "status": "passed",
-        "durationMs": 4289
+        "durationMs": 4011
       },
       {
         "project": "phone",
         "title": "Stanze reali HA: aree con entità Demo assegnate, generazione UI e ripristino",
         "status": "passed",
-        "durationMs": 4205
+        "durationMs": 5143
       },
       {
         "project": "desktop",
         "title": "Azioni rapide: crea, esegui su booleano simulato e rimuovi solo il dato di test",
         "status": "passed",
-        "durationMs": 2017
+        "durationMs": 2102
       },
       {
         "project": "desktop",
         "title": "Scheduler avanzato: evento reale a browser chiuso e ripristino",
         "status": "passed",
-        "durationMs": 72826
+        "durationMs": 28495
       },
       {
         "project": "tablet",
         "title": "Azioni rapide: crea, esegui su booleano simulato e rimuovi solo il dato di test",
         "status": "passed",
-        "durationMs": 2065
+        "durationMs": 1869
       },
       {
         "project": "tablet",
-        "title": "Scheduler avanzato: evento reale a browser chiuso e ripristino",
-        "status": "skipped",
-        "durationMs": 1679
-      },
-      {
-        "project": "phone",
-        "title": "Azioni rapide: crea, esegui su booleano simulato e rimuovi solo il dato di test",
-        "status": "passed",
-        "durationMs": 1974
-      },
-      {
-        "project": "phone",
         "title": "Scheduler avanzato: evento reale a browser chiuso e ripristino",
         "status": "skipped",
-        "durationMs": 1624
+        "durationMs": 1526
+      },
+      {
+        "project": "phone",
+        "title": "Azioni rapide: crea, esegui su booleano simulato e rimuovi solo il dato di test",
+        "status": "passed",
+        "durationMs": 3150
+      },
+      {
+        "project": "phone",
+        "title": "Scheduler avanzato: evento reale a browser chiuso e ripristino",
+        "status": "skipped",
+        "durationMs": 2405
       }
     ]
   },
@@ -1343,7 +1350,7 @@
         "unexpected": 0,
         "flaky": 0
       },
-      "authoritative": true,
+      "authoritative": false,
       "diagnostics": {
         "desktop": {
           "errors": [],
@@ -1358,10 +1365,22 @@
           "httpErrors": []
         }
       }
+    },
+    {
+      "path": "lab/test-results/beta-r37/browser/results.json",
+      "stats": {
+        "startTime": "2026-12-09T07:03:58.042Z",
+        "duration": 494294.665,
+        "expected": 79,
+        "skipped": 2,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "authoritative": true
     }
   ],
   "nativeTheme": {
-    "path": "lab/test-results/native-final-verified/native-theme.json",
+    "path": "lab/test-results/beta-r37/native-theme.json",
     "audits": [
       {
         "viewport": {
@@ -1540,7 +1559,14 @@
         "violations": []
       }
     ],
-    "completed": true
+    "completed": true,
+    "diagnostics": {
+      "label": "main",
+      "errors": [],
+      "failedRequests": [],
+      "httpErrors": [],
+      "expectedCancellations": []
+    }
   },
   "optionalMushroom": {
     "conformant": false,
@@ -2071,7 +2097,7 @@
         ]
       }
     ],
-    "rawAudits": "lab/test-results/beta-release/results.json"
+    "rawAudits": "lab/test-results/beta-r37/browser/results.json"
   },
   "dependencies": {
     "checkedAt": "2026-12-08T16:13:53.958Z",
@@ -2154,7 +2180,7 @@
     "newDashboard": false,
     "simulatedEntitiesOnly": true,
     "duplicateIntegrationRejected": true,
-    "packagedFrontendSha256": "b23730f44e9ba63a782929c3998b394e746215afd31b630df0210eb66df0ddb2",
+    "packagedFrontendSha256": "4cdbe05ae56f2a5e43914d90879f3ba952ada6e02075c826fa08dabc79590cce",
     "wizardHomeCreated": false,
     "homeRevision": 1,
     "homePreservedOnRepeat": true,
@@ -2166,7 +2192,24 @@
     "duplicatePages": false,
     "firstIntegrationWitness": "lab/test-results/beta-install-attempt4/results.json",
     "firstDashboardAndInitialHomeWitness": "lab/test-results/beta-install-attempt5/results.json",
-    "firstAttemptNote": "Those initial runs completed creation steps but failed on test selectors or the expected strategy prefix; the final full isolated suite passes and verifies preservation and idempotence."
+    "firstAttemptNote": "Those initial runs completed creation steps but failed on test selectors or the expected strategy prefix; the final full isolated suite passes and verifies preservation and idempotence.",
+    "resourceRevision": 37,
+    "installedPackage": {
+      "schema": 1,
+      "resourceRevision": 37,
+      "files": {
+        "custom_components/hki_lab/__init__.py": "6a44790da2d2489a9fcd528d35bed137baaa2aba1c20c1f3cc06de6cc5503610",
+        "custom_components/hki_lab/manifest.json": "f99bb39a9bf0b7f1ece49c8cb471febf332c854ab1250e1329e5ff1d3d8adb8c",
+        "custom_components/hki_lab/config_flow.py": "8ad35f5709c7516728e2d39bc833f97c6440e5bc9cddd8fcfaf3049c24d9e803",
+        "custom_components/hki_lab/strings.json": "9e308cdfba07aa781ea57bd32facd5362af1cc44f04e6c385ec296ff95d87230",
+        "custom_components/hki_lab/translations/en.json": "9e308cdfba07aa781ea57bd32facd5362af1cc44f04e6c385ec296ff95d87230",
+        "custom_components/hki_lab/translations/it.json": "cc45f0e84da943852cd9c9df459e8e6a79b44cd6cc6bfcc5f4bac04101d9c5c6",
+        "custom_components/hki_lab/static/hki-lab-card.js": "4cdbe05ae56f2a5e43914d90879f3ba952ada6e02075c826fa08dabc79590cce",
+        "themes/hki-air.yaml": "7bf2f19afb363f1daf18d54f60124a7fccb5bb7e48bc1b782176ca9a67f0204f",
+        "themes/hki-glass.yaml": "e3f2a3abc42889cca9329b68a8fed3fc322f138c8c40f5913a756230b6e6efde",
+        "themes/hki-obsidian.yaml": "9736db28e5e879b69ee87ada59baf22edb1178ca5b295ec6145de3dfe2412477"
+      }
+    }
   },
   "realNonAdminSession": {
     "status": "passed",
@@ -2185,10 +2228,10 @@
   },
   "isolatedSuite": {
     "status": "passed",
-    "path": "lab/test-results/beta-install-verified/results.json",
+    "path": "lab/test-results/beta-r37/install-final/results.json",
     "stats": {
-      "startTime": "2026-12-08T18:01:07.078Z",
-      "duration": 24802.399,
+      "startTime": "2026-12-09T07:07:18.930Z",
+      "duration": 27530.661,
       "expected": 3,
       "skipped": 0,
       "unexpected": 0,
@@ -2199,19 +2242,19 @@
         "project": "isolated-install",
         "title": "Installazione isolata: config flow, risorsa, dashboard e configurazione guidata reale",
         "status": "passed",
-        "durationMs": 4266
+        "durationMs": 4900
       },
       {
         "project": "isolated-install",
         "title": "Tema nativo HA chiaro e scuro: controlli accessibili e compatibilità",
         "status": "passed",
-        "durationMs": 7879
+        "durationMs": 8064
       },
       {
         "project": "isolated-install",
         "title": "Due account autenticati: preferiti e layout personali isolati, persistenza e permessi reali",
         "status": "passed",
-        "durationMs": 11221
+        "durationMs": 12732
       }
     ],
     "nativeTheme": [
@@ -2225,12 +2268,119 @@
         "dark": true,
         "violations": []
       }
-    ]
+    ],
+    "diagnostics": {
+      "errors": [],
+      "httpErrors": [],
+      "failedRequests": [],
+      "expectedCancellations": []
+    }
   },
   "betaApproval": {
     "approved": true,
     "scope": "Default accessible HKI renderer, HA 2026.12.0, simulated devices and Chromium only",
     "blockingRequirements": [],
     "optionalRendererExcludedFromConformance": "Mushroom 5.4.0 retains 31 unnamed controls; accessible renderer is the automatic default."
+  },
+  "previousApprovedCollaudo": {
+    "commit": "68779e3a74f707245770be7acb14821f85a9716a",
+    "generatedAt": "2026-12-08T18:02:29.643Z",
+    "sources": {
+      "frontendSha256": "b23730f44e9ba63a782929c3998b394e746215afd31b630df0210eb66df0ddb2",
+      "backendSha256": "6a44790da2d2489a9fcd528d35bed137baaa2aba1c20c1f3cc06de6cc5503610",
+      "packagedFrontendSha256": "b23730f44e9ba63a782929c3998b394e746215afd31b630df0210eb66df0ddb2",
+      "deployedFrontendSha256": "b23730f44e9ba63a782929c3998b394e746215afd31b630df0210eb66df0ddb2",
+      "browserClassVerifiedByFixtures": true
+    },
+    "authoritativeRunPath": "lab/test-results/beta-release/results.json",
+    "stats": {
+      "startTime": "2026-12-08T17:09:18.426Z",
+      "duration": 529980.8470000001,
+      "expected": 79,
+      "skipped": 2,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "isolatedSuitePath": "lab/test-results/beta-install-verified/results.json"
+  },
+  "resourceRevision": 37,
+  "postIntegrationFixes": {
+    "date": "2026-12-09",
+    "baseCommit": "68779e3a74f707245770be7acb14821f85a9716a",
+    "resourceRevision": 37,
+    "packageManifest": {
+      "schema": 1,
+      "resourceRevision": 37,
+      "files": {
+        "custom_components/hki_lab/__init__.py": "6a44790da2d2489a9fcd528d35bed137baaa2aba1c20c1f3cc06de6cc5503610",
+        "custom_components/hki_lab/manifest.json": "f99bb39a9bf0b7f1ece49c8cb471febf332c854ab1250e1329e5ff1d3d8adb8c",
+        "custom_components/hki_lab/config_flow.py": "8ad35f5709c7516728e2d39bc833f97c6440e5bc9cddd8fcfaf3049c24d9e803",
+        "custom_components/hki_lab/strings.json": "9e308cdfba07aa781ea57bd32facd5362af1cc44f04e6c385ec296ff95d87230",
+        "custom_components/hki_lab/translations/en.json": "9e308cdfba07aa781ea57bd32facd5362af1cc44f04e6c385ec296ff95d87230",
+        "custom_components/hki_lab/translations/it.json": "cc45f0e84da943852cd9c9df459e8e6a79b44cd6cc6bfcc5f4bac04101d9c5c6",
+        "custom_components/hki_lab/static/hki-lab-card.js": "4cdbe05ae56f2a5e43914d90879f3ba952ada6e02075c826fa08dabc79590cce",
+        "themes/hki-air.yaml": "7bf2f19afb363f1daf18d54f60124a7fccb5bb7e48bc1b782176ca9a67f0204f",
+        "themes/hki-glass.yaml": "e3f2a3abc42889cca9329b68a8fed3fc322f138c8c40f5913a756230b6e6efde",
+        "themes/hki-obsidian.yaml": "9736db28e5e879b69ee87ada59baf22edb1178ca5b295ec6145de3dfe2412477"
+      }
+    },
+    "installedPackageVerified": true,
+    "mainResourceURL": "/local/hki-lab-card.js?v=37",
+    "isolatedResourceURL": "/hki_lab/static/hki-lab-card.js?v=37",
+    "installerUpdate": {
+      "resourceRevision": 37,
+      "managedFiles": 10,
+      "staleInstalledFileRejected": true,
+      "staleDistRebuilt": true,
+      "protectedFilesPreserved": 9,
+      "accountsAndCredentialsPreserved": true,
+      "recorderRowsPreserved": 1143,
+      "idempotentWithoutRestart": true
+    },
+    "diagnosticGateSelfTests": {
+      "passed": 7,
+      "failed": 0,
+      "log": "lab/test-results/beta-r37/diagnostics.txt",
+      "realChromiumFaultInjection": true,
+      "unexpectedJSConsoleHTTPAndNetworkFail": true,
+      "oldDocumentNavigationAbortClassificationTested": true
+    },
+    "initialIsolatedAttempt": {
+      "path": "lab/test-results/beta-r37/install/results.json",
+      "stats": {
+        "startTime": "2026-12-09T07:04:55.979Z",
+        "duration": 32136.488000000005,
+        "expected": 2,
+        "skipped": 0,
+        "unexpected": 1,
+        "flaky": 0
+      },
+      "reason": "Two old-document native script cancellations during explicit navigation were initially treated as unexpected network errors; corrected with a bounded navigation window, not a path/status whitelist."
+    },
+    "limits": [
+      "Failure during restart and disk-write failure not injected against the live database; rollback code inspected, happy upgrade and stale-package rejection exercised."
+    ],
+    "resourceCacheVerification": {
+      "path": "lab/test-results/beta-r37/resource-version.json",
+      "results": [
+        {
+          "instance": "http://localhost:8124",
+          "url": "/local/hki-lab-card.js?v=37",
+          "revision": 37,
+          "servedBytesMatch": true,
+          "renderedClassMatches": true,
+          "cacheBypass": false
+        },
+        {
+          "instance": "http://localhost:8125",
+          "url": "/hki_lab/static/hki-lab-card.js?v=37",
+          "revision": 37,
+          "servedBytesMatch": true,
+          "renderedClassMatches": true,
+          "cacheBypass": false
+        }
+      ],
+      "completed": true
+    }
   }
 }

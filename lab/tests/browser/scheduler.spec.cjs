@@ -2,6 +2,7 @@ const {test,expect,card,ws,open,baseURL,authDir}=require('./fixtures.cjs');
 const {chromium}=require('@playwright/test');
 const path=require('node:path');
 const {remember,forget}=require('../owned-data.cjs');
+const {monitorContext}=require('../browser-diagnostics.cjs');
 
 test('Azioni rapide: crea, esegui su booleano simulato e rimuovi solo il dato di test',async({page})=>{
   const entity='input_boolean.lab_kitchen',name='Collaudo rapido '+Date.now();
@@ -36,6 +37,8 @@ test('Scheduler avanzato: evento reale a browser chiuso e ripristino',async({pag
   let scheduleId,observer,observerContext;
   const reopen=async()=>{
     observerContext=await chromium.launchPersistentContext(authDir,{channel:'chrome',headless:true});
+    for(const restored of observerContext.pages())await restored.goto('about:blank');
+    monitorContext(observerContext,{info,label:'scheduler-observer'});
     observer=await observerContext.newPage();await observer.goto(baseURL+'/hki-lab/home');
     await expect.poll(()=>card(observer).evaluate(c=>!!c._hass?.user)).toBeTruthy();return observer;
   };

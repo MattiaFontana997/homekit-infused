@@ -1,0 +1,12 @@
+{
+  "custom_components/hki_lab/__init__.py": "custom_components/hki_lab/__init__.py",
+  "custom_components/hki_lab/manifest.json": "custom_components/hki_lab/manifest.json",
+  "custom_components/hki_lab/config_flow.py": "custom_components/hki_lab/config_flow.py",
+  "custom_components/hki_lab/strings.json": "custom_components/hki_lab/strings.json",
+  "custom_components/hki_lab/translations/en.json": "custom_components/hki_lab/translations/en.json",
+  "custom_components/hki_lab/translations/it.json": "custom_components/hki_lab/translations/it.json",
+  "custom_components/hki_lab/static/hki-lab-card.js": "www/hki-lab-card.js",
+  "themes/hki-air.yaml": "themes/hki-air.yaml",
+  "themes/hki-glass.yaml": "themes/hki-glass.yaml",
+  "themes/hki-obsidian.yaml": "themes/hki-obsidian.yaml"
+}

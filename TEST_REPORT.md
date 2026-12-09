@@ -2,6 +2,32 @@
 
 **8 dicembre 2026, Europe/Rome. Collaudo per Beta 1.0 superato nel perimetro del renderer HKI accessibile predefinito**, su HA 2026.12.0 e dispositivi simulati in Chromium. Mushroom opzionale rimane non conforme e non è inclusa nell'approvazione di accessibilità. Nessuna pubblicazione o push eseguito.
 
+## Verifica finale del 9 dicembre 2026 — risorsa JavaScript 37
+
+Il correttivo successivo al commit `68779e3` mantiene il renderer HKI accessibile predefinito e Mushroom opzionale. La risorsa è ora `?v=37`, anche nella configurazione YAML di laboratorio e nelle istruzioni del pacchetto. Il modulo espone `resourceRevision = 37`; il test storage aggiorna la risorsa esistente tramite API HA senza duplicarla e controlla la classe realmente eseguita, senza intercettare il modulo. La configurazione del laboratorio principale è stata aggiornata modificando soltanto quella URL, con backup preventivo.
+
+`Start-Install-Lab.ps1` ricostruisce sempre dai sorgenti correnti con Python dell'immagine HA fissata e rete disabilitata. `package-files.json` definisce dieci file gestiti; `package-manifest.json` registra revisione e SHA-256. Pacchetto e installazione sono confrontati con tutti i sorgenti, non solo il frontend. Un cambiamento dei sorgenti durante l'aggiornamento fa fallire la verifica. `-VerifyOnly` controlla senza scrivere né riavviare. I file precedenti sono salvati in `isolated-r36/lab-backup/install-*`; errori comportano rollback dei soli file gestiti. La configurazione iniziale viene creata solo se assente. `.storage`, account, dashboard e database non vengono copiati o sostituiti dall'installer; la URL della risorsa storage viene aggiornata separatamente tramite API durante la verifica.
+
+La diagnostica è ora bloccante in tutti i contesti: qualsiasi errore JavaScript non gestito, `console.error`, HTTP >=400 o guasto di rete inatteso fa fallire il test, compresi frontend HA e dipendenze esterne. Rimossa la precedente condizione limitata agli errori del file HKI. Non ci sono HTTP o percorsi ignorati. Sono ammesse e registrate separatamente solo cancellazioni `ERR_ABORTED` della vecchia pagina nella finestra di navigazione esplicita, oppure durante la chiusura del contesto. Un errore del nuovo documento o un abort senza quella causa resta bloccante; nessuna eccezione è applicata agli errori JavaScript/console o HTTP.
+
+| Verifica ripetuta | Superati | Falliti | Saltati |
+|---|---:|---:|---:|
+| Matrice Playwright completa, tre viewport | 79 | 0 | 2 |
+| Suite isolata completa, risorsa 37 e due account reali | 3 | 0 | 0 |
+| Gate diagnostico: prove negative, anche in Chromium reale | 7 | 0 | 0 |
+| Aggiornamento reale, rifiuto file obsoleti e idempotenza | 1 | 0 | 0 |
+| Backend, oltre agli smoke frontend/configurazione HA | 18 | 0 | 0 |
+
+Tema nativo: sei controlli Demo e 28 audit dei pannelli superati. Nelle esecuzioni finali non risultano errori JS/console, HTTP o rete inattesi. Le due ripetizioni Scheduler saltate e il perimetro di accessibilità Mushroom restano quelli descritti sotto. Il test negativo del gate provoca intenzionalmente errori JS/console e HTTP 503 in un browser senza profili HA e verifica che siano rifiutati.
+
+Verificata inoltre la cache su entrambe le istanze, usando i profili autenticati senza intercettare richieste, cancellare/disabilitare cache o ricaricare automaticamente: URL registrate `v=37`, byte serviti e classe eseguita corrispondono al sorgente al primo caricamento. Risultato: [resource-version.json](lab/test-results/beta-r37/resource-version.json), due verifiche superate.
+
+La prova reale dell'installer altera soltanto un file installato e un artefatto generato: `-VerifyOnly` rifiuta il pacchetto obsoleto e l'aggiornamento ricostruisce entrambi dai sorgenti. Preservati nove file protetti, inclusi tutti gli archivi Lovelace, identità/ruoli/credenziali e **1.143 righe Recorder preesistenti**. La seconda esecuzione non cambia file del pacchetto né riavvia il container. Le normali nuove scritture HA nel database restano possibili: non si dichiara identità binaria del database in esecuzione. Nessun contenuto o hash di credenziali viene salvato nelle evidenze; i confronti sensibili producono solo esiti booleani.
+
+Conservata la prima esecuzione isolata (2 superati, 1 fallito): due chunk nativi cancellati durante navigazione erano classificati come guasti inattesi. Corretto il riconoscimento della sola finestra della vecchia pagina e ripetuti tutti e tre i test isolati, oltre ai sette controlli del gate. Le prime prove dell'installer hanno inoltre rilevato incompatibilità di `Get-FileHash` nel processo figlio e risoluzione dei percorsi .NET rispetto alla directory di avvio: ora usa SHA-256 .NET e percorsi assoluti. Non sono stati provocati guasti disco o un riavvio fallito sul database live; il rollback in quei casi è stato ispezionato nel codice, non dichiarato testato in esecuzione.
+
+Evidenze correnti: [matrice](lab/test-results/beta-r37/browser/results.json), [isolata](lab/test-results/beta-r37/install-final/results.json), [tema nativo](lab/test-results/beta-r37/native-theme.json), [aggiornamento](lab/test-results/beta-r37/installer-update.json), [gate](lab/test-results/beta-r37/diagnostics.txt), [backend](lab/test-results/beta-r37/backend.txt). [TEST_EVIDENCE_R36.json](TEST_EVIDENCE_R36.json) conserva i risultati versionati e il riferimento al collaudo precedente. Le sezioni seguenti documentano lo storico dell'8 dicembre; i numeri e gli hash correnti sono quelli del correttivo 37.
+
 ## Ambiente e conservazione dei dati
 
 Branch `codex/hki-alpha09-r36-collaudo`, base originale `dev/ha-2026-docker` a `f3cc7ed09bb980fd3cf8e2472f352d0beb406ba2`, invariata. Nessun push. HA Docker 2026.12.0, Python 3.14; Chrome 158.0.8127.88, Playwright 1.58.2 e axe 4.11.1. Desktop 1440×1000, tablet 820×1180 e smartphone 390×844; tablet e smartphone della matrice principale usano touch e modalità mobile simulati. Nessun dispositivo fisico comandato.
@@ -138,4 +164,30 @@ Nessun errore JavaScript/console o HTTP 4xx/5xx nei tre profili dell'ultima suit
 - [lab/tests/owned-data.cjs](lab/tests/owned-data.cjs)
 - [lab/tests/prepare-member.cjs](lab/tests/prepare-member.cjs)
 - [lab/tests/recover-owned-data.cjs](lab/tests/recover-owned-data.cjs)
+- [lab/tests/ui-smoke.cjs](lab/tests/ui-smoke.cjs)
+
+## File del correttivo 37
+
+- [TEST_EVIDENCE_R36.json](TEST_EVIDENCE_R36.json)
+- [TEST_REPORT.md](TEST_REPORT.md)
+- [lab/Build-Marketplace.py](lab/Build-Marketplace.py)
+- [lab/README.md](lab/README.md)
+- [lab/Start-Install-Lab.ps1](lab/Start-Install-Lab.ps1)
+- [lab/package-files.json](lab/package-files.json)
+- [lab/package.json](lab/package.json)
+- [lab/seed/configuration.yaml](lab/seed/configuration.yaml)
+- [lab/seed/www/hki-lab-card.js](lab/seed/www/hki-lab-card.js)
+- [lab/tests/README.md](lab/tests/README.md)
+- [lab/tests/browser-diagnostics.cjs](lab/tests/browser-diagnostics.cjs)
+- [lab/tests/browser/fixtures.cjs](lab/tests/browser/fixtures.cjs)
+- [lab/tests/browser/scheduler.spec.cjs](lab/tests/browser/scheduler.spec.cjs)
+- [lab/tests/check-native-theme.cjs](lab/tests/check-native-theme.cjs)
+- [lab/tests/check-resource-version.cjs](lab/tests/check-resource-version.cjs)
+- [lab/tests/collect-evidence.cjs](lab/tests/collect-evidence.cjs)
+- [lab/tests/diagnostics.test.cjs](lab/tests/diagnostics.test.cjs)
+- [lab/tests/ha-session.cjs](lab/tests/ha-session.cjs)
+- [lab/tests/install-browser/00-install.spec.cjs](lab/tests/install-browser/00-install.spec.cjs)
+- [lab/tests/install-browser/accounts.spec.cjs](lab/tests/install-browser/accounts.spec.cjs)
+- [lab/tests/installer-update.test.cjs](lab/tests/installer-update.test.cjs)
+- [lab/tests/package-state.cjs](lab/tests/package-state.cjs)
 - [lab/tests/ui-smoke.cjs](lab/tests/ui-smoke.cjs)

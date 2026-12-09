@@ -1,5 +1,6 @@
 // Independently implemented HKI-style development prototype.
 class HkiLabCard extends HTMLElement {
+  static resourceRevision = 37;
   constructor() {
     super();
     this.attachShadow({mode: 'open'});

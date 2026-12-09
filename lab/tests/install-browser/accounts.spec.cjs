@@ -1,12 +1,13 @@
 const {test,expect}=require('@playwright/test');
 const {session,ws}=require('../ha-session.cjs');
+const {assertRenderedCard}=require('../package-state.cjs');
 const card=page=>page.locator('hki-lab-card');
-const load=async page=>{await page.goto('http://localhost:8125/hki-beta-r36/home');await expect.poll(()=>card(page).evaluate(c=>c._layoutLoaded)).toBeTruthy();};
+const load=async page=>{await page.goto('http://localhost:8125/hki-beta-r36/home');await expect.poll(()=>card(page).evaluate(c=>c._layoutLoaded)).toBeTruthy();await assertRenderedCard(page);};
 
 test('Due account autenticati: preferiti e layout personali isolati, persistenza e permessi reali',async({},info)=>{
- const owner=await session();let member;
+ const owner=await session({info});let member;
  try{
-  member=await session({role:'member'});
+  member=await session({role:'member',info});
   const identities=await Promise.all([owner.page,member.page].map(p=>p.evaluate(()=>{const u=document.querySelector('home-assistant').hass.user;return{id:u.id,is_admin:u.is_admin,name:u.name};})));
   expect(identities[0].is_admin).toBe(true);expect(identities[1].is_admin).toBe(false);expect(identities[1].name).toBe('HKI Collaudo');expect(identities[0].id).not.toBe(identities[1].id);
   await load(owner.page);await load(member.page);

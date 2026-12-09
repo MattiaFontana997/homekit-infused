@@ -44,8 +44,12 @@ const fs=require('node:fs'),path=require('node:path');
   }
   completed=true;
  }finally{
-  await theme(original);
-  const out=path.resolve(process.env.HKI_RESULTS_DIR||'test-results','native-theme.json');fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out,JSON.stringify({audits,completed},null,2)+'\n');
-  await context.unrouteAll({behavior:'wait'});await context.close();
+  try{await theme(original);}finally{
+   try{await context.unrouteAll({behavior:'wait'});await context.close();}finally{
+    const diagnostics=context.diagnostics.snapshot();
+    const clean=!diagnostics.errors.length&&!diagnostics.httpErrors.length&&!diagnostics.failedRequests.length;
+    const out=path.resolve(process.env.HKI_RESULTS_DIR||'test-results','native-theme.json');fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out,JSON.stringify({audits,completed:completed&&clean,diagnostics},null,2)+'\n');
+   }
+  }
  }
 })().catch(e=>{console.error(e.message);process.exitCode=1;});

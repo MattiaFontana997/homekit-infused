@@ -160,6 +160,8 @@ Version 36: guard managed camera rendering using CameraEntityFeature.STREAM (bit
 
 ## Collaudo Alpha 0.9, revisione 36
 
+Correttivo risorsa 37 (9 dicembre 2026): `Start-Install-Lab.ps1` ricostruisce e aggiorna i dieci file gestiti da `package-files.json`, con verifica SHA-256 contro i sorgenti, backup e conservazione dei dati HA. `-VerifyOnly` non modifica l'installazione. La risorsa è `/hki_lab/static/hki-lab-card.js?v=37` (YAML lab: `/local/hki-lab-card.js?v=37`). Per storage aggiornare la risorsa esistente; la suite isolata verifica e aggiorna quella URL tramite API HA. I test ora rifiutano tutti gli errori JS/console/HTTP/rete inattesi. Procedura e risultati effettivi nei [test](tests/README.md) e nel [report](../TEST_REPORT.md).
+
 La suite ripetibile e le istruzioni sono in [tests/README.md](tests/README.md). Il resoconto del collaudo eseguito è in [TEST_REPORT.md](../TEST_REPORT.md). Include Playwright su desktop/tablet/smartphone, i sei temi/modalità, audit axe, misure prestazionali e test backend isolati. Gli esiti delle dipendenze esterne sono mantenuti separati da quelli del codice HKI.
 
 Il collaudo corregge il caso delle telecamere Demo che dichiarano STREAM senza una sorgente video, il fallback delle camere statiche, i nomi accessibili dei dialoghi e dei campi, l'ereditarietà dei bordi nelle card interne alla vista panel, la selezione del renderer energetico e due casi di validazione/esecuzione dello Scheduler. Il backend deve essere aggiornato insieme alla card per fornire i metadati delle telecamere simulate. I file e gli archivi di configurazione esistenti non vengono sostituiti dai test.

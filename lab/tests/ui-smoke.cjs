@@ -3,6 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const js=fs.readFileSync(path.join(__dirname,'../seed/www/hki-lab-card.js'),'utf8');
 const C=new Function('HTMLElement','customElements',js+'\nreturn HkiLabCard;')(class {},{get:()=>undefined,define:()=>{}});
 const o=Object.create(C.prototype);
+assert.match(fs.readFileSync(path.join(__dirname,'../seed/configuration.yaml'),'utf8'),new RegExp('hki-lab-card\\.js\\?v='+C.resourceRevision+'\\s'));
 o.config={entities:[],sections:[],layout_key:'home'};
 o._hass={states:{'light.one':{state:'on',attributes:{supported_color_modes:['rgb']}},'light.two':{state:'off',attributes:{}}}};
 o._areas=[{id:'room',entities:['light.one']}];
