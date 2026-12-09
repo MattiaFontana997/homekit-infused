@@ -98,3 +98,27 @@ test('Indicatori automatici: anteprima, selezione e annullamento senza salvare',
   await dlg.getByRole('button',{name:'Chiudi',exact:true}).click();
   expect((await ws(page,{type:'hki_lab/layout/get',view:'home'})).header).toEqual(before.header);
 });
+
+
+test('Profili card: native e Community senza cambiare layout salvato',async({page})=>{
+  const root=card(page),before=await ws(page,{type:'hki_lab/layout/get',view:'home'});
+  const previous=await root.evaluate(c=>localStorage.getItem('hki-ui-v1:'+c._hass.user.id));
+  try{
+    await open(page,'openPreferences');
+    const dlg=root.getByRole('dialog',{name:'Aspetto e navigazione',exact:true});
+    await dlg.getByLabel('Stile delle card automatiche',{exact:true}).selectOption('native');
+    await dlg.getByRole('button',{name:'Salva preferenze',exact:true}).click();
+    expect(await root.evaluate(c=>c.resolveCardRenderer('light','auto'))).toBe('native');
+    expect(await root.evaluate(c=>c.resolveCardRenderer('light','mushroom'))).toBe('mushroom');
+    await page.reload();await expect.poll(()=>root.evaluate(c=>c._layoutLoaded)).toBeTruthy();
+    expect(await root.evaluate(c=>c.resolveCardRenderer('light','auto'))).toBe('native');
+    await open(page,'openPreferences');
+    await dlg.getByLabel('Stile delle card automatiche',{exact:true}).selectOption('community');
+    await dlg.getByRole('button',{name:'Salva preferenze',exact:true}).click();
+    expect(await root.evaluate(c=>c.resolveCardRenderer('climate','auto'))).toBe('bubble');
+    expect(await root.evaluate(c=>c.resolveCardRenderer('energy','auto'))).toBe('apex');
+    expect(await ws(page,{type:'hki_lab/layout/get',view:'home'})).toEqual(before);
+  }finally{
+    await root.evaluate((c,p)=>{const k='hki-ui-v1:'+c._hass.user.id;if(p===null)localStorage.removeItem(k);else localStorage.setItem(k,p);c.applyPreferences();c.renderSections();c.refresh();},previous);
+  }
+});

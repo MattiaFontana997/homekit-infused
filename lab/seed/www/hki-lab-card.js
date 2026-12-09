@@ -1,6 +1,6 @@
 // Independently implemented HKI-style development prototype.
 class HkiLabCard extends HTMLElement {
-  static resourceRevision = 44;
+  static resourceRevision = 45;
   constructor() {
     super();
     this.attachShadow({mode: 'open'});
@@ -1509,7 +1509,7 @@ class HkiLabCard extends HTMLElement {
   }
   normalizePreferences(raw){
     const p=raw&&typeof raw==='object'?raw:{};
-    return {density:['compact','comfortable'].includes(p.density)?p.density:'comfortable',nav:['bottom','top','hidden'].includes(p.nav)?p.nav:'hidden',batteryThreshold:[10,15,20,25,30].includes(p.batteryThreshold)?p.batteryThreshold:20,deviceProfile:['auto','phone','wall','desktop'].includes(p.deviceProfile)?p.deviceProfile:'auto'};
+    return {density:['compact','comfortable'].includes(p.density)?p.density:'comfortable',nav:['bottom','top','hidden'].includes(p.nav)?p.nav:'hidden',batteryThreshold:[10,15,20,25,30].includes(p.batteryThreshold)?p.batteryThreshold:20,deviceProfile:['auto','phone','wall','desktop'].includes(p.deviceProfile)?p.deviceProfile:'auto',cardProfile:['accessible','native','community'].includes(p.cardProfile)?p.cardProfile:'accessible'};
   }
   preferences(){
     const key='hki-ui-v1:'+ (this._hass?.user?.id || 'anonymous');
@@ -1518,7 +1518,7 @@ class HkiLabCard extends HTMLElement {
   }
   applyPreferences(){
     const p=this.preferences();
-    this.dataset.density=p.density;this.dataset.deviceProfile=p.deviceProfile;
+    this.dataset.density=p.density;this.dataset.deviceProfile=p.deviceProfile;this._cardProfile=p.cardProfile;
     // Ignore legacy standalone theme preferences. Theme CSS variables inherit from HA.
     delete this.dataset.palette;delete this.dataset.style;
     if(this._nav){const chrome=typeof location==='undefined'?'normal':this.chromeMode(location.search);const placement=(p.deviceProfile==='wall'||['header','both'].includes(chrome))&&p.nav==='hidden'?'bottom':p.nav;this._nav.dataset.placement=placement;if(placement==='top')this._shell.prepend(this._nav);else this._shell.append(this._nav);}
@@ -1530,10 +1530,12 @@ class HkiLabCard extends HTMLElement {
     const profile=this.selectOptions([['auto','Automatico (responsive)'],['phone','Smartphone'],['wall','Tablet a parete'],['desktop','PC']],p.deviceProfile);this.field(form,'Profilo di questo dispositivo',profile);
     const density=this.selectOptions([['comfortable','Comoda'],['compact','Compatta']],p.density);this.field(form,'Densità',density);
     const nav=this.selectOptions([['hidden','Solo navigazione Home Assistant'],['top','Navigazione HKI in alto'],['bottom','Navigazione HKI in basso']],p.nav);this.field(form,'Navigazione',nav);
+    const cardProfile=this.selectOptions([['accessible','HKI – compatibilità attuale'],['native','Home Assistant – card native'],['community','Community – Bubble, ApexCharts, Camera']],p.cardProfile);this.field(form,'Stile delle card automatiche',cardProfile);
+    form.append(this.el('p','picker-summary','Native: nessuna estensione. Community: usa le estensioni disponibili e ripiega sulle card native se mancano. Le scelte esplicite delle singole card restano invariate. Mushroom rimane una scelta esplicita per i problemi di accessibilità noti.'));
     const threshold=this.selectOptions([10,15,20,25,30].map(n=>[String(n),n+'%']),String(p.batteryThreshold));this.field(form,'Avviso batteria a',threshold);
     const save=this.el('button','save','Salva preferenze');save.type='submit';const error=this.el('div','editor-error');
     form.append(this.el('p','hero-sub','HKI segue automaticamente il tema attivo di Home Assistant. Profilo dispositivo, densità, navigazione e soglia batteria sono preferenze personali di questo browser. Tablet a parete aumenta i controlli touch e mantiene la navigazione HKI visibile.'),error,save);
-    form.addEventListener('submit',e=>{e.preventDefault();try{localStorage.setItem('hki-ui-v1:'+ (this._hass?.user?.id || 'anonymous'),JSON.stringify(this.normalizePreferences({density:density.value,nav:nav.value,batteryThreshold:Number(threshold.value),deviceProfile:profile.value})));this.applyPreferences();this.refreshHealth();dlg.close();}catch(err){error.textContent=err.message || String(err);}});
+    form.addEventListener('submit',e=>{e.preventDefault();try{localStorage.setItem('hki-ui-v1:'+ (this._hass?.user?.id || 'anonymous'),JSON.stringify(this.normalizePreferences({density:density.value,nav:nav.value,batteryThreshold:Number(threshold.value),deviceProfile:profile.value,cardProfile:cardProfile.value})));const changed=p.cardProfile!==cardProfile.value;this.applyPreferences();dlg.close();if(changed){this.renderSections();this.refresh();}else this.refreshHealth();}catch(err){error.textContent=err.message || String(err);}});
     dlg.append(form);dlg.showModal();
   }
   async openPageManager(){
@@ -1825,11 +1827,21 @@ class HkiLabCard extends HTMLElement {
   }
   managedKind(kind){return ['climate','cover','light','media_player','vacuum','alarm_control_panel','camera','presence','slider','energy'].includes(kind);}
   accessibleKind(kind){return ['climate','cover','light','media_player','vacuum','alarm_control_panel','presence','slider'].includes(kind);}
+  resolveCardRenderer(kind,renderer,profile=this._cardProfile||'accessible'){
+    if(renderer!=='auto')return renderer;
+    if(profile==='community'){
+      if(['light','cover','climate','media_player'].includes(kind))return 'bubble';
+      if(kind==='energy')return 'apex';
+      if(kind==='camera')return 'advanced_camera';
+    }
+    if(profile==='accessible'&&this.accessibleKind(kind))return 'accessible';
+    return 'native';
+  }
   managedRenderers(kind){
     if(!this.managedKind(kind))return [];
-    const items=[['auto','Automatico – HKI accessibile'],['native','Home Assistant – compatta'],['hki','HKI – dettagliata']];
+    const items=[['auto','Automatico – stile del dispositivo'],['native','Home Assistant – nativa'],['hki','HKI – dettagliata']];
     if(this.accessibleKind(kind))items.splice(1,0,['accessible','HKI accessibile'],['mushroom','Mushroom – compatibilità (accessibilità limitata)']);
-    if(kind==='energy')return [['auto','Automatico – Home Assistant'],['native','Home Assistant – storico'],['apex','ApexCharts (opzionale)'],['hki','HKI – storico']];
+    if(kind==='energy')return [['auto','Automatico – stile del dispositivo'],['native','Home Assistant – storico'],['apex','ApexCharts (opzionale)'],['hki','HKI – storico']];
     if(['climate','cover','light','media_player','slider'].includes(kind))items.splice(1,0,['bubble','Bubble Card']);
     if(kind==='climate')items.splice(2,0,['thermostat','Home Assistant – termostato circolare']);
     if(kind==='camera')items.splice(1,0,['advanced_camera','Advanced Camera Card']);
@@ -1891,7 +1903,10 @@ class HkiLabCard extends HTMLElement {
     const features=[];
     if(kind==='climate'){
       if(f(1)||f(2))features.push({type:'target-temperature',style:'buttons'});
-      if(Array.isArray(a.hvac_modes)&&a.hvac_modes.length)features.push({type:'climate-hvac-modes',hvac_modes:a.hvac_modes});
+      if(Array.isArray(a.hvac_modes)&&a.hvac_modes.length)features.push({type:'climate-hvac-modes',hvac_modes:a.hvac_modes,style:a.hvac_modes.length>5?'dropdown':'icons'});
+      if(f(8)&&Array.isArray(a.fan_modes)&&a.fan_modes.length)features.push({type:'climate-fan-modes',style:'dropdown'});
+      if(f(16)&&Array.isArray(a.preset_modes)&&a.preset_modes.length)features.push({type:'climate-preset-modes',style:'dropdown'});
+      if(f(32)&&Array.isArray(a.swing_modes)&&a.swing_modes.length)features.push({type:'climate-swing-modes',style:'dropdown'});
     }
     if(kind==='cover'){
       if(f(1)||f(2)||f(8))features.push({type:'cover-open-close'});
@@ -1900,14 +1915,16 @@ class HkiLabCard extends HTMLElement {
     }
     if(kind==='light'){
       if(cap.brightness)features.push({type:'light-brightness'});
-      if(cap.rgb)features.push({type:'light-color',controls:'hue'});
+      if(cap.rgb)features.push({type:'light-color',controls:'hue_saturation'});
       if(cap.kelvin)features.push({type:'light-color-temp'});
+      if(f(4)&&Array.isArray(a.effect_list)&&a.effect_list.length)features.push({type:'light-effect'});
     }
     if(kind==='vacuum'){
       const commands=[];
       if(f(8192)||f(4))commands.push('start_pause');
       if(f(8))commands.push('stop');if(f(16))commands.push('return_home');if(f(512))commands.push('locate');
       if(commands.length)features.push({type:'vacuum-commands',commands});
+      if(f(32)&&Array.isArray(a.fan_speed_list)&&a.fan_speed_list.length)features.push({type:'vacuum-fan-speed'});
     }
     if(kind==='slider')features.push({type:'numeric-input',style:'slider'});
     const config={...common,type:'tile',tap_action:info,hold_action:info};
@@ -1952,7 +1969,8 @@ class HkiLabCard extends HTMLElement {
     }
   }
   buildManaged(grid,kind,entry,renderer){
-    if(this.accessibleKind(kind)&&['auto','accessible'].includes(renderer)){
+    renderer=this.resolveCardRenderer(kind,renderer);
+    if(this.accessibleKind(kind)&&renderer==='accessible'){
       this.buildAccessible(grid,kind,entry);return;
     }
     const holder=this.el('div','native-card-host');holder.dataset.span=entry.span || 'normal';grid.append(holder);
@@ -2000,7 +2018,7 @@ class HkiLabCard extends HTMLElement {
         card.hass=this._hass;
       }
       if(!this._nativeTiles.includes(t))return;
-      t.card=card;t.holder.replaceChildren(card);
+      t.card=card;t.holder.dataset.renderer=config.type.startsWith('custom:')?renderer:'native';t.holder.replaceChildren(card);
     }catch{t.failed=true;}
     finally{t.loading=false;}
   }
@@ -2354,7 +2372,7 @@ class HkiLabCard extends HTMLElement {
     const item=typeof entry==='string'?{entity}:entry;
     const state=this._hass?.states[entity];
     if(!state)return null;
-    const selected=item.renderer || section.renderer || 'auto';
+    const selected=this.resolveCardRenderer(section.type,item.renderer || section.renderer || 'auto');
     // Native read-only visual preview; no execution of arbitrary custom card templates or camera streams.
     if(item.popup||section.type==='native'||section.type==='camera'||section.type==='energy')return {type:'tile',entity,...(item.name?{name:item.name}:{}),tap_action:{action:'none'},icon_tap_action:{action:'none'}};
     if(this.managedKind(section.type)){
