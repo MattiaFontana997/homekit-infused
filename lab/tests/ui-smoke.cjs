@@ -99,4 +99,11 @@ assert.equal(o.managedConfig('camera',{entity:'camera.demo'},'advanced_camera',{
 o._stillCameras=new Set(['camera.demo']);
 assert.equal(o.cameraSupportsStream({entity_id:'camera.demo',attributes:{supported_features:3}}),false);
 assert.equal(o.cameraSupportsStream({entity_id:'camera.other',attributes:{supported_features:3}}),true);
+const pickerRows=[{id:'light.one',name:'Lùce grande',domain:'light',area:{id:'room',name:'Cucina'}},{id:'cover.two',name:'Tenda',domain:'cover',area:{id:'',name:'Senza stanza'}}];
+assert.equal(o.filterPickerRows(pickerRows,{query:'luce cucina'}).length,1);
+assert.equal(o.filterPickerRows(pickerRows,{area:''}).length,1);
+assert.equal(o.filterPickerRows(pickerRows,{domain:'light',selectedOnly:true,selected:new Set()}).length,0);
+assert.equal(o.headerSuggested('Luci','light.one'),true);
+assert.equal(o.headerSuggested('Luci','cover.one'),false);
+assert.ok(o.iconChoices().includes('mdi:home'));
 console.log('HKI frontend smoke tests passed.');
