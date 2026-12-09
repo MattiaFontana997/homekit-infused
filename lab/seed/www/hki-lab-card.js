@@ -1,6 +1,6 @@
 // Independently implemented HKI-style development prototype.
 class HkiLabCard extends HTMLElement {
-  static resourceRevision = 41;
+  static resourceRevision = 42;
   constructor() {
     super();
     this.attachShadow({mode: 'open'});
@@ -438,6 +438,24 @@ class HkiLabCard extends HTMLElement {
       .header-custom-row label{display:flex;align-items:center;gap:6px}
       :host([data-header-size="large"]) .header-actions .round{width:44px;height:44px;flex-basis:44px}
       :host([data-header-size="large"]) .header-actions .round ha-icon{--mdc-icon-size:22px}
+      .setup-wizard{width:min(780px,calc(100vw - 24px))}
+      .wizard-progress{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+      .wizard-step{padding:9px 5px;border:1px solid var(--hki-line);border-radius:var(--hki-control);font-size:12px;text-align:center;overflow-wrap:anywhere}
+      .wizard-step[aria-current=step]{border-color:var(--hki-accent);background:var(--hki-soft);font-weight:700}
+      .wizard-step strong{display:block;font-size:15px;margin-bottom:3px}
+      .wizard-body{display:grid;gap:14px;min-width:0}
+      .wizard-body>h3{margin:0;font-size:20px}
+      .wizard-room{display:grid;gap:8px;padding:12px;border:1px solid var(--hki-line);border-radius:var(--hki-control)}
+      .wizard-room .wizard-room-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+      .wizard-room-top label{flex:1;min-width:130px}
+      .wizard-room-top .small-action,.wizard-body .small-action{min-height:44px}
+      .wizard-preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+      .wizard-preview-card{border:1px solid var(--hki-line);border-radius:var(--hki-radius);background:var(--hki-soft);padding:12px;display:grid;gap:8px;min-width:0}
+      .wizard-preview-card strong,.wizard-preview-card small{overflow-wrap:anywhere}
+      .wizard-preview-card .preview-entity{display:flex;align-items:center;gap:7px;min-width:0;font-size:12px;overflow-wrap:anywhere}
+      .wizard-preview-card ha-icon{flex-shrink:0;--mdc-icon-size:18px}
+      .wizard-note{border-left:3px solid var(--hki-accent);padding:8px 12px;color:var(--hki-muted);font-size:13px;line-height:1.5}
+      @media(max-width:480px){.wizard-preview-grid{grid-template-columns:1fr}.wizard-progress{gap:4px}.wizard-step{font-size:11px}}
       @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
     `;
     const shell=this.el('main','shell');
@@ -1580,35 +1598,154 @@ class HkiLabCard extends HTMLElement {
     search.addEventListener('input',render);domain.addEventListener('change',render);status.addEventListener('change',render);
     dlg.append(search,domain,status,count,list);render();dlg.showModal();search.focus();
   }
-  async openFirstSetup(){
-    if(!this._hass?.user?.is_admin)return;this.closeHeaderPanel();
-    if(this._setupDialog?.open)return;
-    await this.loadLayout(true);
-    if(this._layoutError)return;
-    const dlg=this.dialog('layout-subeditor','Configura la casa');this._setupDialog=dlg;
-    dlg.addEventListener('close',()=>{this._setupDialog=null;},{once:true});
-    const list=this.el('div','setup-summary'),selected=new Set(),existing=new Set((this._pages || []).map(p=>p.area_id));
-    for(const area of this._areas || []){
-      if(!area.entities.length)continue;
-      const label=this.el('label','inline-check'),check=this.el('input');check.type='checkbox';check.checked=!existing.has(area.id);
-      if(check.checked)selected.add(area.id);
-      check.addEventListener('change',()=>check.checked?selected.add(area.id):selected.delete(area.id));
-      label.append(check,this.el('span','',area.name+' · '+area.entities.length+' entità'+(existing.has(area.id)?' · pagina già presente':'')));list.append(label);
+  setupHomeSelection(inventory,selected){
+    const rooms=inventory.areas.filter(a=>selected.has(a.id));
+    const pool=rooms.length?rooms.flatMap(a=>a.entities):inventory.entities;
+    const compatible=new Set(inventory.entities);
+    return [...new Set(pool)].filter(id=>compatible.has(id)).sort().slice(0,500);
+  }
+  setupPreviewCards(parent,title,sections){
+    const block=this.el('section','wizard-room');block.append(this.el('h3','',title));
+    const grid=this.el('div','wizard-preview-grid');
+    for(const section of sections||[]){
+      const panel=this.el('div','wizard-preview-card'),head=this.el('div','preview-entity');
+      head.append(this.icon(section.icon||'mdi:view-dashboard-outline'),this.el('strong','',section.title));panel.append(head);
+      const cards=section.type==='entities'?section.entities||[]:section.items||[];
+      if(section.type==='quick')panel.append(this.el('small','picker-summary','Azioni rapide · da configurare'));
+      for(const entry of cards.slice(0,6)){
+        const id=typeof entry==='string'?entry:entry.entity;
+        const row=this.el('div','preview-entity');row.append(this.icon(this.entityGlyph(id)),this.el('span','',this.cardName(entry)));panel.append(row);
+      }
+      if(cards.length>6)panel.append(this.el('small','picker-summary','+'+(cards.length-6)+' altre card'));
+      grid.append(panel);
     }
-    const home=this.el('input');home.type='checkbox';home.checked=this.layoutKey()==='home'&&this._savedSections===null;
-    const homeLabel=this.el('label','inline-check');homeLabel.append(home,this.el('span','','Crea anche la Home se non è già personalizzata'));
-    const error=this.el('div','editor-error');
-    const save=this.smallAction('Genera dashboard','mdi:auto-fix',async()=>{
-      if(!selected.size){error.textContent='Seleziona almeno una stanza.';return;}
-      if(!confirm('Creare le pagine selezionate senza sovrascrivere i layout esistenti?'))return;
-      save.disabled=true;try{
-        const result=await this._hass.callWS({type:'hki_lab/setup/create',areas:[...selected],create_home:home.checked});
-        dlg.close();await this.loadLayout(true);
-        if(result.home_created&&this.layoutKey()!=='home')location.href=this.withChrome(this.dashboardPath('home'));
-      }catch(e){error.textContent=e.message || String(e);save.disabled=false;}
-    });
-    dlg.append(this.el('p','hero-sub','Scegli le aree. HKI crea le pagine mancanti e, se richiesto, una Home iniziale raggruppata per tipo di dispositivo. Nessun dispositivo viene comandato.'),list,homeLabel,save,error);
-    if(!list.children.length){save.disabled=true;error.textContent='Configura prima almeno un’area con entità in Home Assistant.';const link=this.el('a','','Gestisci aree in Home Assistant');link.href='/config/areas/dashboard';dlg.append(link,this.smallAction('Crea layout manuale','mdi:view-dashboard-edit-outline',()=>{dlg.close();this.openLayoutEditor();}));}dlg.append(this.smallAction('Estensioni facoltative','mdi:puzzle-outline',()=>this.openDependencies()));dlg.showModal();
+    block.append(grid);parent.append(block);
+  }
+  async openFirstSetup(){
+    if(!this._hass?.user?.is_admin||this._setupDialog?.open)return;
+    this.closeHeaderPanel();
+    const dlg=this.dialog('setup-wizard','Configura la casa');this._setupDialog=dlg;
+    const progress=this.el('div','wizard-progress'),body=this.el('div','wizard-body'),error=this.el('div','editor-error'),status=this.el('p','picker-summary'),footer=this.el('div','editor-footer');
+    error.setAttribute('role','alert');status.setAttribute('role','status');
+    dlg.append(progress,body,status,error,footer);dlg.addEventListener('close',()=>{if(this._setupDialog===dlg)this._setupDialog=null;},{once:true});dlg.showModal();
+    let data=null,step=0,selected=new Set(),existing=new Set(),home=true,homeIds=[],customHome=false,plan=null,busy=false;
+    const rpc=(type,extra={})=>this._hass.callWS({type,...extra});
+    const names=['Stanze e piani','Dispositivi e Home','Anteprima e conferma'];
+    const payload=()=>({areas:[...selected],create_home:home,home_entities:home?homeIds:[]});
+    const reload=async(initial=false)=>{
+      data=await rpc('hki_lab/setup/inventory');
+      this._areas=data.areas;
+      selected=new Set([...selected].filter(id=>data.areas.some(a=>a.id===id)));
+      if(initial){
+        const current=await rpc('hki_lab/layout/get',{view:'home'});
+        existing=new Set(current.pages.map(p=>p.area_id).filter(Boolean));
+        selected=new Set(data.areas.filter(a=>a.entities.length&&!existing.has(a.id)).map(a=>a.id).slice(0,Math.max(0,20-current.pages.length)));
+        home=current.sections===null;
+        data.homeExists=!home;
+        this._setupHomeExists=!home;
+      }else data.homeExists=!!this._setupHomeExists;
+      if(!customHome)homeIds=this.setupHomeSelection(data,selected);
+    };
+    const run=async(fn)=>{
+      if(busy)return;busy=true;error.textContent='';status.textContent='Operazione in corso…';footer.querySelectorAll('button').forEach(b=>b.disabled=true);
+      try{await fn();status.textContent='';}catch(e){error.textContent=e.message||String(e);status.textContent='';}
+      finally{busy=false;if(dlg.open)render();}
+    };
+    const createRegistry=kind=>{
+      const sub=this.dialog('layout-subeditor',kind==='floor'?'Nuovo piano':'Nuova stanza'),form=this.el('form'),name=this.el('input'),err=this.el('p','editor-error');
+      err.setAttribute('role','alert');name.required=true;name.maxLength=60;this.field(form,kind==='floor'?'Nome piano':'Nome stanza',name);
+      let floor,level;
+      if(kind==='area'){floor=this.selectOptions([['','Nessun piano'],...data.floors.map(f=>[f.id,f.name])],'');this.field(form,'Piano',floor);}
+      else{level=this.el('input');level.type='number';level.min='-20';level.max='100';level.step='1';level.placeholder='Facoltativo';this.field(form,'Numero piano',level);}
+      const save=this.el('button','save',kind==='floor'?'Crea piano in Home Assistant':'Crea stanza in Home Assistant');save.type='submit';form.append(err,save);
+      form.addEventListener('submit',async e=>{
+        e.preventDefault();const title=name.value.trim();if(!title)return;save.disabled=true;
+        try{
+          const created=await rpc('config/'+kind+'_registry/create',{name:title,...(kind==='area'&&floor.value?{floor_id:floor.value}:{}),...(kind==='floor'&&level.value!==''?{level:Number(level.value)}:{})});
+          const newId=created?.area_id;
+          sub.close();await run(async()=>{await reload();if(kind==='area'&&newId)selected.add(newId);if(!customHome)homeIds=this.setupHomeSelection(data,selected);});
+        }catch(e){err.textContent=e.message||String(e);save.disabled=false;}
+      });
+      sub.append(this.el('p','wizard-note','Questa operazione crea un elemento reale nel registro Home Assistant. Rimane salvato anche se chiudi l’assistente.'),form);sub.showModal();
+    };
+    const render=()=>{
+      if(!dlg.open)return;
+      progress.replaceChildren();body.replaceChildren();footer.replaceChildren();
+      for(const [i,name] of names.entries()){
+        const item=this.el('div','wizard-step');if(i===step)item.setAttribute('aria-current','step');
+        item.append(this.el('strong','',String(i+1)),this.el('span','',name));progress.append(item);
+      }
+      if(!data){body.append(this.el('p','hero-sub','Caricamento delle aree e delle entità di Home Assistant…'));return;}
+      if(step===0){
+        body.append(this.el('h3','','Organizza la tua casa'),this.el('p','hero-sub','Seleziona le stanze da aggiungere a HKI oppure creane di nuove. Puoi proseguire anche senza stanze.'));
+        const actions=this.el('div','picker-tools');
+        actions.append(this.smallAction('Nuova stanza','mdi:plus',()=>createRegistry('area')),this.smallAction('Nuovo piano','mdi:stairs',()=>createRegistry('floor')));
+        body.append(actions);
+        const rooms=this.el('div','setup-summary');
+        for(const area of data.areas){
+          const row=this.el('div','wizard-room'),top=this.el('div','wizard-room-top'),check=this.el('input');check.type='checkbox';check.checked=selected.has(area.id);check.disabled=existing.has(area.id);
+          this.field(top,area.name+' · '+area.entities.length+' entità'+(existing.has(area.id)?' · pagina già presente':''),check);
+          check.addEventListener('change',()=>{if(check.checked&&selected.size>=20){check.checked=false;error.textContent='Seleziona al massimo 20 stanze.';return;}if(check.checked)selected.add(area.id);else selected.delete(area.id);if(!customHome)homeIds=this.setupHomeSelection(data,selected);});
+          row.append(top);
+          const floor=this.selectOptions([['','Nessun piano'],...data.floors.map(f=>[f.id,f.name])],area.floor_id||'');this.field(row,'Piano di '+area.name,floor);
+          floor.addEventListener('change',()=>{if(!confirm('Aggiornare il piano della stanza '+area.name+' in Home Assistant?')){floor.value=area.floor_id||'';return;}run(async()=>{await rpc('config/area_registry/update',{area_id:area.id,floor_id:floor.value||null});await reload();});});
+          rooms.append(row);
+        }
+        if(!data.areas.length)rooms.append(this.el('p','empty-note','Non ci sono ancora stanze. Puoi crearle qui oppure generare soltanto la Home.'));
+        body.append(rooms,this.el('p','wizard-note','Stanze e piani creati o modificati qui vengono salvati subito in Home Assistant. Le pagine HKI vengono create solo alla conferma finale.'));
+      }else if(step===1){
+        body.append(this.el('h3','','Scegli i dispositivi'),this.el('p','hero-sub',data.unassigned.length+' entità compatibili senza stanza · '+data.assignable.length+' assegnabili dal registro.'));
+        if(data.areas.length&&data.assignable.length){
+          const assign=this.el('div','wizard-room'),target=this.selectOptions(data.areas.map(a=>[a.id,a.name]),data.areas.find(a=>selected.has(a.id))?.id||data.areas[0].id);
+          this.field(assign,'Assegna a una stanza',target);
+          assign.append(this.smallAction('Scegli entità senza stanza','mdi:playlist-plus',()=>this.openEntityPicker({title:'Assegna entità senza stanza',ids:data.assignable,multiple:true,limit:200,apply:values=>{
+            if(!values.length)return;const area=data.areas.find(a=>a.id===target.value);
+            if(!confirm('Assegnare '+values.length+' entità a '+area.name+' in Home Assistant?'))return;
+            run(async()=>{try{await rpc('hki_lab/setup/assign',{area_id:area.id,entities:values});}finally{await reload();}});
+          }})));
+          body.append(assign);
+        }else if(data.unassigned.length)body.append(this.el('p','wizard-note','Le entità non assegnate possono comunque essere utilizzate nella Home. Per associarle a una stanza serve una stanza esistente e una voce nel registro entità.'));
+        const box=this.el('div','wizard-room'),check=this.el('input');check.type='checkbox';check.checked=home;check.disabled=data.homeExists;this.field(box,'Crea anche la Home se non è già personalizzata',check);
+        check.addEventListener('change',()=>{home=check.checked;render();});
+        if(data.homeExists)box.append(this.el('p','picker-summary','La Home esiste già e sarà conservata.'));
+        else if(home){
+          box.append(this.el('p','picker-summary',homeIds.length+' entità selezionate · fino a 6 card per categoria nella Home.'));
+          box.append(this.smallAction('Scegli entità Home','mdi:magnify',()=>this.openEntityPicker({title:'Entità della Home',ids:data.entities,selected:homeIds,multiple:true,limit:500,apply:values=>{homeIds=values;customHome=true;render();}})),
+            this.smallAction('Tutte le entità compatibili','mdi:check-all',()=>{homeIds=data.entities.slice(0,500);customHome=true;render();}),
+            this.smallAction('Ripristina suggerimenti','mdi:restore',()=>{customHome=false;homeIds=this.setupHomeSelection(data,selected);render();}));
+        }
+        body.append(box,this.el('p','wizard-note','L’assegnazione riguarda solo entità senza stanza: non sposta dispositivi già associati e non invia comandi.'));
+      }else{
+        body.append(this.el('h3','','Controlla la tua dashboard'));
+        if(!plan)body.append(this.el('p','hero-sub','Anteprima non disponibile. Torna indietro e riprova.'));
+        else{
+          body.append(this.el('p','hero-sub',plan.rooms.length+' nuove pagine · '+(plan.home?'nuova Home':plan.home_exists?'Home esistente conservata':'nessuna Home da creare')+'. Le pagine già presenti non vengono sovrascritte.'));
+          if(plan.home)this.setupPreviewCards(body,'Home',plan.home);
+          for(const room of plan.rooms)this.setupPreviewCards(body,(room.floor?room.floor+' · ':'')+room.name,room.sections);
+          if(!plan.home&&!plan.rooms.length)body.append(this.el('p','empty-note','Nessuna nuova pagina da creare. Torna indietro per modificare la selezione.'));
+          body.append(this.el('p','wizard-note','Anteprima della struttura e delle entità, senza attivare i dispositivi. Le card reali seguiranno il tema e il renderer di Home Assistant.'));
+        }
+      }
+      const back=this.smallAction('Indietro','mdi:chevron-left',()=>{if(step>0){step--;plan=null;error.textContent='';render();}});back.disabled=step===0||busy;
+      const next=this.el('button','save',step===2?'Genera dashboard':'Avanti');next.type='button';
+      next.disabled=busy||(step===2&&(!plan||(!plan.home&&!plan.rooms.length)));
+      next.addEventListener('click',()=>run(async()=>{
+        if(step===0){step=1;return;}
+        if(step===1){
+          if(!selected.size&&(!home||!homeIds.length))throw Error('Seleziona almeno una stanza o alcune entità della Home.');
+          plan=await rpc('hki_lab/setup/preview',payload());step=2;return;
+        }
+        if(!plan)return;
+        try{
+          const result=await rpc('hki_lab/setup/create',{...payload(),signature:plan.signature});
+          dlg.close();await this.loadLayout(true);
+          if(result.home_created&&this.layoutKey()!=='home')location.href=this.withChrome(this.dashboardPath('home'));
+        }catch(e){plan=null;step=1;throw e;}
+      }));
+      footer.append(back,next);
+      if(step===0)footer.prepend(this.smallAction('Layout manuale','mdi:view-dashboard-edit-outline',()=>{dlg.close();this.openLayoutEditor();}),this.smallAction('Estensioni facoltative','mdi:puzzle-outline',()=>this.openDependencies()));
+    };
+    await run(()=>reload(true));
   }
   openAreaGenerator(changed){
     const dlg=this.dialog('layout-subeditor','Genera pagine delle stanze'),list=this.el('div','setup-summary'),selected=new Set(),error=this.el('div','editor-error');

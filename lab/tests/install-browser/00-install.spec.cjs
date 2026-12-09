@@ -68,11 +68,21 @@ test('Installazione isolata: config flow, risorsa, dashboard e configurazione gu
    await card(page).getByRole('button',{name:'Configura la casa',exact:true}).click();
   }else await card(page).evaluate(c=>c.openFirstSetup());
   const setup=card(page).getByRole('dialog',{name:'Configura la casa'});
-  for(const box of await setup.getByRole('checkbox').all())await box.uncheck();
-  await setup.getByLabel(/^Collaudo installazione R36/).check();
-  await setup.getByLabel('Crea anche la Home se non è già personalizzata').check();
-  page.once('dialog',dlg=>dlg.accept());await setup.getByRole('button',{name:'Genera dashboard',exact:true}).click();
-  await expect(setup).toBeHidden();
+  await expect(setup.getByRole('heading',{name:'Organizza la tua casa'})).toBeVisible();
+  for(const box of await setup.getByRole('checkbox').all())if(await box.isEnabled())await box.uncheck();
+  if(!(before.pages.some(p=>p.area_id===area.area_id)))await setup.getByLabel(/^Collaudo installazione R36/).check();
+  await setup.getByRole('button',{name:'Avanti',exact:true}).click();
+  const home=setup.getByLabel('Crea anche la Home se non è già personalizzata');
+  if(await home.isEnabled())await home.check();
+  if(before.sections!==null&&before.pages.some(p=>p.area_id===area.area_id)){
+    await setup.getByRole('button',{name:'Chiudi',exact:true}).click();
+  }else{
+    await setup.getByRole('button',{name:'Avanti',exact:true}).click();
+    await expect(setup.getByRole('heading',{name:'Controlla la tua dashboard'})).toBeVisible();
+    expect(await ws(page,{type:'hki_lab/layout/get',view:'home'})).toEqual(before);
+    await setup.getByRole('button',{name:'Genera dashboard',exact:true}).click();
+    await expect(setup).toBeHidden();
+  }
   const after=await ws(page,{type:'hki_lab/layout/get',view:'home'});
   evidence.wizardHomeCreated=before.sections===null;evidence.homeRevision=after.revision;
   expect(after.pages.filter(p=>p.area_id===area.area_id)).toHaveLength(1);

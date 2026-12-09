@@ -120,3 +120,5 @@ Remove-Item Env:HKI_FRESH_INSTALL
 ```
 
 Manual onboarding/password entry stays in Chrome. This mode has separate browser profiles, report directory and Docker volume. It checks automatic HKI resource registration, the native Community dashboard chooser, the first-run welcome and setup, and authenticated account isolation. Existing 8124/8125 labs are unchanged. No HACS installation or Kiosk Mode behavior is implied by these tests. The YAML generated solely for simulated demo devices is not a requirement for installing HKI on a normal Home Assistant instance.
+
+Revision 42 wizard: isolated installation test now navigates the three steps, checks that preview does not save layouts, and commits only at the final confirmation. Backend tests cover no-area Home creation, signature conflicts, idempotence and rejection of moving existing entities. Native registry edits are separate explicit actions. Browser validation pending.
