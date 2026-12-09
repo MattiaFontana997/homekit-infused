@@ -1,8 +1,10 @@
-param([switch]$VerifyOnly)
+param([switch]$VerifyOnly,[switch]$Fresh)
 $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
-    $runtime = Join-Path $PSScriptRoot 'isolated-r36'
+    $runtime = Join-Path $PSScriptRoot $(if ($Fresh) { 'isolated-fresh' } else { 'isolated-r36' })
+    $compose = if ($Fresh) { 'compose.fresh-install.yaml' } else { 'compose.beta-install.yaml' }
+    $port = if ($Fresh) { 8126 } else { 8125 }
     $package = Join-Path $PSScriptRoot 'dist/hki-lab-marketplace'
     $mapping = Get-Content -Raw -LiteralPath './package-files.json' | ConvertFrom-Json
     $javascript = Get-Content -Raw -LiteralPath './seed/www/hki-lab-card.js'
@@ -51,7 +53,7 @@ try {
     Assert-Tree $package 'package-manifest.json'
     if (-not (Test-Path -LiteralPath "$runtime/configuration.yaml")) {
         New-Item -ItemType Directory -Force -Path "$runtime/themes" | Out-Null
-        @'
+        $initialConfig = @'
 # Separate disposable installation lab. No existing instance configuration is copied.
 default_config:
 demo:
@@ -69,8 +71,13 @@ input_number:
 input_boolean:
   lab_fixture:
     name: Dispositivo collaudo
-'@ | Set-Content -LiteralPath "$runtime/configuration.yaml" -Encoding UTF8
-        Copy-Item ./seed/themes/hki-*.yaml "$runtime/themes/"
+'@
+        if ($Fresh) {
+            # Simulate default HA storage-mode configuration; no HKI YAML or theme include.
+            $initialConfig = "# Fresh isolated HA installation test; simulated devices only.`ndefault_config:`ndemo:`nhomeassistant:`n  name: HKI Fresh Install`n  time_zone: Europe/Rome`n"
+        }
+        $initialConfig | Set-Content -LiteralPath "$runtime/configuration.yaml" -Encoding UTF8
+        if (-not $Fresh) { Copy-Item ./seed/themes/hki-*.yaml "$runtime/themes/" }
     }
     $backup = Join-Path $runtime ('lab-backup/install-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff') + '-' + [guid]::NewGuid().ToString('N'))
     $changed = @()
@@ -100,13 +107,13 @@ input_boolean:
         }
         $expected | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $runtime 'hki-lab-package.json') -Encoding UTF8
         Assert-Tree $runtime 'hki-lab-package.json'
-        docker compose -f compose.beta-install.yaml up -d --pull never
+        docker compose -f $compose up -d --pull never
         if ($LASTEXITCODE -ne 0) { throw 'Isolated installation lab failed to start.' }
         if ($changed.Count) {
-            docker compose -f compose.beta-install.yaml exec -T homeassistant python -m homeassistant --script check_config --config /config
+            docker compose -f $compose exec -T homeassistant python -m homeassistant --script check_config --config /config
             if ($LASTEXITCODE -ne 0) { throw 'HA configuration validation failed.' }
             $restartAttempted = $true
-            docker compose -f compose.beta-install.yaml restart homeassistant
+            docker compose -f $compose restart homeassistant
             if ($LASTEXITCODE -ne 0) { throw 'Isolated instance restart failed.' }
         }
         Assert-Tree $runtime 'hki-lab-package.json'
@@ -118,11 +125,11 @@ input_boolean:
             elseif (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target }
         }
         if ($restartAttempted) {
-            docker compose -f compose.beta-install.yaml restart homeassistant
+            docker compose -f $compose restart homeassistant
             if ($LASTEXITCODE -ne 0) { Write-Warning 'Previous files restored; restart the isolated instance manually.' }
         }
         throw $failure
     }
-    Write-Output "Isolated lab: http://localhost:8125; updated files: $($changed.Count); resource /hki_lab/static/hki-lab-card.js?v=$revision"
+    Write-Output "Isolated lab: http://localhost:$port; updated files: $($changed.Count); resource /hki_lab/static/hki-lab-card.js?v=$revision"
     Write-Output 'Existing accounts, configuration and databases preserved. On first install, onboard manually.'
 } finally { Pop-Location }

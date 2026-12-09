@@ -1,0 +1,11 @@
+name: hki-beta-install-fresh
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:2026.12.0
+    ports:
+      - "127.0.0.1:8126:8123"
+    volumes:
+      - ./isolated-fresh:/config
+    environment:
+      TZ: Europe/Rome
+    restart: "no"

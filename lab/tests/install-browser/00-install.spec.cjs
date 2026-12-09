@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-const {session,ws}=require('../ha-session.cjs');
+const {session,ws,installBaseURL}=require('../ha-session.cjs');
 const AxeBuilder=require('@axe-core/playwright').default;
 const {revision,moduleURL:versionedURL,assertRenderedCard,assertInstalledPackage}=require('../package-state.cjs');
 const card=page=>page.locator('hki-lab-card');
@@ -7,12 +7,12 @@ const api=(page,method,path,data)=>page.evaluate(({method,path,data})=>document.
 
 test('Installazione isolata: config flow, risorsa, dashboard e configurazione guidata reale',async({},info)=>{
  const {context,page}=await session({info});
- const evidence={instance:'http://localhost:8125',newIntegration:false,newDashboard:false,simulatedEntitiesOnly:true};
+ const evidence={instance:installBaseURL,newIntegration:false,newDashboard:false,simulatedEntitiesOnly:true};
  try{
   expect(await page.evaluate(()=>document.querySelector('home-assistant').hass.user.is_admin)).toBe(true);
   const entries=await api(page,'GET','config/config_entries/entry');
   if(!entries.some(e=>e.domain==='hki_lab')){
-   await page.goto('http://localhost:8125/config/integrations');
+   await page.goto(installBaseURL+'/config/integrations');
    await page.getByRole('button',{name:'Aggiungi integrazione',exact:true}).click();
    await page.getByPlaceholder('Cerca tutti i marchi e le integrazioni').fill('HKI');
    await page.getByText('HKI Lab Layout',{exact:true}).click();
@@ -30,7 +30,7 @@ test('Installazione isolata: config flow, risorsa, dashboard e configurazione gu
   const moduleURL='/hki_lab/static/hki-lab-card.js';
   const crypto=require('node:crypto'),fs=require('node:fs'),path=require('node:path');
   const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
-  const response=await page.request.get('http://localhost:8125'+moduleURL);
+  const response=await page.request.get(installBaseURL+moduleURL);
   expect(response.ok()).toBe(true);
   evidence.packagedFrontendSha256=hash(await response.text());
   expect(evidence.packagedFrontendSha256).toBe(hash(fs.readFileSync(path.join(__dirname,'../../seed/www/hki-lab-card.js'),'utf8')));
@@ -44,7 +44,7 @@ test('Installazione isolata: config flow, risorsa, dashboard e configurazione gu
   // alone do not guarantee that optional dashboard strategies are imported.
   const dashboards=await ws(page,{type:'lovelace/dashboards/list'});
   if(!dashboards.some(d=>d.url_path==='hki-beta-r36')){
-   await page.goto('http://localhost:8125/config/lovelace/dashboards');
+   await page.goto(installBaseURL+'/config/lovelace/dashboards');
    await page.getByRole('button',{name:'Aggiungi plancia',exact:true}).click();
    await page.getByText('HKI Lab',{exact:true}).click();
    await page.getByRole('textbox',{name:/Titolo/}).fill('HKI Beta R36');
@@ -52,7 +52,7 @@ test('Installazione isolata: config flow, risorsa, dashboard e configurazione gu
    await page.getByRole('switch',{name:"Riservato all'amministratore"}).uncheck();
    await page.getByRole('button',{name:'Crea',exact:true}).click();evidence.newDashboard=true;
   }
-  await page.goto('http://localhost:8125/hki-beta-r36/home');
+  await page.goto(installBaseURL+'/hki-beta-r36/home');
   await expect.poll(()=>card(page).evaluate(c=>c._layoutLoaded)).toBeTruthy();
   await assertRenderedCard(page);
   expect(await page.evaluate(()=>!!customElements.get('ll-strategy-dashboard-hki-lab'))).toBe(true);
@@ -63,7 +63,10 @@ test('Installazione isolata: config flow, risorsa, dashboard e configurazione gu
   const entities=['light.bed_light','climate.hvac'];
   for(const id of entities){expect(registry.find(e=>e.entity_id===id)?.platform).toBe('demo');await ws(page,{type:'config/entity_registry/update',entity_id:id,name:registry.find(e=>e.entity_id===id).name||id,area_id:area.area_id});}
   const before=await ws(page,{type:'hki_lab/layout/get',view:'home'});
-  await card(page).evaluate(c=>c.openFirstSetup());
+  if(before.sections===null){
+   await expect(card(page).getByRole('heading',{name:'Benvenuto in HKI'})).toBeVisible();
+   await card(page).getByRole('button',{name:'Configura la casa',exact:true}).click();
+  }else await card(page).evaluate(c=>c.openFirstSetup());
   const setup=card(page).getByRole('dialog',{name:'Configura la casa'});
   for(const box of await setup.getByRole('checkbox').all())await box.uncheck();
   await setup.getByLabel(/^Collaudo installazione R36/).check();
@@ -92,11 +95,11 @@ test('Tema nativo HA chiaro e scuro: controlli accessibili e compatibilità',asy
  const original=await page.evaluate(()=>document.querySelector('home-assistant').hass.selectedTheme);
  try{
   for(const dark of [false,true]){
-   await page.goto('http://localhost:8125/profile');
+   await page.goto(installBaseURL+'/profile');
    await page.getByRole('button',{name:/^Tema /}).click();
    await page.getByRole('option',{name:'Home Assistant',exact:true}).click();
    await page.getByRole('radio',{name:dark?'Scuro':'Chiaro',exact:true}).click();
-   await page.goto('http://localhost:8125/hki-beta-r36/home');await expect.poll(()=>card(page).evaluate(c=>c._layoutLoaded)).toBeTruthy();
+   await page.goto(installBaseURL+'/hki-beta-r36/home');await expect.poll(()=>card(page).evaluate(c=>c._layoutLoaded)).toBeTruthy();
    await assertRenderedCard(page);
    expect(await card(page).evaluate(c=>c._hass.selectedTheme.theme)).toBe('default');
    const data=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();

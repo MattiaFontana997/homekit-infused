@@ -260,6 +260,7 @@ async def dependency_inventory(hass):
         await data.resources.async_get_info()
         items = data.resources.async_items() or []
     registered = {resource_path(item.get("url")) for item in items if item.get("type") == "module"}
+    hacs_available = bool(hass.config_entries.async_entries("hacs"))
     files = await hass.async_add_executor_job(optional_file_status, hass.config.config_dir)
     providers = {}
     for key, (community, local) in OPTIONAL_RESOURCES.items():
@@ -272,9 +273,9 @@ async def dependency_inventory(hass):
             "registered": bool(registered & paths),
             "installed": bool(hacs_path or file["local"]),
             "lab_module": f"/local/{local}" if file["local"] else None,
-            "can_register": mode == MODE_STORAGE and bool(hacs_path) and not bool(registered & paths),
+            "can_register": mode == MODE_STORAGE and hacs_available and bool(hacs_path) and not bool(registered & paths),
         }
-    return {"resource_mode": mode, "hacs": bool(hass.config_entries.async_entries("hacs")), "providers": providers}
+    return {"resource_mode": mode, "hacs": hacs_available, "providers": providers}
 
 
 @websocket_api.websocket_command({vol.Required("type"): "hki_lab/install/status"})
@@ -301,6 +302,8 @@ async def install_register(hass, connection, msg):
         async with hass.data[DOMAIN]["resource_lock"]:
             status = await dependency_inventory(hass)
             if not status["providers"][key]["registered"]:
+                if not status["providers"][key]["can_register"]:
+                    raise ValueError("Install the extension through HACS first")
                 files = await hass.async_add_executor_job(optional_file_status, hass.config.config_dir)
                 path = files[key]["hacs_path"]
                 if not path:

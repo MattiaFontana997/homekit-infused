@@ -1,8 +1,8 @@
 const {test,expect}=require('@playwright/test');
-const {session,ws}=require('../ha-session.cjs');
+const {session,ws,installBaseURL}=require('../ha-session.cjs');
 const {assertRenderedCard}=require('../package-state.cjs');
 const card=page=>page.locator('hki-lab-card');
-const load=async page=>{await page.goto('http://localhost:8125/hki-beta-r36/home');await expect.poll(()=>card(page).evaluate(c=>c._layoutLoaded)).toBeTruthy();await assertRenderedCard(page);};
+const load=async page=>{await page.goto(installBaseURL+'/hki-beta-r36/home');await expect.poll(()=>card(page).evaluate(c=>c._layoutLoaded)).toBeTruthy();await assertRenderedCard(page);};
 
 test('Due account autenticati: preferiti e layout personali isolati, persistenza e permessi reali',async({},info)=>{
  const owner=await session({info});let member;

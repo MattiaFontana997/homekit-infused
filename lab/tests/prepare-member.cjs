@@ -1,4 +1,4 @@
-const {session,ws}=require('./ha-session.cjs');
+const {session,ws,installBaseURL}=require('./ha-session.cjs');
 (async()=>{
  const {context,page}=await session({headed:true});
  try{
@@ -6,7 +6,7 @@ const {session,ws}=require('./ha-session.cjs');
  const users=await ws(page,{type:'config/auth/list'});
  if(users.some(ready)){console.log('ACCOUNT_READY');return;}
  if(users.some(u=>u.name==='HKI Collaudo'))throw Error('HKI Collaudo esiste già con ruolo diverso: verificare manualmente, nessuna modifica automatica.');
- await page.goto('http://localhost:8125/config/users');
+ await page.goto(installBaseURL+'/config/users');
  await page.getByRole('button',{name:'Aggiungi utente',exact:true}).click();
  await page.getByRole('textbox',{name:'Nome da visualizzare*',exact:true}).fill('HKI Collaudo');
  await page.getByRole('textbox',{name:'Nome utente*',exact:true}).fill('hki_collaudo');

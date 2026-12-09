@@ -7,7 +7,7 @@ const revision=C.resourceRevision;
 const moduleURL='/hki_lab/static/hki-lab-card.js?v='+revision;
 const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
 function expectedManifest(){return{schema:1,resourceRevision:revision,files:Object.fromEntries(Object.entries(mapping).map(([dest,src])=>[dest,hash(fs.readFileSync(path.join(root,'seed',src)))]))};}
-function assertInstalledPackage(runtime=path.join(root,'isolated-r36')){
+function assertInstalledPackage(runtime=path.join(root,process.env.HKI_FRESH_INSTALL==='1'?'isolated-fresh':'isolated-r36')){
  const expected=expectedManifest();
  const actual=JSON.parse(fs.readFileSync(path.join(runtime,'hki-lab-package.json'),'utf8').replace(/^\uFEFF/,''));
  assert.deepEqual(actual,expected,'Pacchetto registrato obsoleto: eseguire Start-Install-Lab.ps1');

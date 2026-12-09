@@ -105,3 +105,18 @@ Tutti i contesti di test (matrice principale, osservatore Scheduler, account amm
 Importazione riuscita del backup e guasti del disco sono verificati in memoria, per non sostituire i dati del laboratorio. L'esportazione e il rifiuto di backup invalidi sono verificati anche contro HA reale. Non vengono provati dispositivi fisici, streaming reale, PIN reali, pubblicazione HACS, Safari/Firefox o ripristino completo dell'istanza HA.
 
 Revision 41: the isolated installation test now requires HKI's own resource to be registered automatically; it no longer repairs missing/old resources through the fixture. The backend adds resource-plan and idempotence regression cases. Run the existing isolated installation suite on a fresh instance as well as an upgrade. YAML mode must remain unmodified. HACS extensions are optional and their actual installation/loading requires a separate local test.
+
+### Clean end-user onboarding (port 8126)
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Start-Install-Lab.ps1 -Fresh
+$env:HKI_FRESH_INSTALL='1'
+npm ci
+node tests/login-install.cjs owner
+node tests/prepare-member.cjs
+node tests/login-install.cjs member
+npm run test:install
+Remove-Item Env:HKI_FRESH_INSTALL
+```
+
+Manual onboarding/password entry stays in Chrome. This mode has separate browser profiles, report directory and Docker volume. It checks automatic HKI resource registration, the native Community dashboard chooser, the first-run welcome and setup, and authenticated account isolation. Existing 8124/8125 labs are unchanged. No HACS installation or Kiosk Mode behavior is implied by these tests. The YAML generated solely for simulated demo devices is not a requirement for installing HKI on a normal Home Assistant instance.

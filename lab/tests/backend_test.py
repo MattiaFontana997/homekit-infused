@@ -92,7 +92,7 @@ class BackendTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_admin_gates(self):
         for name in ('save_layout','manage_pages','header_save','backup_get','backup_restore',
-                     'schedules_get','schedules_manage','quick_manage','pages_from_areas','setup_create'):
+                     'schedules_get','schedules_manage','quick_manage','pages_from_areas','setup_create','install_register'):
             with self.subTest(handler=name), self.assertRaises(Unauthorized):
                 getattr(hki,name)(self.hass,Connection('bob',False),{'id':1})
 
@@ -248,6 +248,19 @@ class BackendTests(unittest.IsolatedAsyncioTestCase):
         await hki.run_schedules(self.hass,'time',now)
         self.hass.services.async_call.assert_awaited_once()
 
+
+    def test_optional_extension_file_inventory(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)
+            path=root/'www/community/kiosk-mode/kiosk-mode.js'
+            path.parent.mkdir(parents=True)
+            path.write_text('// test module',encoding='utf-8')
+            info=hki.optional_file_status(folder)
+            self.assertEqual(info['kiosk']['hacs_path'],'kiosk-mode/kiosk-mode.js')
+            self.assertFalse(info['kiosk']['local'])
+            self.assertIsNone(info['mushroom']['hacs_path'])
 
     def test_resource_registration_plan(self):
         path=hki.MODULE_PATH
