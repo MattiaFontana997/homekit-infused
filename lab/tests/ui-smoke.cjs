@@ -106,4 +106,13 @@ assert.equal(o.filterPickerRows(pickerRows,{domain:'light',selectedOnly:true,sel
 assert.equal(o.headerSuggested('Luci','light.one'),true);
 assert.equal(o.headerSuggested('Luci','cover.one'),false);
 assert.ok(o.iconChoices().includes('mdi:home'));
+const presentation=o.normalizeHeaderPresentation({order:['action:energy','profile','action:energy'],hidden:['profile','action:search'],icons:{'action:search':'mdi:magnify','action:energy':'bad'},size:'large'},['action:search','action:energy','profile']);
+assert.equal(presentation.order.join(','),'action:energy,action:search');
+assert.equal(presentation.hidden.join(','),'action:search');
+assert.equal(presentation.icons['action:energy'],undefined);
+assert.equal(presentation.size,'large');
+// URL APIs available in Node.js; tested separately from isolated pure-logic evaluation.
+assert.equal(o.chromeMode('?hide_header&hide_sidebar'),'both');
+assert.equal(o.chromeMode('?kiosk&disable_km'),'restore');
+assert.equal(o.chromePath('/hki-lab/menu?hki_page=page_abc&hide_sidebar','header'),'/hki-lab/menu?hki_page=page_abc&hide_header=');
 console.log('HKI frontend smoke tests passed.');
