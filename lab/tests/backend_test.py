@@ -92,7 +92,7 @@ class BackendTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_admin_gates(self):
         for name in ('save_layout','manage_pages','header_save','backup_get','backup_restore',
-                     'schedules_get','schedules_manage','quick_manage','pages_from_areas','setup_create','install_register'):
+                     'schedules_get','schedules_manage','quick_manage','pages_from_areas','setup_create','install_register','setup_inventory','setup_assign','setup_preview'):
             with self.subTest(handler=name), self.assertRaises(Unauthorized):
                 getattr(hki,name)(self.hass,Connection('bob',False),{'id':1})
 
@@ -184,6 +184,47 @@ class BackendTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(self.conn.result['created'],0)
         self.assertEqual(self.state['views']['home']['revision'],9)
         self.assertEqual(len(self.state['views']['_pages']),1)
+
+    async def test_setup_preview_home_without_areas_and_signature(self):
+        with patch.object(hki,'list_areas',return_value=[]):
+            before=copy.deepcopy(self.state['views'])
+            await self.call('setup_preview',areas=[],create_home=True,home_entities=['light.demo','camera.demo'])
+            plan=self.conn.result
+            self.assertEqual(self.state['views'],before)
+            self.assertEqual(plan['rooms'],[])
+            self.assertGreater(len(plan['home']),1)
+            await self.call('setup_create',areas=[],create_home=True,home_entities=['light.demo'],signature=plan['signature'])
+            self.assertEqual(self.conn.error,'invalid_setup')
+            self.assertEqual(self.state['views'],before)
+            await self.call('setup_create',areas=[],create_home=True,home_entities=['light.demo','camera.demo'],signature=plan['signature'])
+            self.assertTrue(self.conn.result['home_created'])
+            self.assertEqual(self.state['views']['home']['sections'],plan['home'])
+            await self.call('setup_preview',areas=[],create_home=True,home_entities=['light.demo'])
+            self.assertIsNone(self.conn.result['home'])
+            self.assertTrue(self.conn.result['home_exists'])
+
+    def test_setup_plan_floor_and_limits(self):
+        area={'id':'room','name':'Cucina','floor':'Piano terra','entities':['light.demo']}
+        plan=hki.build_setup_plan({},[area],True)
+        self.assertEqual(plan['rooms'][0]['floor'],'Piano terra')
+        self.assertTrue(hki.setup_compatible('light.demo'))
+        self.assertFalse(hki.setup_compatible('script.demo'))
+        self.assertFalse(hki.setup_compatible('light.demo/invalid'))
+        with self.assertRaises(ValueError):
+            hki.build_setup_plan({'_pages':[{'id':str(i)} for i in range(20)]},[area],True)
+
+    async def test_setup_assignment_preserves_existing_area(self):
+        registry=NS(async_get=lambda i:NS(device_id='device' if i=='light.assigned' else None,area_id=None,disabled_by=None),
+                    async_update_entity=unittest.mock.Mock())
+        devices=NS(async_get=lambda i:NS(area_id='old'))
+        areas=NS(async_get_area=lambda i:NS(id=i))
+        with patch.object(hki.er,'async_get',return_value=registry), patch.object(hki.dr,'async_get',return_value=devices), patch.object(hki.ar,'async_get',return_value=areas):
+            await self.call('setup_assign',area_id='new',entities=['light.free','light.assigned'])
+            self.assertEqual(self.conn.error,'invalid_assignment')
+            registry.async_update_entity.assert_not_called()
+            await self.call('setup_assign',area_id='new',entities=['light.free'])
+            self.assertEqual(self.conn.result['assigned'],['light.free'])
+            registry.async_update_entity.assert_called_once_with('light.free',area_id='new')
 
     async def test_quick_crud_and_invalid_numeric_values(self):
         action={'name':'Test','steps':[{'entity':'light.demo','action':'brightness','value':30}]}

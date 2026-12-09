@@ -1,5 +1,6 @@
 """Persistent and validated HKI Lab layouts."""
 import asyncio
+import hashlib
 import json
 import re
 import uuid
@@ -11,7 +12,7 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.core import Context
 from homeassistant.helpers.event import async_track_time_change, async_track_sunrise, async_track_sunset
 from homeassistant.util import dt as dt_util
-from homeassistant.helpers import area_registry as ar, device_registry as dr
+from homeassistant.helpers import area_registry as ar, device_registry as dr, floor_registry as fr
 import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.helpers.storage import Store
@@ -331,7 +332,7 @@ async def async_initialize(hass):
     websocket_api.async_register_command(hass, get_layout)
     websocket_api.async_register_command(hass, save_layout)
     websocket_api.async_register_command(hass, manage_pages)
-    for command in (header_save, backup_get, backup_restore, schedules_get, schedules_manage, quick_manage, pages_from_areas, setup_create, personal_manage, install_status, install_register):
+    for command in (header_save, backup_get, backup_restore, schedules_get, schedules_manage, quick_manage, pages_from_areas, setup_create, setup_inventory, setup_assign, setup_preview, personal_manage, install_status, install_register):
         websocket_api.async_register_command(hass, command)
     async def tick(now):
         await run_schedules(hass, "time", dt_util.as_local(now))
@@ -477,7 +478,10 @@ def list_areas(hass):
     areas = ar.async_get(hass)
     devices = dr.async_get(hass)
     registry = er.async_get(hass)
-    result = {a.id: {"id": a.id, "name": a.name, "entities": []} for a in areas.async_list_areas()}
+    floors = {floor.floor_id: floor.name for floor in fr.async_get(hass).async_list_floors()}
+    result = {a.id: {"id": a.id, "name": a.name, "floor_id": a.floor_id,
+                     "floor": floors.get(a.floor_id, ""), "entities": []}
+              for a in areas.async_list_areas()}
     for entry in registry.entities.values():
         device = devices.async_get(entry.device_id) if entry.device_id else None
         area_id = entry.area_id or (device.area_id if device else None)
@@ -841,7 +845,7 @@ async def pages_from_areas(hass, connection, msg):
                 if len(pages) >= 20:
                     raise ValueError("Maximum 20 custom pages")
                 page_id = "page_" + uuid.uuid4().hex[:12]
-                pages.append({"id": page_id, "name": area["name"][:60], "icon": "mdi:floor-plan", "area_id": ident})
+                pages.append({"id": page_id, "name": area["name"][:60], "icon": "mdi:floor-plan", "area_id": ident, "floor": area.get("floor", "")[:60]})
                 updated[page_id] = {"revision": 1, "sections": sections}
                 existing.add(ident)
             updated["_pages"] = pages
@@ -877,52 +881,171 @@ def initial_home(areas):
     return validate_sections([{"type": "quick", "title": "Azioni rapide", "width": "full", "icon": "mdi:flash-outline"}, *sections])
 
 
+SETUP_DOMAINS = {"light", "climate", "cover", "camera", "media_player", "vacuum",
+                 "alarm_control_panel", "switch", "sensor", "binary_sensor"}
+
+
+def setup_compatible(ident):
+    return isinstance(ident, str) and len(ident) <= 160 and bool(ENTITY.fullmatch(ident)) and ident.split(".")[0] in SETUP_DOMAINS
+
+
+def effective_area(entry, devices):
+    device = devices.async_get(entry.device_id) if entry.device_id else None
+    return entry.area_id or (device.area_id if device else None)
+
+
+def setup_inventory_data(hass):
+    areas = list_areas(hass)
+    floors = [{"id": f.floor_id, "name": f.name, "level": f.level}
+              for f in fr.async_get(hass).async_list_floors()]
+    entities = sorted(s.entity_id for s in hass.states.async_all() if setup_compatible(s.entity_id))
+    registry, devices = er.async_get(hass), dr.async_get(hass)
+    assigned = {ident for area in areas for ident in area["entities"]}
+    unassigned = [ident for ident in entities if ident not in assigned]
+    assignable = []
+    for ident in unassigned:
+        entry = registry.async_get(ident)
+        if entry and not entry.disabled_by and not effective_area(entry, devices):
+            assignable.append(ident)
+    return {"areas": areas, "floors": floors, "entities": entities,
+            "unassigned": unassigned, "assignable": assignable}
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): "hki_lab/setup/inventory"})
+@websocket_api.async_response
+async def setup_inventory(hass, connection, msg):
+    try:
+        connection.send_result(msg["id"], setup_inventory_data(hass))
+    except Exception:
+        connection.send_error(msg["id"], "inventory_failed", "Unable to inspect rooms and entities")
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({
+    vol.Required("type"): "hki_lab/setup/assign",
+    vol.Required("area_id"): str,
+    vol.Required("entities"): [str],
+})
+@websocket_api.async_response
+async def setup_assign(hass, connection, msg):
+    """Assign unassigned registry entities only; never move an existing entity."""
+    try:
+        ids = list(dict.fromkeys(msg["entities"]))
+        if not 1 <= len(ids) <= 200 or not all(setup_compatible(i) for i in ids):
+            raise ValueError("Select 1 to 200 compatible entities")
+        if ar.async_get(hass).async_get_area(msg["area_id"]) is None:
+            raise ValueError("Area not found")
+        registry, devices = er.async_get(hass), dr.async_get(hass)
+        # Validate all candidates before the first write. No await between
+        # validation and registry updates, so concurrent WS edits cannot interleave.
+        for ident in ids:
+            entry = registry.async_get(ident)
+            if not entry or entry.disabled_by or effective_area(entry, devices) or hass.states.get(ident) is None:
+                raise ValueError("Entity unavailable or already assigned: " + ident)
+        completed = []
+        for ident in ids:
+            registry.async_update_entity(ident, area_id=msg["area_id"])
+            completed.append(ident)
+        connection.send_result(msg["id"], {"assigned": completed})
+    except (ValueError, TypeError) as err:
+        connection.send_error(msg["id"], "invalid_assignment", str(err))
+    except Exception:
+        # Registry operations are not a transactional batch. Refresh inventory
+        # after an unexpected failure to show any completed assignments.
+        connection.send_error(msg["id"], "assignment_failed", "Assignment interrupted; refresh the room list")
+
+
+def build_setup_plan(views, areas, create_home, home_entities=None):
+    """Pure generation plan shared by preview and commit."""
+    pages = views.get("_pages", [])
+    existing = {p.get("area_id") for p in pages}
+    planned = []
+    for area in areas:
+        if area["id"] in existing:
+            continue
+        sections = area_sections(area)
+        if sections:
+            planned.append({"area_id": area["id"], "name": area["name"][:60],
+                            "floor": area.get("floor", "")[:60], "sections": sections})
+            existing.add(area["id"])
+    if len(pages) + len(planned) > 20:
+        raise ValueError("Maximum 20 custom pages")
+    home = views.get("home", {"revision": 0, "sections": None})
+    sections = None
+    if create_home and home.get("sections") is None:
+        candidate = initial_home(areas if home_entities is None else [{"entities": home_entities}])
+        if len(candidate) > 1:
+            sections = candidate
+    plan = {"rooms": planned, "home": sections, "home_exists": home.get("sections") is not None,
+            "home_revision": home["revision"], "existing_pages": len(pages)}
+    signature = hashlib.sha256(json.dumps(plan, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    return {**plan, "signature": signature}
+
+
+def requested_setup(hass, views, msg):
+    ids = list(dict.fromkeys(msg["areas"]))
+    explicit = msg.get("home_entities")
+    if len(ids) > 20 or (not ids and not msg["create_home"]):
+        raise ValueError("Select areas or create a Home")
+    areas = {area["id"]: area for area in list_areas(hass)}
+    if any(ident not in areas for ident in ids):
+        raise ValueError("Area not found")
+    if explicit is not None:
+        explicit = list(dict.fromkeys(explicit))
+        if len(explicit) > 500 or any(not setup_compatible(i) or hass.states.get(i) is None for i in explicit):
+            raise ValueError("Invalid Home entities (maximum 500)")
+    return build_setup_plan(views, [areas[i] for i in ids], msg["create_home"], explicit)
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({
+    vol.Required("type"): "hki_lab/setup/preview",
+    vol.Required("areas"): [str],
+    vol.Required("create_home"): bool,
+    vol.Optional("home_entities"): [str],
+})
+@websocket_api.async_response
+async def setup_preview(hass, connection, msg):
+    state = hass.data[DOMAIN]
+    try:
+        async with state["lock"]:
+            plan = requested_setup(hass, state["views"], msg)
+        connection.send_result(msg["id"], plan)
+    except (ValueError, TypeError) as err:
+        connection.send_error(msg["id"], "invalid_setup", str(err))
+
+
 @websocket_api.require_admin
 @websocket_api.websocket_command({
     vol.Required("type"): "hki_lab/setup/create",
     vol.Required("areas"): [str],
     vol.Required("create_home"): bool,
+    vol.Optional("home_entities"): [str],
+    vol.Optional("signature"): str,
 })
 @websocket_api.async_response
 async def setup_create(hass, connection, msg):
     state = hass.data[DOMAIN]
     try:
-        ids = list(dict.fromkeys(msg["areas"]))
-        if not 1 <= len(ids) <= 20:
-            raise ValueError("Select 1 to 20 areas")
-        areas = {area["id"]: area for area in list_areas(hass)}
-        if any(ident not in areas for ident in ids):
-            raise ValueError("Area not found")
-        chosen = [areas[ident] for ident in ids]
         async with state["lock"]:
+            plan = requested_setup(hass, state["views"], msg)
+            if "signature" in msg and msg["signature"] != plan["signature"]:
+                raise ValueError("Configuration changed; review the preview again")
             updated = dict(state["views"])
             pages = list(updated.get("_pages", []))
-            existing = {p.get("area_id") for p in pages}
-            created = 0
-            for area in chosen:
-                if area["id"] in existing:
-                    continue
-                sections = area_sections(area)
-                if not sections:
-                    continue
-                if len(pages) >= 20:
-                    raise ValueError("Maximum 20 custom pages")
+            for room in plan["rooms"]:
                 page_id = "page_" + uuid.uuid4().hex[:12]
-                pages.append({"id": page_id, "name": area["name"][:60], "icon": "mdi:floor-plan", "area_id": area["id"]})
-                updated[page_id] = {"revision": 1, "sections": sections}
-                existing.add(area["id"])
-                created += 1
-            updated["_pages"] = pages
-            home = updated.get("home", {"revision": 0, "sections": None})
-            home_created = bool(msg["create_home"] and home.get("sections") is None)
+                pages.append({"id": page_id, "name": room["name"], "icon": "mdi:floor-plan",
+                              "area_id": room["area_id"], "floor": room["floor"]})
+                updated[page_id] = {"revision": 1, "sections": room["sections"]}
+            home_created = plan["home"] is not None
             if home_created:
-                sections = initial_home(chosen)
-                if len(sections) > 1:
-                    updated["home"] = {"revision": home["revision"] + 1, "sections": sections}
-                else:
-                    home_created = False
-            await store_update(state, updated)
-        connection.send_result(msg["id"], {"pages": pages, "created": created, "home_created": home_created})
+                updated["home"] = {"revision": plan["home_revision"] + 1, "sections": plan["home"]}
+            if plan["rooms"] or home_created:
+                updated["_pages"] = pages
+                await store_update(state, updated)
+        connection.send_result(msg["id"], {"pages": pages, "created": len(plan["rooms"]), "home_created": home_created})
     except Exception as err:
         connection.send_error(msg["id"], "invalid_setup", str(err))
 
