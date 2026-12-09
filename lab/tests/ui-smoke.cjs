@@ -146,4 +146,21 @@ const themeVars=o.themeVariables({'ha-card-border-radius':'30px',modes:{dark:{'p
 assert.equal(themeVars['ha-card-border-radius'],'30px');
 assert.equal(themeVars['primary-color'],'#fff');
 assert.equal(themeVars.modes,undefined);
-console.log('HKI frontend smoke tests passed.');
+// Optional integrations may be absent or fail while loading; native is the safe fallback.
+async function testManagedProvider(){
+  const p=Object.create(C.prototype);
+  p._hass={states:{'light.one':{},'camera.still':{attributes:{supported_features:0}}}};
+  const light={kind:'light',renderer:'bubble',entry:{entity:'light.one'}};
+  p.loadCommunity=async()=>true;
+  assert.equal(await p.preferredManagedRenderer(light),'bubble');
+  p.loadCommunity=async()=>false;
+  assert.equal(await p.preferredManagedRenderer(light),'native');
+  p.loadCommunity=async()=>{throw Error('resource unavailable');};
+  assert.equal(await p.preferredManagedRenderer(light),'native');
+  let calls=0;p.loadCommunity=async()=>{calls++;return true;};
+  assert.equal(await p.preferredManagedRenderer({kind:'camera',renderer:'advanced_camera',entry:{entity:'camera.still'}}),'native');
+  assert.equal(calls,0);
+  assert.equal(await p.preferredManagedRenderer({kind:'climate',renderer:'thermostat',entry:{entity:'climate.one'}}),'thermostat');
+}
+assert.ok(js.includes("card.inert=true"));
+testManagedProvider().then(()=>console.log('HKI frontend smoke tests passed.')).catch(error=>{console.error(error);process.exitCode=1;});
