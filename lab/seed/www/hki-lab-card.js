@@ -1,6 +1,6 @@
 // Independently implemented HKI-style development prototype.
 class HkiLabCard extends HTMLElement {
-  static resourceRevision = 46;
+  static resourceRevision = 47;
   constructor() {
     super();
     this.attachShadow({mode: 'open'});
@@ -1593,7 +1593,7 @@ class HkiLabCard extends HTMLElement {
     form.append(this.el('p','picker-summary','Native: nessuna estensione. Community: usa le estensioni disponibili e ripiega sulle card native se mancano. Le scelte esplicite delle singole card restano invariate. Mushroom rimane una scelta esplicita per i problemi di accessibilità noti.'));
     const threshold=this.selectOptions([10,15,20,25,30].map(n=>[String(n),n+'%']),String(p.batteryThreshold));this.field(form,'Avviso batteria a',threshold);
     const save=this.el('button','save','Salva preferenze');save.type='submit';const error=this.el('div','editor-error');
-    form.append(this.el('p','hero-sub','HKI segue automaticamente il tema attivo di Home Assistant. Profilo dispositivo, densità, navigazione e soglia batteria sono preferenze personali di questo browser. Tablet a parete aumenta i controlli touch e mantiene la navigazione HKI visibile.'),error,save);
+    form.append(this.el('p','hero-sub','HKI segue il tema attivo di Home Assistant oppure il tema locale scelto in Temi HKI. Profilo dispositivo, densità, navigazione e soglia batteria sono preferenze personali di questo browser. Tablet a parete aumenta i controlli touch e mantiene la navigazione HKI visibile.'),error,save);
     form.addEventListener('submit',e=>{e.preventDefault();try{localStorage.setItem('hki-ui-v1:'+ (this._hass?.user?.id || 'anonymous'),JSON.stringify(this.normalizePreferences({density:density.value,nav:nav.value,batteryThreshold:Number(threshold.value),deviceProfile:profile.value,cardProfile:cardProfile.value})));const changed=p.cardProfile!==cardProfile.value;this.applyPreferences();dlg.close();if(changed){this.renderSections();this.refresh();}else this.refreshHealth();}catch(err){error.textContent=err.message || String(err);}});
     dlg.append(form);dlg.showModal();
   }
@@ -2051,22 +2051,33 @@ class HkiLabCard extends HTMLElement {
     if(card){card.dataset.renderer='accessible';card.dataset.span=entry.span || 'normal';
       if(card.localName!=='button'){card.setAttribute('role','group');card.setAttribute('aria-label',this.cardName(entry));}}
   }
+  async preferredManagedRenderer(t){
+    // Optional integrations must never prevent the native card from loading.
+    try{
+      const type=this.mushroomType(t.kind);
+      if(t.renderer==='thermostat')return 'thermostat';
+      if(t.renderer==='mushroom'&&type){
+        if(!customElements.get(type))await this.loadMushroom();
+        return customElements.get(type)?'mushroom':'native';
+      }
+      if(t.renderer==='bubble'&&await this.loadCommunity('bubble-card','/local/hki-vendor/bubble-card.js'))return 'bubble';
+      if(t.kind==='energy'&&t.renderer==='apex'&&await this.loadCommunity('apexcharts-card','/local/hki-vendor/apexcharts-card.js'))return 'apex';
+      if(t.renderer==='button'&&await this.loadCommunity('button-card','/local/hki-vendor/button-card.js'))return 'button';
+      if(t.renderer==='advanced_camera'&&this.cameraSupportsStream(this._hass.states[t.entry.entity])&&await this.loadCommunity('advanced-camera-card','/local/hki-vendor/advanced-camera-card/advanced-camera-card.js'))return 'advanced_camera';
+    }catch{/* Missing, rejected or incompatible optional dependency. */}
+    return 'native';
+  }
   async mountManaged(t){
     if(t.loading||t.attempted||!this._hass?.states[t.entry.entity])return;
     t.loading=true;t.attempted=true;
     try{
-      const type=this.mushroomType(t.kind);
-      if(t.renderer==='mushroom'&&type&&!customElements.get(type))await this.loadMushroom();
-      let renderer=t.renderer==='mushroom'&&type&&customElements.get(type)?'mushroom':t.renderer==='thermostat'?'thermostat':'native';
-      if(t.renderer==='bubble'&&await this.loadCommunity('bubble-card','/local/hki-vendor/bubble-card.js'))renderer='bubble';
-      if(t.kind==='energy'&&t.renderer==='apex'&&await this.loadCommunity('apexcharts-card','/local/hki-vendor/apexcharts-card.js'))renderer='apex';
-      if(t.renderer==='button'&&await this.loadCommunity('button-card','/local/hki-vendor/button-card.js'))renderer='button';
-      if(t.renderer==='advanced_camera'&&this.cameraSupportsStream(this._hass.states[t.entry.entity])&&await this.loadCommunity('advanced-camera-card','/local/hki-vendor/advanced-camera-card/advanced-camera-card.js'))renderer='advanced_camera';
+      const renderer=await this.preferredManagedRenderer(t);
       const helpers=typeof window.loadCardHelpers==='function'?await window.loadCardHelpers():null;
       if(!helpers?.createCardElement)throw Error('Helper Lovelace non disponibile');
       const entity=this._hass.states[t.entry.entity];
-      let config=this.managedConfig(t.kind,t.entry,renderer,entity),card;
+      let config,card;
       try{
+        config=this.managedConfig(t.kind,t.entry,renderer,entity);
         card=await helpers.createCardElement(config);
         if(!card||card.localName==='hui-error-card')throw Error('Card non disponibile');
         card.hass=this._hass;
@@ -2447,6 +2458,11 @@ class HkiLabCard extends HTMLElement {
       if(!helpers?.createCardElement)return;
       const card=await helpers.createCardElement(config);
       if(!card||card.localName==='hui-error-card'||this._previewEpoch!==epoch)return;
+      // Studio is a visual preview, not a second live device control surface.
+      // Keep the surrounding edit/reorder controls interactive.
+      card.inert=true;
+      card.style.pointerEvents='none';
+      card.setAttribute('aria-hidden','true');
       card.hass=this._hass;holder.replaceChildren(card);
     }catch{}
   }
