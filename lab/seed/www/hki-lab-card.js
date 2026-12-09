@@ -1,6 +1,6 @@
 // Independently implemented HKI-style development prototype.
 class HkiLabCard extends HTMLElement {
-  static resourceRevision = 42;
+  static resourceRevision = 43;
   constructor() {
     super();
     this.attachShadow({mode: 'open'});
@@ -1628,7 +1628,7 @@ class HkiLabCard extends HTMLElement {
     const progress=this.el('div','wizard-progress'),body=this.el('div','wizard-body'),error=this.el('div','editor-error'),status=this.el('p','picker-summary'),footer=this.el('div','editor-footer');
     error.setAttribute('role','alert');status.setAttribute('role','status');
     dlg.append(progress,body,status,error,footer);dlg.addEventListener('close',()=>{if(this._setupDialog===dlg)this._setupDialog=null;},{once:true});dlg.showModal();
-    let data=null,step=0,selected=new Set(),existing=new Set(),home=true,homeIds=[],customHome=false,plan=null,busy=false;
+    let data=null,step=0,selected=new Set(),existing=new Set(),home=true,homeExists=false,homeIds=[],customHome=false,plan=null,busy=false;
     const rpc=(type,extra={})=>this._hass.callWS({type,...extra});
     const names=['Stanze e piani','Dispositivi e Home','Anteprima e conferma'];
     const payload=()=>({areas:[...selected],create_home:home,home_entities:home?homeIds:[]});
@@ -1637,19 +1637,19 @@ class HkiLabCard extends HTMLElement {
       this._areas=data.areas;
       selected=new Set([...selected].filter(id=>data.areas.some(a=>a.id===id)));
       if(initial){
-        const current=await rpc('hki_lab/layout/get',{view:'home'});
+        let current;try{current=await rpc('hki_lab/layout/get',{view:'home'});}catch(e){data=null;throw e;}
         existing=new Set(current.pages.map(p=>p.area_id).filter(Boolean));
         selected=new Set(data.areas.filter(a=>a.entities.length&&!existing.has(a.id)).map(a=>a.id).slice(0,Math.max(0,20-current.pages.length)));
         home=current.sections===null;
         data.homeExists=!home;
-        this._setupHomeExists=!home;
-      }else data.homeExists=!!this._setupHomeExists;
-      if(!customHome)homeIds=this.setupHomeSelection(data,selected);
+        homeExists=!home;
+      }else data.homeExists=homeExists;
+      if(!customHome)homeIds=this.setupHomeSelection(data,selected);else{const available=new Set(data.entities);homeIds=homeIds.filter(id=>available.has(id));}
     };
     const run=async(fn)=>{
-      if(busy)return;busy=true;error.textContent='';status.textContent='Operazione in corso…';footer.querySelectorAll('button').forEach(b=>b.disabled=true);
+      if(busy)return;busy=true;body.inert=true;error.textContent='';status.textContent='Operazione in corso…';footer.querySelectorAll('button').forEach(b=>b.disabled=true);
       try{await fn();status.textContent='';}catch(e){error.textContent=e.message||String(e);status.textContent='';}
-      finally{busy=false;if(dlg.open)render();}
+      finally{busy=false;body.inert=false;if(dlg.open)render();}
     };
     const createRegistry=kind=>{
       const sub=this.dialog('layout-subeditor',kind==='floor'?'Nuovo piano':'Nuova stanza'),form=this.el('form'),name=this.el('input'),err=this.el('p','editor-error');
@@ -1675,7 +1675,7 @@ class HkiLabCard extends HTMLElement {
         const item=this.el('div','wizard-step');if(i===step)item.setAttribute('aria-current','step');
         item.append(this.el('strong','',String(i+1)),this.el('span','',name));progress.append(item);
       }
-      if(!data){body.append(this.el('p','hero-sub','Caricamento delle aree e delle entità di Home Assistant…'));return;}
+      if(!data){body.append(this.el('p','hero-sub','Non è stato possibile caricare la configurazione della casa.'));footer.append(this.smallAction('Riprova','mdi:refresh',()=>run(()=>reload(true))));return;}
       if(step===0){
         body.append(this.el('h3','','Organizza la tua casa'),this.el('p','hero-sub','Seleziona le stanze da aggiungere a HKI oppure creane di nuove. Puoi proseguire anche senza stanze.'));
         const actions=this.el('div','picker-tools');

@@ -122,3 +122,31 @@ test('Tema nativo HA chiaro e scuro: controlli accessibili e compatibilità',asy
   await context.close();
  }
 });
+
+
+test('Assistente: preview senza stanze selezionate e annullamento senza modifiche',async({},info)=>{
+ const {context,page}=await session({info});
+ try{
+  await page.goto(installBaseURL+'/hki-beta-r36/home');
+  await expect.poll(()=>card(page).evaluate(c=>c._layoutLoaded)).toBeTruthy();
+  const before=await ws(page,{type:'hki_lab/layout/get',view:'home'});
+  const inventory=await ws(page,{type:'hki_lab/setup/inventory'});
+  const entities=inventory.entities.filter(id=>id.startsWith('light.')).slice(0,2);
+  expect(entities.length).toBeGreaterThan(0);
+  const plan=await ws(page,{type:'hki_lab/setup/preview',areas:[],create_home:true,home_entities:entities});
+  expect(plan.rooms).toEqual([]);
+  expect(plan.home_exists).toBe(before.sections!==null);
+  if(before.sections===null)expect(plan.home.length).toBeGreaterThan(1);else expect(plan.home).toBeNull();
+  expect(await ws(page,{type:'hki_lab/layout/get',view:'home'})).toEqual(before);
+  await card(page).evaluate(c=>c.openFirstSetup());
+  const setup=card(page).getByRole('dialog',{name:'Configura la casa',exact:true});
+  await expect(setup.getByRole('heading',{name:'Organizza la tua casa'})).toBeVisible();
+  for(const checkbox of await setup.getByRole('checkbox').all())if(await checkbox.isEnabled())await checkbox.uncheck();
+  await setup.getByRole('button',{name:'Avanti',exact:true}).click();
+  await expect(setup.getByRole('heading',{name:'Scegli i dispositivi'})).toBeVisible();
+  await setup.getByRole('button',{name:'Indietro',exact:true}).click();
+  await expect(setup.getByRole('heading',{name:'Organizza la tua casa'})).toBeVisible();
+  await setup.getByRole('button',{name:'Chiudi',exact:true}).click();
+  expect(await ws(page,{type:'hki_lab/layout/get',view:'home'})).toEqual(before);
+ }finally{await context.close();}
+});
