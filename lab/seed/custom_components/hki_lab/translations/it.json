@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Configura HKI Lab",
-        "description": "Attiva layout e preferenze personali HKI. Le dashboard esistenti non vengono modificate."
+        "description": "Attiva HKI e registra automaticamente la sua risorsa JavaScript se Home Assistant gestisce le risorse in modalità storage. Le dashboard esistenti e i file YAML non vengono modificati."
       }
     },
     "abort": {

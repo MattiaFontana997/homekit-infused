@@ -5,6 +5,8 @@ import re
 import uuid
 import logging
 from pathlib import Path
+from urllib.parse import urlsplit
+from homeassistant.components.lovelace.const import LOVELACE_DATA, MODE_STORAGE
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.core import Context
 from homeassistant.helpers.event import async_track_time_change, async_track_sunrise, async_track_sunset
@@ -17,6 +19,17 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import async_get_platforms
 
 DOMAIN = "hki_lab"
+_LOGGER = logging.getLogger(__name__)
+MODULE_PATH = '/hki_lab/static/hki-lab-card.js'
+LAB_MODULE_PATH = '/local/hki-lab-card.js'
+OPTIONAL_RESOURCES = {
+    'kiosk': ('kiosk-mode/kiosk-mode.js', 'kiosk-mode.js'),
+    'mushroom': ('lovelace-mushroom/mushroom.js', 'hki-vendor/mushroom-5.4.0.js'),
+    'bubble': ('Bubble-Card/bubble-card.js', 'hki-vendor/bubble-card.js'),
+    'apex': ('apexcharts-card/apexcharts-card.js', 'hki-vendor/apexcharts-card.js'),
+    'button': ('button-card/button-card.js', 'hki-vendor/button-card.js'),
+    'advanced_camera': ('advanced-camera-card/advanced-camera-card.js', 'hki-vendor/advanced-camera-card/advanced-camera-card.js'),
+}
 CONFIG_SCHEMA = vol.Schema({vol.Optional(DOMAIN): vol.Any(None, {})}, extra=vol.ALLOW_EXTRA)
 ENTITY = re.compile(r"^[a-z0-9_]+\.[a-z0-9_]+$")
 TYPES = {"entities", "info", "quick", "slider", "presence", "climate", "cover", "light", "camera", "media_player", "vacuum", "alarm_control_panel", "energy", "calendar", "room", "appliance", "native"}
@@ -162,7 +175,142 @@ async def async_setup(hass, config):
 
 async def async_setup_entry(hass, entry):
     await async_initialize(hass)
+    try:
+        result = await ensure_hki_resource(hass)
+        if result["status"] in {"conflict", "yaml", "missing"}:
+            _LOGGER.info("HKI resource setup: %s", result["status"])
+    except Exception:
+        # Keep layout APIs available and report resource problems separately.
+        _LOGGER.warning("Unable to register HKI frontend resource; check Lovelace resources", exc_info=True)
     return True
+
+
+def resource_path(url):
+    """Match only same-origin resource paths, never remote URLs."""
+    if not isinstance(url, str):
+        return ""
+    try:
+        parts = urlsplit(url)
+        if parts.scheme or parts.netloc:
+            return ""
+        return parts.path
+    except ValueError:
+        return ""
+
+
+def own_resource_plan(items, url):
+    """Never alter third-party resources or silently resolve duplicates."""
+    owned = [item for item in items if resource_path(item.get("url")) == MODULE_PATH]
+    aliases = [item for item in items if resource_path(item.get("url")) == LAB_MODULE_PATH]
+    if aliases or len(owned) > 1 or any(item.get("type") != "module" for item in owned):
+        return "conflict", None
+    if not owned:
+        return "create", None
+    if owned[0].get("url") == url:
+        return "ready", owned[0]
+    return "update", owned[0]
+
+
+def packaged_revision(frontend):
+    if not frontend.is_file():
+        return None
+    match = re.search(r"static resourceRevision\s*=\s*(\d+)", frontend.read_text(encoding="utf-8"))
+    return int(match.group(1)) if match else None
+
+
+async def ensure_hki_resource(hass):
+    """Register/update only the packaged HKI module using HA's storage collection."""
+    frontend = Path(__file__).parent / "static" / "hki-lab-card.js"
+    revision = await hass.async_add_executor_job(packaged_revision, frontend)
+    if revision is None:
+        return {"status": "missing"}
+    data = hass.data.get(LOVELACE_DATA)
+    if data is None or data.resource_mode != MODE_STORAGE:
+        return {"status": "yaml"}
+    async with hass.data[DOMAIN]["resource_lock"]:
+        await data.resources.async_get_info()
+        url = f"{MODULE_PATH}?v={revision}"
+        action, item = own_resource_plan(data.resources.async_items(), url)
+        if action == "create":
+            await data.resources.async_create_item({"url": url, "res_type": "module"})
+        elif action == "update":
+            await data.resources.async_update_item(item["id"], {"url": url, "res_type": "module"})
+        return {"status": action, "revision": revision}
+
+
+def optional_file_status(config_path):
+    """Inspect only fixed known extension paths, never arbitrary client paths."""
+    root = Path(config_path) / "www"
+    result = {}
+    for key, (community, local) in OPTIONAL_RESOURCES.items():
+        # HACS folder names can differ in casing. Only accept the exact known
+        # directory/entrypoint or its lowercase counterpart.
+        candidates = [community, community.lower()]
+        community_path = next((name for name in candidates if (root / "community" / name).is_file()), None)
+        result[key] = {"hacs_path": community_path, "local": (root / local).is_file()}
+    return result
+
+
+async def dependency_inventory(hass):
+    data = hass.data.get(LOVELACE_DATA)
+    items = []
+    mode = "unknown"
+    if data is not None:
+        mode = data.resource_mode
+        await data.resources.async_get_info()
+        items = data.resources.async_items() or []
+    registered = {resource_path(item.get("url")) for item in items if item.get("type") == "module"}
+    files = await hass.async_add_executor_job(optional_file_status, hass.config.config_dir)
+    providers = {}
+    for key, (community, local) in OPTIONAL_RESOURCES.items():
+        file = files[key]
+        hacs_path = file["hacs_path"]
+        paths = {f"/hacsfiles/{name}" for name in (community, community.lower())}
+        paths |= {f"/local/community/{name}" for name in (community, community.lower())}
+        paths.add(f"/local/{local}")
+        providers[key] = {
+            "registered": bool(registered & paths),
+            "installed": bool(hacs_path or file["local"]),
+            "lab_module": f"/local/{local}" if file["local"] else None,
+            "can_register": mode == MODE_STORAGE and bool(hacs_path) and not bool(registered & paths),
+        }
+    return {"resource_mode": mode, "hacs": bool(hass.config_entries.async_entries("hacs")), "providers": providers}
+
+
+@websocket_api.websocket_command({vol.Required("type"): "hki_lab/install/status"})
+@websocket_api.async_response
+async def install_status(hass, connection, msg):
+    try:
+        connection.send_result(msg["id"], await dependency_inventory(hass))
+    except Exception:
+        connection.send_error(msg["id"], "status_failed", "Unable to inspect frontend resources")
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({
+    vol.Required("type"): "hki_lab/install/register",
+    vol.Required("provider"): vol.In(list(OPTIONAL_RESOURCES)),
+})
+@websocket_api.async_response
+async def install_register(hass, connection, msg):
+    try:
+        data = hass.data.get(LOVELACE_DATA)
+        if data is None or data.resource_mode != MODE_STORAGE:
+            raise ValueError("Resources are managed in YAML; HKI does not modify them")
+        key = msg["provider"]
+        async with hass.data[DOMAIN]["resource_lock"]:
+            status = await dependency_inventory(hass)
+            if not status["providers"][key]["registered"]:
+                files = await hass.async_add_executor_job(optional_file_status, hass.config.config_dir)
+                path = files[key]["hacs_path"]
+                if not path:
+                    raise ValueError("Install the extension through HACS first")
+                await data.resources.async_create_item({"url": f"/hacsfiles/{path}", "res_type": "module"})
+        connection.send_result(msg["id"], await dependency_inventory(hass))
+    except ValueError as err:
+        connection.send_error(msg["id"], "invalid_install", str(err))
+    except Exception:
+        connection.send_error(msg["id"], "install_failed", "Unable to register extension resource")
 
 
 async def async_initialize(hass):
@@ -176,11 +324,11 @@ async def async_initialize(hass):
     personal_store = Store(hass, 1, "hki_lab.personal")
     personal = await personal_store.async_load()
     hass.data[DOMAIN] = {"store": store, "views": data if isinstance(data, dict) else {}, "lock": asyncio.Lock(),
-                         "personal_store": personal_store, "personal": personal if isinstance(personal, dict) else {}}
+                         "personal_store": personal_store, "personal": personal if isinstance(personal, dict) else {}, "resource_lock": asyncio.Lock()}
     websocket_api.async_register_command(hass, get_layout)
     websocket_api.async_register_command(hass, save_layout)
     websocket_api.async_register_command(hass, manage_pages)
-    for command in (header_save, backup_get, backup_restore, schedules_get, schedules_manage, quick_manage, pages_from_areas, setup_create, personal_manage):
+    for command in (header_save, backup_get, backup_restore, schedules_get, schedules_manage, quick_manage, pages_from_areas, setup_create, personal_manage, install_status, install_register):
         websocket_api.async_register_command(hass, command)
     async def tick(now):
         await run_schedules(hass, "time", dt_util.as_local(now))

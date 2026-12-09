@@ -1,6 +1,6 @@
 // Independently implemented HKI-style development prototype.
 class HkiLabCard extends HTMLElement {
-  static resourceRevision = 40;
+  static resourceRevision = 41;
   constructor() {
     super();
     this.attachShadow({mode: 'open'});
@@ -11,6 +11,7 @@ class HkiLabCard extends HTMLElement {
     this.config = config.portable_dashboard&&!Array.isArray(config.header_badges)?{...config,header_badges:HkiLabCard.defaultHeaderBadges()}:config;
     this._layoutEpoch=(this._layoutEpoch || 0)+1;
     this._layoutTask=null;
+    this._dependencyTask=null;this._dependencyInventory=null;
     this._layoutLoaded=false;
     this._layoutRevision=0;
     this._savedSections=null;
@@ -565,6 +566,11 @@ class HkiLabCard extends HTMLElement {
     this.tiles=[];this._infoTiles=[];this._specialTiles=[];this._advancedTiles=[];this._extraTiles=[];this._nativeTiles=[];this._devicePopupTiles=[];this._quickList=null;this._addQuick=null;
     const sections=this.el('div','sections-layout');
     const definitions=this._savedSections ?? this.defaultSections();
+    if(this.config.portable_dashboard&&this.layoutKey()==='home'&&!definitions.length&&this._hass?.user?.is_admin){
+      const welcome=this.el('section','hki-section');welcome.dataset.width='full';
+      const actions=this.el('div','picker-tools');actions.append(this.smallAction('Configura la casa','mdi:auto-fix',()=>this.openFirstSetup()),this.smallAction('Configura manualmente','mdi:view-dashboard-edit-outline',()=>this.openLayoutEditor()),this.smallAction('Estensioni facoltative','mdi:puzzle-outline',()=>this.openDependencies()));
+      welcome.append(this.el('h2','','Benvenuto in HKI'),this.el('p','hero-sub','Importa le stanze di Home Assistant oppure crea una dashboard personalizzata. Non servono YAML o estensioni per iniziare.'),actions);sections.append(welcome);
+    }
     const isDemo=this.layoutKey()==='demo';
     const byId=new Map(this.config.entities.map(e=>[e.entity,e]));
     for(const section of definitions){
@@ -1472,7 +1478,9 @@ class HkiLabCard extends HTMLElement {
     const save=this.el('button','save','Applica e ricarica');save.type='submit';form.append(save);
     form.addEventListener('submit',e=>{e.preventDefault();location.href=this.chromePath(location.pathname+location.search+location.hash,mode.value==='normal'?'restore':mode.value);});
     const doc=this.el('a','','Istruzioni Kiosk Mode');doc.href='https://github.com/NemesisRE/kiosk-mode';doc.target='_blank';doc.rel='noopener noreferrer';
-    dlg.append(this.el('p','hero-sub','Per nascondere le barre separatamente è necessario installare Kiosk Mode come risorsa Home Assistant compatibile. HKI passa le opzioni documentate nell’URL, senza nascondere elementi HA con CSS fragile. Le opzioni si mantengono nei link HKI, non vengono memorizzate nella cache globale e non sono una protezione dei permessi.'),doc,form,this.smallAction('Schermo intero HKI','mdi:fullscreen',()=>{dlg.close();this.toggleFullscreen();}));dlg.showModal();
+    const dependency=this.el('p','picker-summary','Verifica Kiosk Mode…');dependency.setAttribute('role','status');
+    this.dependencyStatus(true).then(data=>{const s=data?.providers?.kiosk;dependency.textContent=s?.registered?'Kiosk Mode: risorsa registrata. Verifica visivamente il risultato.':s?.installed?'Kiosk Mode: file rilevato, da registrare nelle risorse.':'Kiosk Mode non rilevata tra le risorse note.';});
+    dlg.append(dependency,this.smallAction('Gestisci estensioni','mdi:puzzle-outline',()=>this.openDependencies()),this.el('p','hero-sub','Per nascondere le barre separatamente è necessario installare Kiosk Mode come risorsa Home Assistant compatibile. HKI passa le opzioni documentate nell’URL, senza nascondere elementi HA con CSS fragile. Le opzioni si mantengono nei link HKI, non vengono memorizzate nella cache globale e non sono una protezione dei permessi.'),doc,form,this.smallAction('Schermo intero HKI','mdi:fullscreen',()=>{dlg.close();this.toggleFullscreen();}));dlg.showModal();
   }
   normalizePreferences(raw){
     const p=raw&&typeof raw==='object'?raw:{};
@@ -1600,7 +1608,7 @@ class HkiLabCard extends HTMLElement {
       }catch(e){error.textContent=e.message || String(e);save.disabled=false;}
     });
     dlg.append(this.el('p','hero-sub','Scegli le aree. HKI crea le pagine mancanti e, se richiesto, una Home iniziale raggruppata per tipo di dispositivo. Nessun dispositivo viene comandato.'),list,homeLabel,save,error);
-    if(!list.children.length){save.disabled=true;error.textContent='Configura prima almeno un’area con entità in Home Assistant.';}dlg.showModal();
+    if(!list.children.length){save.disabled=true;error.textContent='Configura prima almeno un’area con entità in Home Assistant.';const link=this.el('a','','Gestisci aree in Home Assistant');link.href='/config/areas/dashboard';dlg.append(link,this.smallAction('Crea layout manuale','mdi:view-dashboard-edit-outline',()=>{dlg.close();this.openLayoutEditor();}));}dlg.append(this.smallAction('Estensioni facoltative','mdi:puzzle-outline',()=>this.openDependencies()));dlg.showModal();
   }
   openAreaGenerator(changed){
     const dlg=this.dialog('layout-subeditor','Genera pagine delle stanze'),list=this.el('div','setup-summary'),selected=new Set(),error=this.el('div','editor-error');
@@ -1616,15 +1624,50 @@ class HkiLabCard extends HTMLElement {
     }catch(e){error.textContent=e.message || String(e);save.disabled=false;}});
     save.disabled=!list.children.length;dlg.append(this.el('p','hero-sub','Crea pagine separate con le entità delle aree esistenti. Non modifica pagine già generate.'),list,save,error);dlg.showModal();
   }
+  dependencySpecs(){
+    return [
+      ['kiosk','Kiosk Mode',null,'https://github.com/NemesisRE/kiosk-mode','Nascondi le barre native di Home Assistant'],
+      ['mushroom','Mushroom','mushroom-climate-card','https://github.com/piitaya/lovelace-mushroom','Card alternative · accessibilità limitata'],
+      ['bubble','Bubble Card','bubble-card','https://github.com/Clooos/Bubble-Card','Controlli e popup alternativi'],
+      ['apex','ApexCharts','apexcharts-card','https://github.com/RomRider/apexcharts-card','Grafici avanzati opzionali'],
+      ['button','Button Card','button-card','https://github.com/custom-cards/button-card','Pulsanti personalizzabili'],
+      ['advanced_camera','Advanced Camera Card','advanced-camera-card','https://github.com/dermotduffy/advanced-camera-card','Telecamere avanzate']
+    ];
+  }
+  async dependencyStatus(force=false){
+    if(this._dependencyTask)return this._dependencyTask;
+    if(this._dependencyInventory&&!force)return this._dependencyInventory;
+    this._dependencyTask=(async()=>{try{const result=await this._hass.callWS({type:'hki_lab/install/status'});this._dependencyInventory=result;return result;}catch{return null;}finally{this._dependencyTask=null;}})();
+    return this._dependencyTask;
+  }
   async openDependencies(){
     this.closeHeaderPanel();
-    const dlg=this.dialog('layout-subeditor','Card e dipendenze'),list=this.el('div','layout-list');
-    const specs=[['Mushroom','mushroom-climate-card','/local/hki-vendor/mushroom-5.4.0.js','5.4.0'],['Bubble Card','bubble-card','/local/hki-vendor/bubble-card.js','3.4.3'],['ApexCharts','apexcharts-card','/local/hki-vendor/apexcharts-card.js','2.2.4'],['Button Card','button-card','/local/hki-vendor/button-card.js','7.1.1'],['Advanced Camera Card','advanced-camera-card','/local/hki-vendor/advanced-camera-card/advanced-camera-card.js','8.2.0']];
-    const scan=async()=>{list.replaceChildren();for(const [name,tag,path,version] of specs){
-      const row=this.el('div','layout-section'),status=this.el('p','layout-description','Verifica…');row.append(this.el('strong','',name),status);list.append(row);
-      try{const loaded=!!customElements.get(tag);const exists=(await fetch(path,{method:'HEAD',credentials:'same-origin',cache:'no-store'})).ok;status.textContent=loaded?'Registrata nel browser'+(exists?' · file locale presente':' · risorsa esterna'):(exists?'File locale presente · caricamento non ancora verificato':'Non rilevata · fallback nativo');status.textContent+=' · versione prevista lab '+version;}catch{status.textContent='Verifica file non riuscita';}
-    }};
-    dlg.append(this.el('p','hero-sub','Verifica locale delle risorse e dei componenti registrati. Le versioni indicate sono quelle previste dall’installer, non una lettura del bundle.'),list,this.smallAction('Verifica di nuovo','mdi:refresh',scan));dlg.showModal();await scan();
+    const dlg=this.dialog('layout-subeditor','Card e dipendenze'),list=this.el('div','layout-list'),summary=this.el('p','hero-sub'),error=this.el('p','editor-error');
+    error.setAttribute('role','alert');summary.setAttribute('role','status');
+    let running=false;
+    const scan=async()=>{
+      if(running)return;running=true;list.replaceChildren();summary.textContent='Verifica delle risorse…';error.textContent='';
+      try{
+        const data=await this.dependencyStatus(true);
+        if(!data){summary.textContent='Verifica non disponibile: aggiorna anche l’integrazione HKI.';return;}
+        summary.textContent=(data.resource_mode==='storage'?'Risorse gestite da Home Assistant · nessuno YAML richiesto.':data.resource_mode==='yaml'?'Risorse YAML: HKI non modifica la configurazione esistente.':'Modalità risorse non disponibile.')+' Tutte le estensioni sono facoltative.';
+        for(const [key,name,tag,url,description] of this.dependencySpecs()){
+          const row=this.el('div','layout-section'),status=data.providers[key]||{},loaded=tag&&!!customElements.get(tag);
+          row.append(this.el('strong','',name),this.el('p','layout-description',description),
+            this.el('p','picker-summary',loaded?'Caricata nel browser':status.registered?'Risorsa registrata · caricamento da verificare':status.installed?'File presente · non registrato':'Non rilevata · HKI funziona senza questa estensione'));
+          const actions=this.el('div','picker-tools');
+          if(status.can_register&&this._hass.user?.is_admin)actions.append(this.smallAction('Registra '+name,'mdi:plus',async()=>{try{
+            await this._hass.callWS({type:'hki_lab/install/register',provider:key});await scan();error.textContent='Risorsa registrata. Ricarica Home Assistant per caricarla.';
+          }catch(e){error.textContent=e.message||String(e);}}));
+          if(!status.installed&&!status.registered&&!loaded){
+            if(data.hacs){const link=this.el('a','','Cerca in HACS');link.href='/hacs';actions.append(link);}
+            const guide=this.el('a','','Istruzioni '+name);guide.href=url;guide.target='_blank';guide.rel='noopener noreferrer';actions.append(guide);
+          }
+          row.append(actions);list.append(row);
+        }
+      }finally{running=false;}
+    };
+    dlg.append(this.el('p','hero-sub','Il renderer HKI è incluso. Installa soltanto le estensioni che ti servono; HKI rileva quelle già presenti e può registrare i moduli HACS disponibili in modalità storage.'),summary,list,error,this.smallAction('Verifica di nuovo','mdi:refresh',scan),this.smallAction('Ricarica Home Assistant','mdi:reload',()=>location.reload()));dlg.showModal();await scan();
   }
   managedKind(kind){return ['climate','cover','light','media_player','vacuum','alarm_control_panel','camera','presence','slider','energy'].includes(kind);}
   accessibleKind(kind){return ['climate','cover','light','media_player','vacuum','alarm_control_panel','presence','slider'].includes(kind);}
@@ -1644,29 +1687,23 @@ class HkiLabCard extends HTMLElement {
   }
   async loadCommunity(tag,path){
     if(customElements.get(tag))return true;
-    window.__hkiCommunityLoads ||= {};
-    window.__hkiCommunityLoads[tag] ||= (async()=>{try{
-      const response=await fetch(path,{method:'HEAD',credentials:'same-origin'});
-      if(!response.ok)return false;
-      await import(path);return !!customElements.get(tag);
-    }catch{return false;}})();
-    return window.__hkiCommunityLoads[tag];
-  }
-  async loadMushroom(){
-    if(customElements.get('mushroom-climate-card'))return true;
-    if(!window.__hkiMushroomLoad){
-      window.__hkiMushroomLoad=(async()=>{
-        const path='/local/hki-vendor/mushroom-5.4.0.js';
-        try{
-          const response=await fetch(path,{method:'HEAD',credentials:'same-origin'});
-          if(!response.ok)return false;
-          await import(path);
-          return true;
-        }catch{return false;}
-      })();
+    const provider=({'mushroom-climate-card':'mushroom','bubble-card':'bubble','apexcharts-card':'apex','button-card':'button','advanced-camera-card':'advanced_camera'})[tag];
+    if(!provider)return false;
+    const data=await this.dependencyStatus(),status=data?.providers?.[provider];
+    if(customElements.get(tag))return true;
+    // HA loads registered resources. Do not fetch absent files or load a second copy.
+    if(status?.registered){
+      await Promise.race([customElements.whenDefined(tag),new Promise(resolve=>setTimeout(resolve,1500))]);
+      return !!customElements.get(tag);
     }
-    return window.__hkiMushroomLoad;
+    if(!status?.lab_module||status.lab_module!==path)return false;
+    window.__hkiCommunityLoads ||= {};
+    window.__hkiCommunityLoads[tag] ||= (async()=>{try{await import(path);return !!customElements.get(tag);}catch{return false;}})();
+    const loaded=await window.__hkiCommunityLoads[tag];
+    if(!loaded)delete window.__hkiCommunityLoads[tag];
+    return loaded;
   }
+  async loadMushroom(){return this.loadCommunity('mushroom-climate-card','/local/hki-vendor/mushroom-5.4.0.js');}
   cameraSupportsStream(entity){return !!entity&&!this._stillCameras?.has(entity.entity_id)&&(Number(entity.attributes?.supported_features || 0)&2)===2;}
   managedConfig(kind,entry,renderer,entity){
     const a=entity?.attributes || {},f=n=>this.advancedFeature(a,n),cap=this.lightCaps(a);

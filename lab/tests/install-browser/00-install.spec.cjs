@@ -34,9 +34,9 @@ test('Installazione isolata: config flow, risorsa, dashboard e configurazione gu
   expect(response.ok()).toBe(true);
   evidence.packagedFrontendSha256=hash(await response.text());
   expect(evidence.packagedFrontendSha256).toBe(hash(fs.readFileSync(path.join(__dirname,'../../seed/www/hki-lab-card.js'),'utf8')));
-  const existingResource=resources.find(r=>r.url.split('?')[0]===moduleURL);
-  if(!existingResource)await ws(page,{type:'lovelace/resources/create',url:versionedURL,res_type:'module'});
-  else if(existingResource.url!==versionedURL)await ws(page,{type:'lovelace/resources/update',resource_id:existingResource.id,url:versionedURL,res_type:'module'});
+  // Production setup must register the module, not the test fixture.
+  expect(resources.filter(r=>r.url.split('?')[0]===moduleURL).map(r=>r.url)).toEqual([versionedURL]);
+  const inventory=await ws(page,{type:'hki_lab/install/status'});expect(inventory.resource_mode).toBe('storage');expect(Object.keys(inventory.providers)).toHaveLength(6);
   const currentResources=await ws(page,{type:'lovelace/resources'});
   expect(currentResources.filter(r=>r.url.split('?')[0]===moduleURL).map(r=>r.url)).toEqual([versionedURL]);
   evidence.resourceRevision=revision;evidence.installedPackage=assertInstalledPackage();

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Set up HKI Lab",
-        "description": "Enable HKI layouts and personal preferences. Existing dashboards are not changed."
+        "description": "Enable HKI and register its JavaScript resource automatically in storage mode. Existing dashboards and YAML files are not changed."
       }
     },
     "abort": {

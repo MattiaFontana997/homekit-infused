@@ -249,5 +249,41 @@ class BackendTests(unittest.IsolatedAsyncioTestCase):
         self.hass.services.async_call.assert_awaited_once()
 
 
+    def test_resource_registration_plan(self):
+        path=hki.MODULE_PATH
+        url=path+"?v=41"
+        self.assertEqual(hki.own_resource_plan([],url)[0],"create")
+        item={"id":"own","url":path+"?v=40","type":"module"}
+        other={"id":"other","url":"/hacsfiles/example/card.js","type":"module"}
+        self.assertEqual(hki.own_resource_plan([other,item],url),("update",item))
+        self.assertEqual(hki.own_resource_plan([{**item,"url":url}],url)[0],"ready")
+        self.assertEqual(hki.own_resource_plan([item,item],url)[0],"conflict")
+        self.assertEqual(hki.own_resource_plan([{"url":hki.LAB_MODULE_PATH,"type":"module"}],url)[0],"conflict")
+        self.assertEqual(hki.own_resource_plan([{**item,"type":"css"}],url)[0],"conflict")
+        self.assertEqual(hki.resource_path("https://example.com"+path),"")
+
+    async def test_resource_registration_storage_idempotence_and_yaml(self):
+        from homeassistant.components.lovelace.const import LOVELACE_DATA
+        items=[]
+        async def create(data):
+            items.append({"id":"own","url":data["url"],"type":data["res_type"]})
+        async def update(ident,data):
+            items[0].update(url=data["url"])
+        resources=NS(async_get_info=AsyncMock(),async_items=lambda:items,
+                     async_create_item=AsyncMock(side_effect=create),async_update_item=AsyncMock(side_effect=update))
+        self.state["resource_lock"]=asyncio.Lock()
+        self.hass.data[LOVELACE_DATA]=NS(resource_mode="storage",resources=resources)
+        self.hass.async_add_executor_job=AsyncMock(return_value=41)
+        self.assertEqual((await hki.ensure_hki_resource(self.hass))["status"],"create")
+        self.assertEqual((await hki.ensure_hki_resource(self.hass))["status"],"ready")
+        self.hass.async_add_executor_job.return_value=42
+        self.assertEqual((await hki.ensure_hki_resource(self.hass))["status"],"update")
+        resources.async_create_item.assert_awaited_once()
+        resources.async_update_item.assert_awaited_once()
+        self.hass.data[LOVELACE_DATA].resource_mode="yaml"
+        self.assertEqual((await hki.ensure_hki_resource(self.hass))["status"],"yaml")
+        self.assertEqual(len(items),1)
+
+
 if __name__ == '__main__':
     unittest.main(testRunner=unittest.TextTestRunner(stream=sys.stdout, verbosity=2))
