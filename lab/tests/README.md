@@ -124,3 +124,5 @@ Manual onboarding/password entry stays in Chrome. This mode has separate browser
 Revision 42 wizard: isolated installation test now navigates the three steps, checks that preview does not save layouts, and commits only at the final confirmation. Backend tests cover no-area Home creation, signature conflicts, idempotence and rejection of moving existing entities. Native registry edits are separate explicit actions. Browser validation pending.
 
 Revision 43: wizard handles failed inventory requests with retry and disables editing during asynchronous operations; a separate isolated browser test exercises preview with zero selected areas, back navigation and cancellation without writes. Native registry editing is not covered by this new browser case. Run the existing full isolated suite against the deployed current package.
+
+Revision 44: configurator browser case checks suggestion preview and draft cancellation; backend regression tests cover classes, excluded entities, one/multiple alarms, limits, saved hidden/empty preservation, stale preview and disk failure. New tests require local HA/Playwright execution.

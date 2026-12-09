@@ -77,3 +77,24 @@ test('Barre HA: opzioni Kiosk e recupero dei link, senza richiedere il plugin',a
   expect(await root.evaluate(c=>c.chromePath('/hki-lab/menu?hki_page=page_abc','header'))).toContain('hki_page=page_abc&hide_header');
   await page.keyboard.press('Escape');
 });
+
+
+test('Indicatori automatici: anteprima, selezione e annullamento senza salvare',async({page})=>{
+  const root=card(page),before=await ws(page,{type:'hki_lab/layout/get',view:'home'});
+  const data=await ws(page,{type:'hki_lab/settings/header/suggest'});
+  expect(data.Luci.entities.every(id=>id.startsWith('light.'))).toBe(true);
+  await open(page,'openHeaderSettings');
+  const dlg=root.getByRole('dialog',{name:'Indicatori superiori',exact:true});
+  await dlg.getByRole('button',{name:'Configura automaticamente gli indicatori',exact:true}).click();
+  const auto=root.getByRole('dialog',{name:'Configurazione automatica indicatori',exact:true});
+  await expect(auto.locator('.header-auto-row').first()).toBeVisible();
+  const lights=auto.locator('.header-auto-row').filter({has:auto.getByText('Luci',{exact:true})});
+  if(data.Luci.entities.length){
+    const check=lights.getByRole('checkbox');
+    await check.check();
+    await auto.getByRole('button',{name:'Applica suggerimenti',exact:true}).click();
+    expect(await dlg.locator('fieldset').filter({hasText:'Luci'}).locator('select[multiple]').evaluate(el=>Array.from(el.selectedOptions,o=>o.value))).toEqual(data.Luci.entities);
+  }else await auto.getByRole('button',{name:'Annulla',exact:true}).click();
+  await dlg.getByRole('button',{name:'Chiudi',exact:true}).click();
+  expect((await ws(page,{type:'hki_lab/layout/get',view:'home'})).header).toEqual(before.header);
+});

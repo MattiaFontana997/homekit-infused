@@ -1,6 +1,6 @@
 // Independently implemented HKI-style development prototype.
 class HkiLabCard extends HTMLElement {
-  static resourceRevision = 43;
+  static resourceRevision = 44;
   constructor() {
     super();
     this.attachShadow({mode: 'open'});
@@ -456,6 +456,13 @@ class HkiLabCard extends HTMLElement {
       .wizard-preview-card ha-icon{flex-shrink:0;--mdc-icon-size:18px}
       .wizard-note{border-left:3px solid var(--hki-accent);padding:8px 12px;color:var(--hki-muted);font-size:13px;line-height:1.5}
       @media(max-width:480px){.wizard-preview-grid{grid-template-columns:1fr}.wizard-progress{gap:4px}.wizard-step{font-size:11px}}
+      .header-auto-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+      .header-auto-row{display:grid;gap:8px;align-content:start;padding:12px;border:1px solid var(--hki-line);border-radius:var(--hki-control);min-width:0;background:var(--hki-soft)}
+      .header-auto-row .preview-entity{display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}
+      .header-auto-row details summary{cursor:pointer;min-height:32px;font-size:13px;font-weight:600}
+      .header-auto-row ul{margin:4px 0;padding-left:22px;max-height:180px;overflow:auto;overflow-wrap:anywhere;font-size:12px}
+      .header-auto-summary{font-size:13px;color:var(--hki-muted);line-height:1.5}
+      @media(max-width:600px){.header-auto-grid{grid-template-columns:1fr}}
       @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
     `;
     const shell=this.el('main','shell');
@@ -1628,10 +1635,10 @@ class HkiLabCard extends HTMLElement {
     const progress=this.el('div','wizard-progress'),body=this.el('div','wizard-body'),error=this.el('div','editor-error'),status=this.el('p','picker-summary'),footer=this.el('div','editor-footer');
     error.setAttribute('role','alert');status.setAttribute('role','status');
     dlg.append(progress,body,status,error,footer);dlg.addEventListener('close',()=>{if(this._setupDialog===dlg)this._setupDialog=null;},{once:true});dlg.showModal();
-    let data=null,step=0,selected=new Set(),existing=new Set(),home=true,homeExists=false,homeIds=[],customHome=false,plan=null,busy=false;
+    let data=null,step=0,selected=new Set(),existing=new Set(),home=true,homeExists=false,homeIds=[],customHome=false,plan=null,busy=false,autoHeader=true,autoKeys=[];
     const rpc=(type,extra={})=>this._hass.callWS({type,...extra});
     const names=['Stanze e piani','Dispositivi e Home','Anteprima e conferma'];
-    const payload=()=>({areas:[...selected],create_home:home,home_entities:home?homeIds:[]});
+    const payload=()=>({areas:[...selected],create_home:home,home_entities:home?homeIds:[],auto_header:autoHeader?autoKeys:[]});
     const reload=async(initial=false)=>{
       data=await rpc('hki_lab/setup/inventory');
       this._areas=data.areas;
@@ -1643,6 +1650,7 @@ class HkiLabCard extends HTMLElement {
         home=current.sections===null;
         data.homeExists=!home;
         homeExists=!home;
+        autoKeys=(this.config.header_badges||[]).filter(entry=>this.headerAutoEligible(entry,Object.prototype.hasOwnProperty.call(current.header||{},entry.name))&&HkiLabCard.defaultHeaderBadges().some(b=>b.name===entry.name)).map(entry=>entry.name);
       }else data.homeExists=homeExists;
       if(!customHome)homeIds=this.setupHomeSelection(data,selected);else{const available=new Set(data.entities);homeIds=homeIds.filter(id=>available.has(id));}
     };
@@ -1714,7 +1722,11 @@ class HkiLabCard extends HTMLElement {
             this.smallAction('Tutte le entità compatibili','mdi:check-all',()=>{homeIds=data.entities.slice(0,500);customHome=true;render();}),
             this.smallAction('Ripristina suggerimenti','mdi:restore',()=>{customHome=false;homeIds=this.setupHomeSelection(data,selected);render();}));
         }
-        body.append(box,this.el('p','wizard-note','L’assegnazione riguarda solo entità senza stanza: non sposta dispositivi già associati e non invia comandi.'));
+        body.append(box);
+        const indicators=this.el('div','wizard-room'),autoCheck=this.el('input');autoCheck.type='checkbox';autoCheck.checked=autoHeader&&autoKeys.length>0;autoCheck.disabled=!autoKeys.length;
+        this.field(indicators,'Configura automaticamente gli indicatori mancanti',autoCheck);autoCheck.addEventListener('change',()=>{autoHeader=autoCheck.checked;});
+        indicators.append(this.el('p','header-auto-summary',autoKeys.length?autoKeys.length+' indicatori da analizzare · le associazioni già salvate saranno conservate.':'Gli indicatori già configurati saranno conservati. Puoi modificarli dalle impostazioni HKI.'));
+        body.append(indicators,this.el('p','wizard-note','L’assegnazione riguarda solo entità senza stanza: non sposta dispositivi già associati e non invia comandi.'));
       }else{
         body.append(this.el('h3','','Controlla la tua dashboard'));
         if(!plan)body.append(this.el('p','hero-sub','Anteprima non disponibile. Torna indietro e riprova.'));
@@ -1722,17 +1734,22 @@ class HkiLabCard extends HTMLElement {
           body.append(this.el('p','hero-sub',plan.rooms.length+' nuove pagine · '+(plan.home?'nuova Home':plan.home_exists?'Home esistente conservata':'nessuna Home da creare')+'. Le pagine già presenti non vengono sovrascritte.'));
           if(plan.home)this.setupPreviewCards(body,'Home',plan.home);
           for(const room of plan.rooms)this.setupPreviewCards(body,(room.floor?room.floor+' · ':'')+room.name,room.sections);
-          if(!plan.home&&!plan.rooms.length)body.append(this.el('p','empty-note','Nessuna nuova pagina da creare. Torna indietro per modificare la selezione.'));
+          const header=Object.entries(plan.header||{});
+          if(header.length){const block=this.el('section','wizard-room'),grid=this.el('div','header-auto-grid');block.append(this.el('h3','','Indicatori superiori · '+header.length+' da configurare'));
+            for(const [name,proposal] of header){const row=this.el('div','header-auto-row');row.append(this.el('strong','',name),this.el('p','header-auto-summary',proposal.entities.length+' entità'),this.headerProposalDetails(name,proposal,plan.header_totals?.[name],plan.header_alarm_count));grid.append(row);}
+            block.append(grid);body.append(block);
+          }
+          if(!plan.home&&!plan.rooms.length&&!header.length)body.append(this.el('p','empty-note','Nessuna nuova configurazione da creare. Torna indietro per modificare la selezione.'));
           body.append(this.el('p','wizard-note','Anteprima della struttura e delle entità, senza attivare i dispositivi. Le card reali seguiranno il tema e il renderer di Home Assistant.'));
         }
       }
       const back=this.smallAction('Indietro','mdi:chevron-left',()=>{if(step>0){step--;plan=null;error.textContent='';render();}});back.disabled=step===0||busy;
       const next=this.el('button','save',step===2?'Genera dashboard':'Avanti');next.type='button';
-      next.disabled=busy||(step===2&&(!plan||(!plan.home&&!plan.rooms.length)));
+      next.disabled=busy||(step===2&&(!plan||(!plan.home&&!plan.rooms.length&&!Object.keys(plan.header||{}).length)));
       next.addEventListener('click',()=>run(async()=>{
         if(step===0){step=1;return;}
         if(step===1){
-          if(!selected.size&&(!home||!homeIds.length))throw Error('Seleziona almeno una stanza o alcune entità della Home.');
+          if(!selected.size&&(!home||!homeIds.length)&&!(autoHeader&&autoKeys.length))throw Error('Seleziona almeno una stanza, alcune entità della Home o gli indicatori mancanti.');
           plan=await rpc('hki_lab/setup/preview',payload());step=2;return;
         }
         if(!plan)return;
@@ -2079,9 +2096,12 @@ class HkiLabCard extends HTMLElement {
     this.applyHeaderPresentation();
   }
   async openHeaderSettings(){
-    if(!this._hass.user?.is_admin)return;
+    if(!this._hass?.user?.is_admin)return;
     this.closeHeaderPanel();await this.loadLayout(true);
-    const dlg=this.dialog('layout-editor','Indicatori superiori'),form=this.el('form'),draft={};
+    if(this._layoutError)return;
+    const dlg=this.dialog('layout-editor','Indicatori superiori'),form=this.el('form'),draft={},original=JSON.parse(JSON.stringify(this._headerSettings||{}));
+    const auto=this.smallAction('Configura automaticamente gli indicatori','mdi:auto-fix',()=>this.openHeaderAuto(draft));
+    form.append(this.el('p','hero-sub','Rileva automaticamente le entità compatibili oppure configura ciascun indicatore. Le modifiche vengono salvate solo premendo Salva indicatori.'),auto);
     const ids=Object.keys(this._hass.states).filter(id=>/^(light|switch|cover|climate|binary_sensor|input_boolean|input_number|sensor|camera|alarm_control_panel|lock)\./.test(id)).sort();
     for(const item of this._headerBadges){
       const entry=item.entry,old=this._headerSettings?.[entry.name],box=this.el('fieldset');
@@ -2091,16 +2111,75 @@ class HkiLabCard extends HTMLElement {
       for(const id of [...new Set([...ids,...(entry.details || [])])]){
         const opt=this.el('option','',this.cardName(id));opt.value=id;opt.selected=(entry.details || []).includes(id);select.append(opt);
       }select._hkiSuggested=id=>this.headerSuggested(entry.name,id);this.field(box,'Entità di '+entry.name,select);
-      const alarm=this.selectOptions([['','Predefinito'],...ids.filter(id=>id.startsWith('alarm_control_panel.')).map(id=>[id,this.cardName(id)])],old?.alarm || '');
+      const alarm=this.selectOptions([['','Predefinito'],...[...new Set([...ids.filter(id=>id.startsWith('alarm_control_panel.')),...(old?.alarm?[old.alarm]:[])])].map(id=>[id,this.cardName(id)])],old?.alarm || '');
       if(entry.kind==='security')this.field(box,'Allarme principale',alarm);
-      draft[entry.name]={enabled,select,alarm,security:entry.kind==='security'};form.append(box);
+      const itemDraft={enabled,select,alarm,security:entry.kind==='security',saved:Object.prototype.hasOwnProperty.call(original,entry.name),dirty:false,entry};
+      for(const field of [enabled,select,alarm])field.addEventListener('change',()=>{itemDraft.dirty=true;});
+      draft[entry.name]=itemDraft;form.append(box);
     }
     const save=this.el('button','save','Salva indicatori');save.type='submit';const error=this.el('div','editor-error');form.append(error,save);
     form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;try{
-      const header=Object.fromEntries(Object.entries(draft).map(([name,d])=>[name,{hidden:!d.enabled.checked,entities:Array.from(d.select.selectedOptions,x=>x.value),...(d.security&&d.alarm.value?{alarm:d.alarm.value}:{})}]));
-      await this._hass.callWS({type:'hki_lab/settings/header',header});this._headerSettings=header;this.applyHeaderSettings();this.refresh();dlg.close();
+      const updates=Object.fromEntries(Object.entries(draft).filter(([,d])=>d.dirty).map(([name,d])=>[name,{hidden:!d.enabled.checked,entities:Array.from(d.select.selectedOptions,x=>x.value),...(d.security&&d.alarm.value?{alarm:d.alarm.value}:{})}]));
+      if(!Object.keys(updates).length){dlg.close();return;}
+      const header={...original,...updates};
+      await this._hass.callWS({type:'hki_lab/settings/header',header,expected:original});this._headerSettings=header;this.applyHeaderSettings();this.refresh();dlg.close();
     }catch(err){error.textContent=err.message || String(err);save.disabled=false;}});
     dlg.append(form);dlg.showModal();
+  }
+  headerAutoEligible(entry,saved){
+    return !saved&&!entry?.details?.length&&!entry?.entity;
+  }
+  headerProposalDetails(name,proposal,total,alarmCount){
+    const details=this.el('details'),ids=proposal.entities||[];
+    details.append(this.el('summary','','Visualizza '+ids.length+' entità'));
+    const list=this.el('ul');
+    for(const id of ids)list.append(this.el('li','',this.cardName(id)+' · '+id));
+    details.append(list);
+    if(total>ids.length)details.append(this.el('p','header-auto-summary','Limite 200: rilevate '+total+' entità, proposte '+ids.length+'.'));
+    if(name==='Sicurezza'){
+      if(proposal.alarm)details.append(this.el('p','header-auto-summary','Allarme principale: '+this.cardName(proposal.alarm)));
+      else if(alarmCount>1)details.append(this.el('p','header-auto-summary','Più centrali rilevate. Scegli manualmente l’allarme principale.'));
+    }
+    return details;
+  }
+  async openHeaderAuto(draft){
+    if(!this._hass?.user?.is_admin)return;
+    const dlg=this.dialog('setup-wizard','Configurazione automatica indicatori'),body=this.el('div','wizard-body'),status=this.el('p','header-auto-summary','Analisi delle entità…'),error=this.el('p','editor-error');
+    status.setAttribute('role','status');error.setAttribute('role','alert');dlg.append(status,body,error);dlg.showModal();
+    try{
+      const data=await this._hass.callWS({type:'hki_lab/settings/header/suggest'});if(!dlg.open)return;
+      const grid=this.el('div','header-auto-grid'),choices=new Map(),footer=this.el('div','editor-footer');
+      const apply=this.el('button','save','Applica suggerimenti');apply.type='button';
+      const update=()=>{const count=[...choices.values()].filter(x=>x.checked).length;status.textContent=count+' indicatori selezionati. Le associazioni esistenti sono protette, salvo selezione esplicita.';apply.disabled=!count;};
+      for(const [name,d] of Object.entries(draft)){
+        const candidate=data[name],ids=candidate?.entities||[],row=this.el('div','header-auto-row'),head=this.el('div','preview-entity');
+        const protectedEntry=d.saved||d.dirty||!!d.alarm.value||!this.headerAutoEligible(d.entry,false)||d.select.selectedOptions.length>0;
+        head.append(this.icon(d.entry.icon||'mdi:information-outline'),this.el('strong','',name));row.append(head);
+        const check=this.el('input');check.type='checkbox';check.checked=!!ids.length&&!protectedEntry;check.disabled=!ids.length;
+        this.field(row,protectedEntry?'Sostituisci associazioni · '+name:'Configura '+name,check);choices.set(name,check);check.addEventListener('change',update);
+        row.append(this.el('p','header-auto-summary',ids.length+' entità suggerite'+(protectedEntry?' · configurazione attuale conservata per impostazione predefinita':'')));
+        if(ids.length)row.append(this.headerProposalDetails(name,candidate,candidate.total,candidate.alarm_count));
+        if(d.security&&d.alarm.value)row.append(this.el('p','header-auto-summary','Allarme principale già selezionato: verrà mantenuto.'));
+        if(!ids.length)row.append(this.el('p','header-auto-summary','Nessuna entità compatibile rilevata.'));
+        grid.append(row);
+      }
+      apply.addEventListener('click',()=>{
+        for(const [name,check] of choices){
+          if(!check.checked)continue;
+          const d=draft[name],proposal=data[name],ids=new Set(proposal.entities);
+          for(const id of ids){if(!Array.from(d.select.options).some(o=>o.value===id)){const option=this.el('option','',this.cardName(id));option.value=id;d.select.append(option);}}
+          for(const option of d.select.options)option.selected=ids.has(option.value);
+          if(d.security&&!d.alarm.value&&proposal.alarm){
+            if(!Array.from(d.alarm.options).some(o=>o.value===proposal.alarm)){const option=this.el('option','',this.cardName(proposal.alarm));option.value=proposal.alarm;d.alarm.append(option);}
+            d.alarm.value=proposal.alarm;d.alarm.dispatchEvent(new Event('change',{bubbles:true}));
+          }
+          d.select.dispatchEvent(new Event('change',{bubbles:true}));d.dirty=true;
+        }
+        dlg.close();
+      });
+      footer.append(this.smallAction('Annulla','mdi:close',()=>dlg.close()),apply);
+      body.append(this.el('p','wizard-note','Il riconoscimento usa dominio e classe del dispositivo. Entità nascoste, disabilitate e di diagnostica/configurazione sono escluse. Nessun dispositivo viene comandato.'),grid,footer);update();
+    }catch(e){status.textContent='Rilevamento non riuscito.';error.textContent=e.message||String(e);}
   }
   async openBackup(){
     if(!this._hass.user?.is_admin)return;this.closeHeaderPanel();
@@ -2181,12 +2260,12 @@ class HkiLabCard extends HTMLElement {
     if(k.includes('climat'))return d==='climate';
     if(k.includes('tapparell'))return d==='cover';
     if(k.includes('telecamer'))return d==='camera';
-    if(k.includes('porte'))return d==='binary_sensor'&&['door','garage_door','opening'].includes(cls);
-    if(k.includes('finestr'))return d==='binary_sensor'&&['window','opening'].includes(cls);
+    if(k.includes('porte'))return d==='binary_sensor'&&['door','garage_door'].includes(cls);
+    if(k.includes('finestr'))return d==='binary_sensor'&&cls==='window';
     if(k.includes('movimento'))return d==='binary_sensor'&&['motion','occupancy','presence'].includes(cls);
     if(k.includes('luci'))return d==='light';
-    if(k.includes('sicurezza'))return ['lock','alarm_control_panel'].includes(d)||d==='binary_sensor'&&['door','window','opening','garage_door','motion','occupancy','presence','tamper'].includes(cls);
-    return ['switch','input_boolean'].includes(d);
+    if(k.includes('sicurezza'))return ['lock','alarm_control_panel'].includes(d)||d==='binary_sensor'&&['door','window','opening','garage_door','tamper'].includes(cls);
+    return k==='dispositivi'&&d==='switch';
   }
   openEntityPicker({title='Seleziona entità',ids=[],selected=[],multiple=false,limit=200,suggested=null,apply}){
     const dlg=this.dialog('layout-subeditor entity-picker',title),rows=this.pickerRows([...ids,...selected]),choice=new Set(selected.filter(Boolean));

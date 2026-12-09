@@ -203,6 +203,15 @@ class BackendTests(unittest.IsolatedAsyncioTestCase):
             self.assertIsNone(self.conn.result['home'])
             self.assertTrue(self.conn.result['home_exists'])
 
+    async def test_header_editor_conflict_guard(self):
+        existing={"Luci":{"entities":["light.demo"],"hidden":False}}
+        self.state["views"]["_header"]=copy.deepcopy(existing)
+        await self.call("header_save",header={},expected={})
+        self.assertEqual(self.conn.error,"invalid_header")
+        self.assertEqual(self.state["views"]["_header"],existing)
+        await self.call("header_save",header={},expected=existing)
+        self.assertIsNone(self.conn.error)
+
     def test_header_suggestions_conservative_and_limited(self):
         def state(ident, cls=None):
             return NS(entity_id=ident, attributes={"device_class": cls})

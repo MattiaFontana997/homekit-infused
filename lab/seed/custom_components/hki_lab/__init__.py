@@ -591,13 +591,15 @@ async def store_update(state, updated):
 
 
 @websocket_api.require_admin
-@websocket_api.websocket_command({vol.Required("type"): "hki_lab/settings/header", vol.Required("header"): dict})
+@websocket_api.websocket_command({vol.Required("type"): "hki_lab/settings/header", vol.Required("header"): dict, vol.Optional("expected"): dict})
 @websocket_api.async_response
 async def header_save(hass, connection, msg):
     state = hass.data[DOMAIN]
     try:
         header = clean_header(msg["header"])
         async with state["lock"]:
+            if "expected" in msg and clean_header(msg["expected"]) != state["views"].get("_header", {}):
+                raise ValueError("Indicator configuration changed; reopen the editor")
             await store_update(state, {**state["views"], "_header": header})
         connection.send_result(msg["id"], header)
     except Exception as err:
