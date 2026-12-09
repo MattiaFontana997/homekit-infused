@@ -92,7 +92,7 @@ class BackendTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_admin_gates(self):
         for name in ('save_layout','manage_pages','header_save','backup_get','backup_restore',
-                     'schedules_get','schedules_manage','quick_manage','pages_from_areas','setup_create','install_register','setup_inventory','setup_assign','setup_preview'):
+                     'schedules_get','schedules_manage','quick_manage','pages_from_areas','setup_create','install_register','setup_inventory','setup_assign','setup_preview','header_suggest'):
             with self.subTest(handler=name), self.assertRaises(Unauthorized):
                 getattr(hki,name)(self.hass,Connection('bob',False),{'id':1})
 
@@ -202,6 +202,55 @@ class BackendTests(unittest.IsolatedAsyncioTestCase):
             await self.call('setup_preview',areas=[],create_home=True,home_entities=['light.demo'])
             self.assertIsNone(self.conn.result['home'])
             self.assertTrue(self.conn.result['home_exists'])
+
+    def test_header_suggestions_conservative_and_limited(self):
+        def state(ident, cls=None):
+            return NS(entity_id=ident, attributes={"device_class": cls})
+        states=[state("binary_sensor.door","door"),state("binary_sensor.window","window"),
+                state("binary_sensor.generic","opening"),state("binary_sensor.motion","motion"),
+                state("binary_sensor.battery","battery"),state("input_boolean.light"),state("switch.config"),
+                state("light.real"),state("camera.front"),state("alarm_control_panel.one")]
+        plan=hki.header_candidates(states,{"switch.config"})
+        self.assertEqual(plan["Porte"]["entities"],["binary_sensor.door"])
+        self.assertEqual(plan["Finestre"]["entities"],["binary_sensor.window"])
+        self.assertEqual(plan["Movimento"]["entities"],["binary_sensor.motion"])
+        self.assertEqual(plan["Dispositivi"]["entities"],[])
+        self.assertEqual(plan["Luci"]["entities"],["light.real"])
+        self.assertEqual(plan["Telecamere"]["entities"],["camera.front"])
+        self.assertEqual(plan["Sicurezza"]["alarm"],"alarm_control_panel.one")
+        self.assertIn("binary_sensor.generic",plan["Sicurezza"]["entities"])
+        self.assertNotIn("binary_sensor.motion",plan["Sicurezza"]["entities"])
+        multiple=hki.header_candidates(states+[state("alarm_control_panel.two")])
+        self.assertNotIn("alarm",multiple["Sicurezza"])
+        self.assertEqual(multiple["Sicurezza"]["alarm_count"],2)
+        many=hki.header_candidates([state(f"light.item_{i:03}") for i in range(205)])
+        self.assertEqual(len(many["Luci"]["entities"]),200)
+        self.assertEqual(many["Luci"]["total"],205)
+
+    async def test_wizard_header_preview_atomic_and_preserves_saved(self):
+        existing={"Luci":{"entities":[],"hidden":True}}
+        self.state["views"]["_header"]=copy.deepcopy(existing)
+        states=[NS(entity_id="light.demo",attributes={}),NS(entity_id="camera.demo",attributes={})]
+        suggestions=hki.header_candidates(states)
+        with patch.object(hki,'list_areas',return_value=[]), patch.object(hki,'detect_header_candidates',return_value=suggestions):
+            params=dict(areas=[],create_home=False,auto_header=["Luci","Telecamere"])
+            await self.call("setup_preview",**params)
+            plan=self.conn.result
+            self.assertEqual(list(plan["header"]),["Telecamere"])
+            self.assertEqual(self.state["views"]["_header"],existing)
+            self.state["store"].fail=True
+            await self.call("setup_create",**params,signature=plan["signature"])
+            self.assertEqual(self.conn.error,"invalid_setup")
+            self.assertEqual(self.state["views"]["_header"],existing)
+            self.state["store"].fail=False
+            await self.call("setup_create",**params,signature=plan["signature"])
+            self.assertEqual(self.conn.result["header_created"],1)
+            self.assertEqual(self.state["views"]["_header"]["Luci"],existing["Luci"])
+            self.assertEqual(self.state["views"]["_header"]["Telecamere"]["entities"],["camera.demo"])
+            await self.call("setup_preview",**params)
+            self.assertEqual(self.conn.result["header"],{})
+            await self.call("setup_create",**params,signature=plan["signature"])
+            self.assertEqual(self.conn.error,"invalid_setup")
 
     def test_setup_plan_floor_and_limits(self):
         area={'id':'room','name':'Cucina','floor':'Piano terra','entities':['light.demo']}

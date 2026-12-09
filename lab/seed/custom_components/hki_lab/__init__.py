@@ -332,7 +332,7 @@ async def async_initialize(hass):
     websocket_api.async_register_command(hass, get_layout)
     websocket_api.async_register_command(hass, save_layout)
     websocket_api.async_register_command(hass, manage_pages)
-    for command in (header_save, backup_get, backup_restore, schedules_get, schedules_manage, quick_manage, pages_from_areas, setup_create, setup_inventory, setup_assign, setup_preview, personal_manage, install_status, install_register):
+    for command in (header_save, backup_get, backup_restore, schedules_get, schedules_manage, quick_manage, pages_from_areas, setup_create, setup_inventory, setup_assign, setup_preview, header_suggest, personal_manage, install_status, install_register):
         websocket_api.async_register_command(hass, command)
     async def tick(now):
         await run_schedules(hass, "time", dt_util.as_local(now))
@@ -488,6 +488,80 @@ def list_areas(hass):
         if area_id in result and hass.states.get(entry.entity_id):
             result[area_id]["entities"].append(entry.entity_id)
     return list(result.values())
+
+
+HEADER_GROUPS = {
+    "Climatizzazione": ({"climate"}, set()),
+    "Tapparelle": ({"cover"}, set()),
+    "Porte": (set(), {"door", "garage_door"}),
+    "Finestre": (set(), {"window"}),
+    "Movimento": (set(), {"motion", "occupancy", "presence"}),
+    "Dispositivi": ({"switch"}, set()),
+    "Luci": ({"light"}, set()),
+    "Sicurezza": ({"lock", "alarm_control_panel"}, {"door", "window", "opening", "garage_door", "tamper"}),
+    "Telecamere": ({"camera"}, set()),
+}
+HEADER_LIMIT = 200
+
+
+def header_candidates(states, excluded=()):
+    """Conservative suggestions based on domain and device class, not names."""
+    excluded = set(excluded)
+    matches = {name: [] for name in HEADER_GROUPS}
+    for state in states:
+        ident = state.entity_id
+        if ident in excluded or len(ident) > 160 or not ENTITY.fullmatch(ident):
+            continue
+        domain = ident.split(".")[0]
+        cls = state.attributes.get("device_class")
+        for name, (domains, classes) in HEADER_GROUPS.items():
+            if domain in domains or (domain == "binary_sensor" and cls in classes):
+                matches[name].append(ident)
+    result = {}
+    for name, values in matches.items():
+        ids = sorted(set(values))
+        alarms = [ident for ident in ids if ident.startswith("alarm_control_panel.")]
+        item = {"entities": ids[:HEADER_LIMIT], "total": len(ids)}
+        if name == "Sicurezza":
+            item["alarm_count"] = len(alarms)
+            if len(alarms) == 1:
+                item["alarm"] = alarms[0]
+        result[name] = item
+    return result
+
+
+def detect_header_candidates(hass):
+    registry = er.async_get(hass)
+    excluded = {entry.entity_id for entry in registry.entities.values()
+                if entry.disabled_by or entry.hidden_by or entry.entity_category is not None}
+    return header_candidates(hass.states.async_all(), excluded)
+
+
+def missing_header_plan(existing, suggestions, names):
+    if not isinstance(names, list) or len(names) > len(HEADER_GROUPS) or any(
+        not isinstance(name, str) or name not in HEADER_GROUPS for name in names
+    ):
+        raise ValueError("Invalid indicator selection")
+    result = {}
+    for name in dict.fromkeys(names):
+        # Even an explicitly empty or hidden saved indicator is intentional.
+        if name in existing:
+            continue
+        candidate = suggestions.get(name, {})
+        if candidate.get("entities"):
+            result[name] = {"entities": candidate["entities"], "hidden": False,
+                            **({"alarm": candidate["alarm"]} if candidate.get("alarm") else {})}
+    return clean_header(result)
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): "hki_lab/settings/header/suggest"})
+@websocket_api.async_response
+async def header_suggest(hass, connection, msg):
+    try:
+        connection.send_result(msg["id"], detect_header_candidates(hass))
+    except Exception:
+        connection.send_error(msg["id"], "suggestion_failed", "Unable to detect indicators")
 
 
 def clean_header(header):
@@ -986,8 +1060,9 @@ def build_setup_plan(views, areas, create_home, home_entities=None):
 def requested_setup(hass, views, msg):
     ids = list(dict.fromkeys(msg["areas"]))
     explicit = msg.get("home_entities")
-    if len(ids) > 20 or (not ids and not msg["create_home"]):
-        raise ValueError("Select areas or create a Home")
+    auto_header = msg.get("auto_header", [])
+    if len(ids) > 20 or (not ids and not msg["create_home"] and not auto_header):
+        raise ValueError("Select areas, a Home or indicators")
     areas = {area["id"]: area for area in list_areas(hass)}
     if any(ident not in areas for ident in ids):
         raise ValueError("Area not found")
@@ -995,7 +1070,17 @@ def requested_setup(hass, views, msg):
         explicit = list(dict.fromkeys(explicit))
         if len(explicit) > 500 or any(not setup_compatible(i) or hass.states.get(i) is None for i in explicit):
             raise ValueError("Invalid Home entities (maximum 500)")
-    return build_setup_plan(views, [areas[i] for i in ids], msg["create_home"], explicit)
+    plan = build_setup_plan(views, [areas[i] for i in ids], msg["create_home"], explicit)
+    if auto_header:
+        suggestions = detect_header_candidates(hass)
+        header = missing_header_plan(views.get("_header", {}), suggestions, auto_header)
+        plan["header"] = header
+        plan["header_totals"] = {name: suggestions[name]["total"] for name in header}
+        plan["header_alarm_count"] = suggestions["Sicurezza"]["alarm_count"] if "Sicurezza" in header else 0
+        # Include the actual indicator proposals in the same stale-preview guard.
+        unsigned = {key: value for key, value in plan.items() if key != "signature"}
+        plan["signature"] = hashlib.sha256(json.dumps(unsigned, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    return plan
 
 
 @websocket_api.require_admin
@@ -1004,6 +1089,7 @@ def requested_setup(hass, views, msg):
     vol.Required("areas"): [str],
     vol.Required("create_home"): bool,
     vol.Optional("home_entities"): [str],
+    vol.Optional("auto_header"): [str],
 })
 @websocket_api.async_response
 async def setup_preview(hass, connection, msg):
@@ -1022,6 +1108,7 @@ async def setup_preview(hass, connection, msg):
     vol.Required("areas"): [str],
     vol.Required("create_home"): bool,
     vol.Optional("home_entities"): [str],
+    vol.Optional("auto_header"): [str],
     vol.Optional("signature"): str,
 })
 @websocket_api.async_response
@@ -1042,10 +1129,13 @@ async def setup_create(hass, connection, msg):
             home_created = plan["home"] is not None
             if home_created:
                 updated["home"] = {"revision": plan["home_revision"] + 1, "sections": plan["home"]}
-            if plan["rooms"] or home_created:
+            header = plan.get("header", {})
+            if header:
+                updated["_header"] = {**updated.get("_header", {}), **header}
+            if plan["rooms"] or home_created or header:
                 updated["_pages"] = pages
                 await store_update(state, updated)
-        connection.send_result(msg["id"], {"pages": pages, "created": len(plan["rooms"]), "home_created": home_created})
+        connection.send_result(msg["id"], {"pages": pages, "created": len(plan["rooms"]), "home_created": home_created, "header_created": len(header)})
     except Exception as err:
         connection.send_error(msg["id"], "invalid_setup", str(err))
 
