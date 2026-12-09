@@ -1,4 +1,4 @@
-const {test,expect,card,open,baseURL}=require('./fixtures.cjs');
+const {test,expect,card,open,baseURL,ws}=require('./fixtures.cjs');
 const AxeBuilder=require('@axe-core/playwright').default;
 
 test('Entity Picker: filtri, selezione multipla, applica e annulla',async({page})=>{
@@ -88,12 +88,12 @@ test('Indicatori automatici: anteprima, selezione e annullamento senza salvare',
   await dlg.getByRole('button',{name:'Configura automaticamente gli indicatori',exact:true}).click();
   const auto=root.getByRole('dialog',{name:'Configurazione automatica indicatori',exact:true});
   await expect(auto.locator('.header-auto-row').first()).toBeVisible();
-  const lights=auto.locator('.header-auto-row').filter({has:auto.getByText('Luci',{exact:true})});
+  const lights=auto.locator('.header-auto-row').filter({has:page.getByText('Luci',{exact:true})});
   if(data.Luci.entities.length){
     const check=lights.getByRole('checkbox');
     await check.check();
     await auto.getByRole('button',{name:'Applica suggerimenti',exact:true}).click();
-    expect(await dlg.locator('fieldset').filter({hasText:'Luci'}).locator('select[multiple]').evaluate(el=>Array.from(el.selectedOptions,o=>o.value))).toEqual(data.Luci.entities);
+    expect(await dlg.locator('fieldset').filter({has:page.locator('legend').filter({hasText:/^Luci$/})}).locator('select[multiple]').evaluate(el=>Array.from(el.selectedOptions,o=>o.value))).toEqual(data.Luci.entities);
   }else await auto.getByRole('button',{name:'Annulla',exact:true}).click();
   await dlg.getByRole('button',{name:'Chiudi',exact:true}).click();
   expect((await ws(page,{type:'hki_lab/layout/get',view:'home'})).header).toEqual(before.header);
