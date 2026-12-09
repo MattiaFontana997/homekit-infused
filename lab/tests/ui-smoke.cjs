@@ -115,4 +115,7 @@ assert.equal(presentation.size,'large');
 assert.equal(o.chromeMode('?hide_header&hide_sidebar'),'both');
 assert.equal(o.chromeMode('?kiosk&disable_km'),'restore');
 assert.equal(o.chromePath('/hki-lab/menu?hki_page=page_abc&hide_sidebar','header'),'/hki-lab/menu?hki_page=page_abc&hide_header=');
+assert.ok(C.defaultHeaderBadges().some(b=>b.kind==='security'));
+assert.ok(C.defaultHeaderBadges().some(b=>b.name==='Telecamere'));
+assert.equal(C.dashboardConfig().views[0].cards[0].header_badges.length,9);
 console.log('HKI frontend smoke tests passed.');
